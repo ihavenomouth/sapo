@@ -1,0 +1,53 @@
+Resumen del concepto del videojuego
+1. Concepto y ambientación
+- Género: Aventura y exploración.
+- Ambientación: Ciencia ficción.
+- Estética: Pixel art retro moderno, inspirado levemente en la Game Boy Color.
+- Perspectiva: Lateral.
+- Narrativa: Prácticamente inexistente.
+- Premisa: El protagonista despierta en mitad de una mazmorra y debe encontrar la manera de escapar.
+- Protagonista: un sapo.
+2. Jugabilidad
+Las mecánicas principales serán:
+- Exploración de escenarios.
+- Resolución de puzles inspirados en Zelda.
+- Combate contra enemigos inspirado ligeramente en Zelda II.
+- Exploración de mazmorras.
+- Descubrimiento de caminos y mecanismos para avanzar.
+- Cada pantalla se resetea si se sale de ella y se vuelve.
+- Si se muere en una pantalla, se reseta también.
+3. Alcance
+- Primera versión: Demo de 10-15 minutos.
+- Estructura: Una mazmorra. Pantallas fijas. Cinco pantallas.
+    * La inicial tendrá un pequeño hacha a la izquierda, encima de un montículo que tendrá que recoger el protagonista para poder salir de la pantalla por la derecha cortando un helecho.
+    * Una segunda pantalla por la que se entra por la izquierda abajo. Hay una roca abajo a la derecha que se puede mover para que se pueda usar como taburete y llegar saltando a una plataforma que está a la izquierda y desde allí luego a otra que está a la derecha, para salir por arriba a la derecha de la pantalla. Por abajo no se puede salir, está bloqueado el paso, pero se ve una llave innacesible desde aquí, pero sí desde la siguiente pantalla.
+    * El sapo tendrá que bajar al suelo, en cuanto lo haga se descolgarán del techo tres murciélagos. El primero será rojo caerá en diagonal hacia la posición que ocupe el sapo en el suelo (seguirá avanzando hasta ese punto y seguirá hasta que abandone la pantalla). Los dos siguientes serán morados oscuros que caerán hacia abajo y al llegar a la altura del sapo se moverán hacia él (si lo superan, seguirán su avance hasta perderse). Si va a la izquierda volverá a la segunda pantalla a la zona inferior donde está la llave que podrá recoger y volver a esta pantalla. Si se sale por la derecha se pasará a la siguiente pantalla.
+    * Habrá un hueco en el suelo (muerte), una estructura piramidal que se puede subir saltando (contará con algunos helechos de esos que hay que cortar) y otro hueco en el suelo (muerte). En esta pantalla también habrá dos murciélagos rojos, el primero se moverá cuando se supere el primer tercio de la pantalla y el segundo cuando se supere la mitad. Arriba a la derecha habrá una plataforma que se podrá alcanzar con el símbolo de una cerradura que se abrirá si tenemos la llave. Por esa plataforma podremos salir a la siguiente pantalla.
+    * Cuando entremos en la pantalla podremos empujar una roca de esas que se pueden empujar (el jugador tendrá que empujarla hasta que caiga abajo). El sapo podrá bajar hasta abajo (si baja sin haber tirado la roca se tendrá que tirar por un hueco (muerte) que está a la izquierda del todo para resetear la pantalla). Habrá varios helechos que tendrá que romper con el hacha y luego empujar la roca hasta poder suir a otra plataforma a la derecha del todo con forma de escalera y así salir de la mazmorra. Si no rompe los helechos y pega la roca, la roca se quedará pegada al helecho (la roca se puede empujar, no tirar) y tendrá que tirarse por el hueco (muerte) para resetear la pantalla.
+- Objetivo: Conseguir escapar de ella.
+- Desarrollo: Individual.
+- Colaboración artística: Otra persona se encargará de los gráficos.
+4. Tecnología
+- Motor: Godot 4.
+- Lenguaje: GDScript.
+- Resolución objetivo: 384 × 216 píxeles (16:9; 5× exacto a 1080p y 10× a 4K).
+- Escalado: entero, con filtro nearest y cámara en pasos de píxel entero. Se aceptan bandas negras antes que escalados fraccionarios.
+- Control de versiones: Git.
+- Repositorio: GitHub.
+- Sistema de desarrollo: Linux.
+- Plataformas de distribución: Linux y Windows.
+5. Filosofía del proyecto
+- Priorizar las mecánicas sobre la narrativa.
+- Mantener una arquitectura sencilla y modular.
+- Conseguir una demo jugable antes de ampliar el contenido.
+- Evitar dependencias y complejidad técnica innecesarias.
+6. Arte y convenciones de producción
+- No se usará TileMap de forma obligatoria: cada pantalla se compone a mano con escenas reutilizables (prefabs) como plataforma, helecho, roca o murciélago. Cada sprite puede tener su propio tamaño y gráfico.
+- Los fondos y props podrán usar tiles de 24 × 24, que encajan 16 × 9 exactos en la pantalla.
+- Módulo de diseño de 8 píxeles: no es una rejilla del motor, sino una convención para posiciones, tamaños de colisión y física (altura y alcance del salto, huecos). 24 × 24 equivale a 3 × 3 módulos.
+- Las colisiones serán rectángulos alineados al módulo y a coordenadas enteras.
+- El arte lo generará una IA a partir de una biblia de estilo: paleta fija, tamaño de píxel, altura del sapo, sin antialiasing, transparencia limpia y generación siempre a resolución final (nunca escalar).
+- Las animaciones se generarán por poses clave y se retocarán a mano; todo el arte se revisa y retoca antes de integrarlo.
+
+En una frase: Una aventura de ciencia ficción con estética Game Boy Color, centrada en explorar una mazmorra, resolver puzles y combatir enemigos para conseguir escapar.
+
