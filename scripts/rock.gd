@@ -62,9 +62,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _has_support() -> bool:
+	# Sonda fina justo por debajo del borde inferior de la roca: así apoya en
+	# sólidos, plataformas y otras rocas, pero no se queda pegada al revés
+	# contra la cara inferior de una plataforma.
 	var query := PhysicsShapeQueryParameters2D.new()
 	var support := RectangleShape2D.new()
-	support.size = Vector2(22.0, 2.0)
+	support.size = Vector2(22.0, 1.0)
 	query.shape = support
 	query.transform = Transform2D(0.0, global_position + Vector2(12.0, 25.0))
 	query.collide_with_bodies = true
@@ -84,14 +87,30 @@ func _can_move(offset: Vector2) -> bool:
 	query.transform = Transform2D(0.0, global_position + offset + Vector2(12.0, 12.0))
 	query.collide_with_bodies = true
 	query.collide_with_areas = false
-	query.collision_mask = 1
+	# Sólidos (capa 1) y plataformas (capa 2): una roca no debe atravesar el
+	# lateral de una plataforma ni su techo; solo se apoya encima.
+	query.collision_mask = 3
 	query.exclude = [get_rid()]
 	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func _draw() -> void:
-	draw_rect(Rect2(2.0, 2.0, 20.0, 20.0), Color("#6a6f80"))
-	draw_rect(Rect2(2.0, 2.0, 20.0, 5.0), Color("#9299ad"))
-	draw_rect(Rect2(2.0, 18.0, 20.0, 4.0), Color("#444958"))
-	draw_rect(Rect2(7.0, 9.0, 3.0, 6.0), Color("#4f5464"))
-	draw_rect(Rect2(14.0, 12.0, 4.0, 3.0), Color("#4f5464"))
+	# Roca minimalista de 24x24 que llena todo el tile (sin margen inferior),
+	# con esquinas redondeadas en chaflán de 3 px para que al apoyarse o
+	# apilarse no quede hueco negro entre rocas ni contra el suelo.
+	_draw_band(0, 24, Color("#6a6f80"))
+	_draw_band(0, 6, Color("#9299ad"))
+	_draw_band(19, 24, Color("#444958"))
+	draw_rect(Rect2(7.0, 10.0, 3.0, 6.0), Color("#4f5464"))
+	draw_rect(Rect2(14.0, 13.0, 4.0, 3.0), Color("#4f5464"))
+
+
+func _draw_band(y_from: int, y_to: int, color: Color) -> void:
+	for y in range(y_from, y_to):
+		match y:
+			0, 23:
+				draw_rect(Rect2(3.0, float(y), 18.0, 1.0), color)
+			1, 22:
+				draw_rect(Rect2(1.0, float(y), 22.0, 1.0), color)
+			_:
+				draw_rect(Rect2(0.0, float(y), 24.0, 1.0), color)

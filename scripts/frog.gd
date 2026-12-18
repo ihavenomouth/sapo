@@ -22,6 +22,9 @@ const WALK_BOB_HEIGHT := 5.0
 const BODY_HALF_WIDTH := 8.0
 const BODY_CENTER_Y := 15.0
 const ATTACK_SIZE := Vector2(20.0, 18.0)
+# Caja algo más generosa sólo para enemigos (28x20 frente a 20x18): algo más
+# de alcance y margen vertical para acertar a los murciélagos en vuelo.
+const ENEMY_ATTACK_SIZE := Vector2(28.0, 20.0)
 # Muerte estilo Mario Bros 2: cara de sorpresa, salto vertical y caída.
 const DEATH_JUMP_VELOCITY := -320.0
 const DEATH_GRAVITY := 900.0
@@ -156,6 +159,23 @@ func _attack() -> void:
 			collider.cut()
 		elif collider.has_method("hit_axe"):
 			collider.hit_axe(facing)
+
+	# Segundo barrido sólo contra enemigos (capa 8): más generoso que el de
+	# helechos para que no sea tan difícil acertar a los murciélagos en vuelo.
+	var enemy_shape := RectangleShape2D.new()
+	enemy_shape.size = ENEMY_ATTACK_SIZE
+	var enemy_query := PhysicsShapeQueryParameters2D.new()
+	enemy_query.shape = enemy_shape
+	var enemy_x := 12.0 + float(facing) * (BODY_HALF_WIDTH + ENEMY_ATTACK_SIZE.x * 0.5)
+	enemy_query.transform = Transform2D(0.0, global_position + Vector2(enemy_x, BODY_CENTER_Y))
+	enemy_query.collide_with_areas = true
+	enemy_query.collide_with_bodies = false
+	enemy_query.collision_mask = 8
+	enemy_query.exclude = [get_rid()]
+	for hit in get_world_2d().direct_space_state.intersect_shape(enemy_query, 8):
+		var enemy: Object = hit.get("collider")
+		if enemy != null and enemy.has_method("hit_axe"):
+			enemy.hit_axe(facing)
 
 
 func set_active(value: bool) -> void:

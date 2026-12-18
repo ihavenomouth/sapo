@@ -31,7 +31,7 @@ Convención: `[SUPUESTO]` = decisión tomada para poder avanzar, pendiente de co
 - Altura de salto fija, sin salto variable, para que los puzles sean predecibles.
 - Control en el aire: se puede mantener o cambiar la dirección horizontal durante el salto [SUPUESTO: S13].
 - Colisiones en coordenadas enteras. La cámara puede usar desplazamientos fraccionarios para la sacudida de pantalla.
-- **Atajo de depuración:** `T` pasa a la siguiente pantalla en el orden de `MAPS` (cicla tras la última) y coloca al sapo en la primera `H` del mapa (de arriba abajo y de izquierda a derecha), en la fila baja de su banda, con esa salida desarmada para no rebotar. No se usa en la partida normal.
+- **Atajos de depuración:** `T` pasa a la siguiente pantalla en el orden de `MAPS` (cicla tras la última) y coloca al sapo, con esa salida desarmada para no rebotar, en la puerta `H` más arriba de la primera columna; si no hay ninguna, en la puerta `H` más arriba de la última columna; y si ambas están ocultas (sin `H`), en la primera casilla libre a ras de suelo. `Y` obtiene al instante el hacha y la llave. `Q` termina la demo y muestra la pantalla de FIN. No se usan en la partida normal.
 
 Alcance útil según lo que sube el salto (pies al mismo nivel de salida):
 
@@ -71,14 +71,17 @@ Reglas de diseño que salen de ahí:
 - Cada tile `~` es un helecho independiente con **2 puntos de vida**: el primer hachazo lo debilita (aspecto más estrecho, menos frondas, rama rota) y el segundo lo elimina. Un hachazo nunca corta helechos de tiles vecinos ni de tiles de arriba/abajo.
 - Mata murciélagos de un golpe [SUPUESTO].
 - Alcance: el tile de delante del sapo a la altura de su cuerpo (1×1 tile, caja de impacto de 20×18 px con margen), sin invadir la columna vecina. Se puede usar en el aire [SUPUESTO].
+- Contra **enemigos** el barrido es algo más generoso (28×20 px frente a 20×18) para facilitar acertar a los murciélagos en vuelo; no afecta al corte de helechos.
 - Inventario permanente. Sprite de 16×16 (objeto pequeño dentro del tile). El icono del hachazo es el mismo que el del mapa/inventario, girado 45° y volteado horizontalmente para que el filo mire al enemigo.
 
 ### 2.6 Empuje de rocas
 
-- Roca de 1 tile (24×24).
+- Roca de 1 tile (24×24): el dibujo llena todo el tile con esquinas redondeadas en chaflán de 3 px y tres tonos, de modo que al apoyarse en el suelo o apilarse no queda hueco negro entre rocas.
 - Empuje en pasos de 6 px, en ambos sentidos.
 - **Rocas apiladas:** al empujar cualquier roca, se reúne toda la pila conectada (rocas en contacto vertical por encima o por debajo, aunque estén algo desplazadas en horizontal), se comprueba que todas puedan moverse y se desplaza el conjunto a la vez. Si una está bloqueada, no se mueve ninguna; así la pila nunca se descoloca ni la roca de arriba cae sobre el sapo, se empuje la de arriba o la de abajo.
 - La roca cae por bordes y huecos cuando pierde todo el apoyo. En pasos de 6 px desde una columna entera, cae alineada en la columna siguiente [SUPUESTO]. Tras un empuje en horizontal, cada roca de la pila comprueba su apoyo por separado y las que queden al aire caen.
+- Las rocas tratan las plataformas `=` como sólidas al desplazarse: se apoyan encima y no atraviesan su lateral ni se quedan pegadas bajo ellas; si una roca de la pila choca con una plataforma, la pila entera se detiene.
+- Rocas y llaves conservan sus capas de colisión durante el deslizamiento (solo se congela su procesamiento); así, al reactivar la pantalla, sus cuerpos ya están registrados en la física y no dan un paso de caída de más ni se incrustan entre sí.
 - Si se empuja contra un helecho sin cortar, se queda pegada (solo P5).
 - Si cae a un hueco mortal, se pierde hasta el reset [SUPUESTO].
 - La llave `K` también cae por gravedad en pasos de 6 px, como las rocas, hasta apoyarse en un sólido o una plataforma `=`; se recoge al tocarla.
@@ -499,7 +502,7 @@ H.~.#..........H
 |---|---|---|
 | S1 | Al morir se resetea la pantalla y se reaparece en el borde de entrada, no en el último punto seguro. | P2, P4 y P5 usan caer al hueco para resetear. |
 | S2 | El hachazo golpea sólo el tile de delante del sapo a la altura de su cuerpo (1×1 tile), se puede usar en el aire y cada helecho necesita 2 hachazos (el primero lo debilita). | Cortar desde el suelo (P1, P4, P5) y desde lo alto de la roca (P5, columna 9). |
-| S3 | El hachazo mata al murciélago de un golpe; cualquier contacto con un murciélago mata al sapo. | Combate de P3 y P4. |
+| S3 | El hachazo mata al murciélago de un golpe; contra enemigos usa una caja algo más generosa (28×20) que contra helechos (20×18). Cualquier contacto con un murciélago mata al sapo. | Combate de P3 y P4. |
 | S4 | El hacha y la llave se recogen al tocarlas; el hacha no se consume y la llave sí se gasta al abrir la cerradura. | Inventario y HUD. |
 | S5 | La cerradura consume la llave: al abrirla desaparece del inventario y del HUD. | P4. |
 | S6 | La roca cae cuando pierde todo el apoyo; en pasos de 6 px desde una columna entera, cae alineada en la columna siguiente. La llave cae igual hasta apoyarse. | P2: si se empuja de más, la roca pasa de la columna 6 a la 5 y cae al hueco. En P5, empujada a la izquierda hasta la 5, cae al mismo tipo de hueco. |

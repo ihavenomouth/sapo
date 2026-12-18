@@ -30,6 +30,12 @@ func _ready() -> void:
 	_check(main._current_id == "p0" and frog.alive, "empieza en P0 y el sapo aparece en su S (%.1f,%.1f)" % [p0_spawn.x, p0_spawn.y])
 	_check(not GameState.has_axe, "el inventario empieza sin hacha")
 
+	# P0 es editable: la prueba retira sus rocas para disponer de zona despejada
+	# y no depender de dónde las haya colocado el diseño.
+	for existing_rock in get_tree().get_nodes_in_group("rocks"):
+		existing_rock.queue_free()
+	await get_tree().physics_frame
+
 	# Rocas apiladas: dos rocas temporales en zona despejada de P0 (los mapas
 	# son editables, así que la prueba no depende de que P0 traiga rocas).
 	var rock_scene: PackedScene = preload("res://scenes/rock.tscn")
@@ -81,7 +87,19 @@ func _ready() -> void:
 	stack_bottom.queue_free()
 	await get_tree().physics_frame
 
-	# La llave también cae por gravedad hasta apoyarse en una plataforma.
+	# La llave también cae por gravedad hasta apoyarse en una plataforma
+	# temporal (P0 es editable y puede no tener una en ese punto).
+	var temp_platform := StaticBody2D.new()
+	temp_platform.collision_layer = 2
+	temp_platform.collision_mask = 0
+	var platform_shape := CollisionShape2D.new()
+	var platform_box := RectangleShape2D.new()
+	platform_box.size = Vector2(24.0, 24.0)
+	platform_shape.shape = platform_box
+	platform_shape.position = Vector2(300.0, 132.0)
+	temp_platform.add_child(platform_shape)
+	main._level.add_child(temp_platform)
+	await get_tree().physics_frame
 	var key_scene: PackedScene = preload("res://scenes/key_pickup.tscn")
 	var falling_key: Area2D = key_scene.instantiate()
 	falling_key.position = Vector2(288.0, 48.0)
@@ -90,6 +108,7 @@ func _ready() -> void:
 	_check(is_instance_valid(falling_key) and absf(falling_key.position.y - 96.0) < 0.5, "la llave cae por gravedad y se apoya en la plataforma (y=%.1f)" % (falling_key.position.y if is_instance_valid(falling_key) else -1.0))
 	if is_instance_valid(falling_key):
 		falling_key.queue_free()
+	temp_platform.queue_free()
 	await get_tree().physics_frame
 
 	# P0 -> P1 por el borde derecho (filas 6-7): se entra en el dintel izquierdo.
@@ -291,6 +310,21 @@ func _ready() -> void:
 		shake_cam._strength = 0.0
 		red_bat.hit_axe(1)
 		_check(shake_cam._strength > 0.0, "matar a un murciélago con el hacha sacude la cámara")
+		# El hachazo contra enemigos es más generoso que el de helechos:
+		# un murciélago fuera de la caja 20x18 pero dentro de la 32x36 muere.
+		frog3.position = Vector2(120.0, 168.0)
+		frog3.velocity = Vector2.ZERO
+		await get_tree().physics_frame
+		var generous_bat: Area2D = preload("res://scenes/bat.tscn").instantiate()
+		generous_bat.position = Vector2(160.0, 156.0)
+		main._level.add_child(generous_bat)
+		generous_bat.set_physics_process(false)
+		await get_tree().physics_frame
+		GameState.has_axe = true
+		frog3.facing = 1
+		frog3._attack()
+		await get_tree().process_frame
+		_check(not is_instance_valid(generous_bat), "el hachazo mata a un murciélago fuera del tile estricto pero dentro del alcance generoso")
 
 	# P3 borde izquierdo inferior (filas 6-7) -> hueco de la llave en P2.
 	frog3.position = Vector2(4.0, 168.0)
@@ -432,10 +466,59 @@ func _ready() -> void:
 	main._skip_phase()
 	await _wait(0.1)
 	skip_frog = _current_frog()
-	_check(main._current_id == "p2" and skip_frog != null and absf(skip_frog.position.x - 360.0) < 0.5 and absf(skip_frog.position.y - 72.0) < 0.5, "T pasa de P1 a P2 y aparece en su primera H (%.1f,%.1f)" % [skip_frog.position.x if skip_frog != null else -1.0, skip_frog.position.y if skip_frog != null else -1.0])
+	_check(main._current_id == "p2" and skip_frog != null and absf(skip_frog.position.x) < 0.5 and absf(skip_frog.position.y - 168.0) < 0.5, "T pasa de P1 a P2 y aparece en la puerta H más arriba de la primera columna (%.1f,%.1f)" % [skip_frog.position.x if skip_frog != null else -1.0, skip_frog.position.y if skip_frog != null else -1.0])
 	await _wait(0.7)
 	_check(main._current_id == "p2", "aparecer en la primera H no dispara la salida de esa pantalla")
 	_check(InputMap.has_action("skip_phase") and InputMap.action_get_events("skip_phase").size() == 1 and InputMap.action_get_events("skip_phase")[0].physical_keycode == KEY_T, "la tecla T está asignada a pasar de pantalla")
+	# Prioridad de first_h_entry: columna 0 arriba, si no columna 15 arriba, si no suelo.
+	var LevelData := preload("res://scripts/level.gd")
+	var both_sides := [
+		"#..............#",
+		"#..............#",
+		"#..............H",
+		"#..............H",
+		"#..............#",
+		"#..............#",
+		"H..............#",
+		"H..............#",
+		"################",
+	]
+	var info_both: Dictionary = LevelData.first_h_entry(both_sides)
+	_check(info_both["side"] == "left" and info_both["rows"] == Vector2i(6, 7), "T prioriza la puerta más arriba de la primera columna aunque la última esté más alta")
+	var only_right: Array = both_sides.duplicate()
+	only_right[6] = "#..............H"
+	only_right[7] = "#..............H"
+	var info_right: Dictionary = LevelData.first_h_entry(only_right)
+	_check(info_right["side"] == "right" and info_right["rows"] == Vector2i(2, 3), "sin H en la primera columna T usa la puerta más arriba de la última")
+	var hidden_both: Array = both_sides.duplicate()
+	hidden_both[2] = "#..............~"
+	hidden_both[3] = "#..............~"
+	hidden_both[6] = "#..............~"
+	hidden_both[7] = "~..............~"
+	var info_hidden: Dictionary = LevelData.first_h_entry(hidden_both)
+	var ground_pos: Vector2 = LevelData.ground_spawn_position(hidden_both)
+	_check(info_hidden["side"] == "ground" and absf(ground_pos.x - 24.0) < 0.5 and absf(ground_pos.y - 168.0) < 0.5, "con ambas puertas ocultas T aparece en la primera casilla libre a ras de suelo (%.1f,%.1f)" % [ground_pos.x, ground_pos.y])
+
+	# Atajo Y: obtiene hacha y llave.
+	GameState.has_axe = false
+	GameState.has_key = false
+	await get_tree().process_frame
+	Input.action_press("debug_give_items")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Input.action_release("debug_give_items")
+	_check(GameState.has_axe and GameState.has_key, "la tecla Y da hacha y llave")
+	_check(InputMap.has_action("debug_give_items") and InputMap.action_get_events("debug_give_items")[0].physical_keycode == KEY_Y, "la tecla Y está asignada al atajo de objetos")
+
+	# Atajo Q: termina la demo y muestra la pantalla de FIN.
+	await get_tree().process_frame
+	Input.action_press("debug_finish_game")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Input.action_release("debug_finish_game")
+	await _wait(0.9)
+	_check(main._waiting_end and main.get_node("End").visible and not main.get_node("HUD").visible, "la tecla Q termina la demo y muestra FIN")
+	_check(InputMap.has_action("debug_finish_game") and InputMap.action_get_events("debug_finish_game")[0].physical_keycode == KEY_Q, "la tecla Q está asignada a terminar la partida")
 
 	_finish()
 

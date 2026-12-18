@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://cftue4ka14vc1"
+path="res://.godot/imported/Shoot_02.mp3-7ae925c74740419c0805dbe67be9ff08.mp3str"
+
+[deps]
+
+source_file="res://assets/8-Bit Sound Library/Mp3/Shoot_02.mp3"
+dest_files=["res://.godot/imported/Shoot_02.mp3-7ae925c74740419c0805dbe67be9ff08.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

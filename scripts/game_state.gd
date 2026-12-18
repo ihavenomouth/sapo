@@ -54,6 +54,8 @@ func _setup_input() -> void:
 	_add_action("attack", [KEY_J, KEY_X])
 	_add_action("reset_room", [KEY_R])
 	_add_action("skip_phase", [KEY_T])
+	_add_action("debug_give_items", [KEY_Y])
+	_add_action("debug_finish_game", [KEY_Q])
 
 
 func _add_action(action: StringName, keys: Array) -> void:

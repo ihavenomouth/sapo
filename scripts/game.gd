@@ -72,6 +72,23 @@ func _process(_delta: float) -> void:
 		_reset_room()
 	if not _busy and Input.is_action_just_pressed("skip_phase"):
 		_skip_phase()
+	if not _busy and Input.is_action_just_pressed("debug_give_items"):
+		_debug_give_items()
+	if not _busy and Input.is_action_just_pressed("debug_finish_game"):
+		_debug_finish_game()
+
+
+func _debug_give_items() -> void:
+	# Atajo de depuración (Y): obtiene hacha y llave al instante.
+	GameState.collect_axe()
+	GameState.collect_key()
+
+
+func _debug_finish_game() -> void:
+	# Atajo de depuración (Q): termina la demo y muestra la pantalla de FIN.
+	if _waiting_title or _waiting_end:
+		return
+	_finish_demo()
 
 
 func _skip_phase() -> void:
@@ -85,9 +102,6 @@ func _skip_phase() -> void:
 		return
 	var next_id: String = ids[(index + 1) % ids.size()]
 	var info: Dictionary = LevelData.first_h_entry(LevelData.MAPS[next_id])
-	if info.is_empty():
-		_load_level(next_id, "", Vector2i(-1, -1))
-		return
 	_load_level(next_id, info["side"], info["rows"])
 
 

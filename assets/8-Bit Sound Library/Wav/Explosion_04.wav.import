@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://co1cs3vpneft8"
+path="res://.godot/imported/Explosion_04.wav-8a45077d0b115bea0ffdfda62f3b9b25.sample"
+
+[deps]
+
+source_file="res://assets/8-Bit Sound Library/Wav/Explosion_04.wav"
+dest_files=["res://.godot/imported/Explosion_04.wav-8a45077d0b115bea0ffdfda62f3b9b25.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://cqqio1y7mewh8"
+path="res://.godot/imported/Hit_01.mp3-ea4d9329d48321ed04fa6870d6d862ee.mp3str"
+
+[deps]
+
+source_file="res://assets/8-Bit Sound Library/Mp3/Hit_01.mp3"
+dest_files=["res://.godot/imported/Hit_01.mp3-ea4d9329d48321ed04fa6870d6d862ee.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

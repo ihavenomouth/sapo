@@ -14,6 +14,7 @@ var _shape := RectangleShape2D.new()
 
 
 func _ready() -> void:
+	add_to_group("keys")
 	if GameState.has_key:
 		queue_free()
 		return

@@ -15,29 +15,43 @@ const LOCK_SCENE := preload("res://scenes/lock.tscn")
 const ROCK_SCENE := preload("res://scenes/rock.tscn")
 const BAT_SCENE := preload("res://scenes/bat.tscn")
 
+# # muro
+# ~ helecho (fern)
+# . nada
+# H puerta
+# S posición inicial
+# = plataforma
+# o roca
+# ^ pincho
+# K llave
+# L puerta
+
+# B murciélago rojo
+# b murciélago morado
+
 const MAPS := {
-	#"p0": [
-	#	"#..............#",
-	#	"#.......o......#",
-	#	"#..............#",
-	#	"#...###........#",
-	#	"#####.......o..#",
-	#	"##.............#",
-	#	"#...o..........H",
-	#	"#.S.o..........H",
-	#	"################",
-	#],
 	"p0": [
+		"#..o...........#",
+		"#..o...........#",
+		"#......====....#",
 		"#..............#",
-		"#..............#",
-		"#.....#=====...#",
-		"#S..###........#",
-		"#####..........#",
-		"##........#====#",
-		"#....##====....H",
-		"#..............H",
+		"#####=====o....#",
+		"##.....o.......#",
+		"#...o..........H",
+		"#.S.o..o..o....H",
 		"################",
 	],
+	#"p0": [
+	#	"#..............#",
+	#	"#..............#",
+	#	"#.....#=====...#",
+	#	"#S..###........#",
+	#	"#####..........#",
+	#	"##........#====#",
+	#	"#....##====....H",
+	#	"#..............H",
+	#	"################",
+	#],
 	"p1": [
 		"#..........B...#",
 		"#..~##.........#",
@@ -100,7 +114,7 @@ const MAPS := {
 		"#####.......####",
 		"#.......~.....B#",
 		"#...===##===####",
-		"~......##......H",
+		"~......##......#",
 		"~......~~......H",
 		"###^^#######^###",
 	],
@@ -110,9 +124,9 @@ const MAPS := {
 		"#==...=......#.#",
 		"#..o.........#.#",
 		"#.===........#.#",
-		"#............#.#",
-		"#=....o......#.H",
-		"HS.o..o......#.H",
+		"#.....o......#.#",
+		"#=...........#.H",
+		"H..o..o......#.H",
 		"############^###",
 	],
 
@@ -391,6 +405,9 @@ func _spawn_frog() -> void:
 
 
 func _entry_position() -> Vector2:
+	# Atajo T sin puertas visibles: a ras de suelo.
+	if entry_side == "ground":
+		return ground_spawn_position(_rows)
 	# Aparecer en el dintel: la columna de la puerta (0 o 15) en la fila baja
 	# del hueco de entrada. La salida de ese lado está desarmada hasta salir.
 	var col := 0 if entry_side == "left" else 15
@@ -416,28 +433,47 @@ func _entry_position() -> Vector2:
 
 
 static func first_h_entry(rows: Array) -> Dictionary:
-	# Busca la primera H del mapa (de arriba abajo y de izquierda a derecha)
-	# y devuelve su borde y la banda vertical completa de H a la que pertenece.
-	for r in range(rows.size()):
-		var row: String = rows[r]
-		for c in range(row.length()):
-			if row[c] != "H":
+	# Prioridad para el atajo T:
+	# 1) puerta H más arriba de la primera columna (columna 0),
+	# 2) si no hay, puerta H más arriba de la última columna (columna 15),
+	# 3) si ambas están ocultas (sin H), primera casilla libre a ras de suelo.
+	for col in [0, 15]:
+		for r in range(rows.size()):
+			var row: String = rows[r]
+			if col >= row.length() or row[col] != "H":
 				continue
-			var side := "left" if c == 0 else "right"
+			# Banda vertical completa de H a la que pertenece esta puerta.
 			var start := r
 			while start > 0:
 				var above: String = rows[start - 1]
-				if c >= above.length() or above[c] != "H":
+				if col >= above.length() or above[col] != "H":
 					break
 				start -= 1
-			var end := r
-			while end + 1 < rows.size():
-				var below: String = rows[end + 1]
-				if c >= below.length() or below[c] != "H":
+			var finish := r
+			while finish + 1 < rows.size():
+				var below: String = rows[finish + 1]
+				if col >= below.length() or below[col] != "H":
 					break
-				end += 1
-			return {"side": side, "rows": Vector2i(start, end)}
-	return {}
+				finish += 1
+			return {"side": "left" if col == 0 else "right", "rows": Vector2i(start, finish)}
+	return {"side": "ground", "rows": Vector2i(-1, -1)}
+
+
+static func ground_spawn_position(rows: Array) -> Vector2:
+	# Sin puertas H visibles en los bordes: primera casilla libre con suelo
+	# en la fila de a ras de suelo (la inmediata encima del suelo).
+	if rows.size() < 2:
+		return Vector2.ZERO
+	var ground_row := rows.size() - 2
+	var row: String = rows[ground_row]
+	var below: String = rows[ground_row + 1]
+	for c in range(row.length()):
+		var cell := row[c]
+		if cell in ["#", "~", "o", "L", "=", "^"]:
+			continue
+		if c < below.length() and below[c] in ["#", "=", "o"]:
+			return Vector2(float(c * TILE), float(ground_row * TILE))
+	return Vector2(0.0, float(ground_row * TILE))
 
 
 func rows_at(r: int, c: int) -> String:
@@ -494,6 +530,12 @@ func _set_collisions_enabled(enabled: bool) -> void:
 		_saved_collisions.clear()
 		return
 	for node in find_children("*", "CollisionObject2D", true, false):
+		# Rocas y llaves conservan sus capas durante el deslizamiento: sus
+		# cuerpos ya están registrados en el espacio de física y así, al
+		# reactivar la pantalla, ven su apoyo desde el primer frame sin dar un
+		# paso de caída de más ni incrustarse unas en otras.
+		if node.is_in_group("rocks") or node.is_in_group("keys"):
+			continue
 		_saved_collisions[node] = [node.collision_layer, node.collision_mask]
 		node.collision_layer = 0
 		node.collision_mask = 0
