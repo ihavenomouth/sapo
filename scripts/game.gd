@@ -1,0 +1,286 @@
+extends Node2D
+## Controla título, cambio de pantalla, fundido de muerte/reset y final.
+
+const LEVEL_SCENE := preload("res://scenes/level.tscn")
+const LevelData := preload("res://scripts/level.gd")
+
+## Pantalla inicial de la partida (y a la que se vuelve desde el final).
+const START_LEVEL := "p0"
+
+## Conexiones entre pantallas. Cada enlace es bidireccional y se declara una
+## sola vez: [pantalla A, borde A, pantalla B, borde B, filas de la puerta].
+## Las filas (inicio, fin) son las mismas en ambos lados del enlace y generan
+## las zonas de salida de las dos pantallas, tengan H visible o salida oculta
+## (como el borde izquierdo inferior de P6, tapado con helechos ~).
+## La pantalla "" representa el FIN de la demo (solo tiene sentido como B).
+const LINKS := [
+	["p0", "right", "p1", "left", Vector2i(6, 7)],
+	["p1", "right", "p2", "left", Vector2i(6, 7)],
+	["p2", "right", "p3", "left", Vector2i(2, 3)],
+	["p2", "right", "p3", "left", Vector2i(6, 7)],
+	["p3", "right", "p4", "left", Vector2i(6, 7)],
+	["p4", "right", "p5", "left", Vector2i(0, 1)],
+	["p5", "right", "p6", "left", Vector2i(1, 2)],
+	["p5", "right", "p6", "left", Vector2i(6, 7)],  # conexión inferior (oculta en P6)
+	["p6", "right", "p7", "left", Vector2i(6, 7)],
+	["p7", "right", "", "left", Vector2i(6, 7)],
+]
+
+@onready var _world: Node2D = $World
+@onready var _fade: ColorRect = $Fade/FadeRect
+@onready var _hud: CanvasLayer = $HUD
+@onready var _title: CanvasLayer = $Title
+@onready var _end: CanvasLayer = $End
+
+var _level: Node2D
+var _current_id: String = START_LEVEL
+var _entry_side: String = ""
+var _entry_rows := Vector2i(-1, -1)
+var _busy: bool = false
+var _waiting_title: bool = true
+var _waiting_end: bool = false
+
+
+func _ready() -> void:
+	_title.visible = true
+	_end.visible = false
+	_hud.visible = false
+	_fade.color = Color(0.0, 0.0, 0.0, 1.0)
+	_fade_in_title()
+
+
+func _fade_in_title() -> void:
+	_busy = true
+	var fade_in := create_tween()
+	fade_in.tween_property(_fade, "color:a", 0.0, 0.35)
+	await fade_in.finished
+	_busy = false
+
+
+func _process(_delta: float) -> void:
+	if _waiting_title:
+		if not _busy and (Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("attack")):
+			_start_game()
+		return
+
+	if _waiting_end:
+		if not _busy and (Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("reset_room")):
+			_restart_game()
+		return
+
+	if not _busy and Input.is_action_just_pressed("reset_room"):
+		_reset_room()
+	if not _busy and Input.is_action_just_pressed("skip_phase"):
+		_skip_phase()
+
+
+func _skip_phase() -> void:
+	# Atajo de depuración (T): salta a la siguiente pantalla de MAPS y
+	# aparece en la primera H de su mapa, en la fila baja de esa banda.
+	var ids: Array = LevelData.MAPS.keys()
+	if ids.is_empty():
+		return
+	var index := ids.find(_current_id)
+	if index < 0:
+		return
+	var next_id: String = ids[(index + 1) % ids.size()]
+	var info: Dictionary = LevelData.first_h_entry(LevelData.MAPS[next_id])
+	if info.is_empty():
+		_load_level(next_id, "", Vector2i(-1, -1))
+		return
+	_load_level(next_id, info["side"], info["rows"])
+
+
+func _start_game() -> void:
+	if not _waiting_title or _busy:
+		return
+	_busy = true
+	_waiting_title = false
+
+	var fade_out := create_tween()
+	fade_out.tween_property(_fade, "color:a", 1.0, 0.18)
+	await fade_out.finished
+
+	_title.visible = false
+	GameState.reset_inventory()
+	_hud.visible = true
+	_load_level("p0", "", Vector2i(-1, -1))
+
+	var fade_in := create_tween()
+	fade_in.tween_property(_fade, "color:a", 0.0, 0.25)
+	await fade_in.finished
+	_busy = false
+
+
+func _load_level(id: String, side: String, rows: Vector2i) -> void:
+	if is_instance_valid(_level):
+		_world.remove_child(_level)
+		_level.queue_free()
+
+	_current_id = id
+	_entry_side = side
+	_entry_rows = rows
+
+	_level = LEVEL_SCENE.instantiate()
+	_level.name = "Level"
+	_level.level_id = id
+	_level.entry_side = side
+	_level.entry_rows = rows
+	_level.exit_zones = _exit_zones_for(id)
+	_world.add_child(_level)
+	_connect_level(_level)
+
+
+func _connect_level(level: Node2D) -> void:
+	level.exit_reached.connect(_on_room_exit.bind(level))
+	level.player_died.connect(_on_player_died.bind(level))
+
+
+func _on_room_exit(rows: Vector2i, side: String, level: Node2D) -> void:
+	if _busy or level != _level:
+		return
+
+	var link := _find_link(_current_id, side, rows.x)
+	if link.is_empty():
+		return
+
+	var target: String = link["target"]
+	if target == "":
+		_finish_demo()
+		return
+
+	_slide_to(target, link["entry"], link["rows"], side)
+
+
+func _find_link(screen_id: String, side: String, row: int) -> Dictionary:
+	for link in LINKS:
+		var rows: Vector2i = link[4]
+		if row < rows.x or row > rows.y:
+			continue
+		if screen_id == link[0] and side == link[1]:
+			return {"target": link[2], "entry": link[3], "rows": rows}
+		if screen_id == link[2] and side == link[3]:
+			return {"target": link[0], "entry": link[1], "rows": rows}
+	return {}
+
+
+func _exit_zones_for(screen_id: String) -> Array:
+	var zones: Array = []
+	for link in LINKS:
+		var rows: Vector2i = link[4]
+		if screen_id == link[0]:
+			zones.append({"side": link[1], "rows": rows})
+		if screen_id == link[2]:
+			zones.append({"side": link[3], "rows": rows})
+	return zones
+
+
+func _slide_to(target_id: String, entry_side: String, rows: Vector2i, exit_side: String) -> void:
+	_busy = true
+	var direction := 1 if exit_side == "right" else -1
+
+	_level.set_player_active(false)
+
+	var old_level := _level
+	var new_level: Node2D = LEVEL_SCENE.instantiate()
+	new_level.name = "Level"
+	new_level.level_id = target_id
+	new_level.entry_side = entry_side
+	new_level.entry_rows = rows
+	new_level.exit_zones = _exit_zones_for(target_id)
+	new_level.position.x = direction * 384.0
+	_world.add_child(new_level)
+	new_level.set_player_active(false)
+
+	var slide := create_tween()
+	slide.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	slide.tween_property(_world, "position:x", -direction * 384.0, 0.45)
+	await slide.finished
+
+	_world.remove_child(old_level)
+	old_level.queue_free()
+	_world.position.x = 0.0
+	new_level.position.x = 0.0
+	_level = new_level
+	_current_id = target_id
+	_entry_side = entry_side
+	_entry_rows = rows
+	_connect_level(new_level)
+	new_level.set_player_active(true)
+	_busy = false
+
+
+func _on_player_died(level: Node2D) -> void:
+	if level != _level:
+		return
+	_reset_room()
+
+
+func _reset_room() -> void:
+	if _busy:
+		return
+	_busy = true
+
+	var fade_out := create_tween()
+	fade_out.tween_property(_fade, "color:a", 1.0, 0.20)
+	await fade_out.finished
+
+	_load_level(_current_id, _entry_side, _entry_rows)
+
+	var fade_in := create_tween()
+	fade_in.tween_property(_fade, "color:a", 0.0, 0.20)
+	await fade_in.finished
+	_busy = false
+
+
+func _finish_demo() -> void:
+	if _busy:
+		return
+	_busy = true
+	if is_instance_valid(_level):
+		_level.set_player_active(false)
+
+	var fade_out := create_tween()
+	fade_out.tween_property(_fade, "color:a", 1.0, 0.30)
+	await fade_out.finished
+
+	_hud.visible = false
+	_world.visible = false
+	_end.visible = true
+	_waiting_end = true
+
+	var fade_in := create_tween()
+	fade_in.tween_property(_fade, "color:a", 0.0, 0.30)
+	await fade_in.finished
+	_busy = false
+
+
+func _restart_game() -> void:
+	if not _waiting_end or _busy:
+		return
+	_busy = true
+	_waiting_end = false
+
+	var fade_out := create_tween()
+	fade_out.tween_property(_fade, "color:a", 1.0, 0.20)
+	await fade_out.finished
+
+	_end.visible = false
+	GameState.reset_inventory()
+	if is_instance_valid(_level):
+		_world.remove_child(_level)
+		_level.queue_free()
+		_level = null
+	_current_id = START_LEVEL
+	_entry_side = ""
+	_entry_rows = Vector2i(-1, -1)
+	_world.position = Vector2.ZERO
+	_world.visible = true
+	_hud.visible = false
+	_title.visible = true
+	_waiting_title = true
+
+	var fade_in := create_tween()
+	fade_in.tween_property(_fade, "color:a", 0.0, 0.30)
+	await fade_in.finished
+	_busy = false

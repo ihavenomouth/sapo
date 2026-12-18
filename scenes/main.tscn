@@ -1,0 +1,58 @@
+[gd_scene format=3 uid="uid://b4q21inkgbl4b"]
+
+[ext_resource type="Script" uid="uid://oa4rq7lnqidr" path="res://scripts/game.gd" id="1_game"]
+[ext_resource type="Script" uid="uid://p5qxisu40cb1" path="res://scripts/hud.gd" id="3_hud"]
+[ext_resource type="Script" uid="uid://cotp4l8ibpnrh" path="res://scripts/title_screen.gd" id="4_title"]
+[ext_resource type="Script" uid="uid://dsulirns8j0xf" path="res://scripts/end_screen.gd" id="5_end"]
+[ext_resource type="Script" path="res://scripts/screen_shake.gd" id="6_shake"]
+
+[node name="Main" type="Node2D" unique_id=791380229]
+script = ExtResource("1_game")
+
+[node name="Camera" type="Camera2D" parent="." unique_id=1538492177]
+position = Vector2(192, 108)
+script = ExtResource("6_shake")
+
+[node name="World" type="Node2D" parent="." unique_id=1127220492]
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=2118439341]
+
+[node name="Hud" type="Control" parent="HUD" unique_id=1394967394]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 384.0
+offset_bottom = 216.0
+mouse_filter = 2
+script = ExtResource("3_hud")
+
+[node name="Title" type="CanvasLayer" parent="." unique_id=826420808]
+layer = 150
+
+[node name="TitleScreen" type="Control" parent="Title" unique_id=271609492]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 384.0
+offset_bottom = 216.0
+mouse_filter = 2
+script = ExtResource("4_title")
+
+[node name="End" type="CanvasLayer" parent="." unique_id=680700864]
+layer = 160
+visible = false
+
+[node name="EndScreen" type="Control" parent="End" unique_id=1029880068]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 384.0
+offset_bottom = 216.0
+mouse_filter = 2
+script = ExtResource("5_end")
+
+[node name="Fade" type="CanvasLayer" parent="." unique_id=962962566]
+layer = 200
+
+[node name="FadeRect" type="ColorRect" parent="Fade" unique_id=114364301]
+offset_right = 384.0
+offset_bottom = 216.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
