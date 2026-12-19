@@ -74,6 +74,7 @@ func _physics_process(delta: float) -> void:
 
 
 func hit_axe(_direction: int) -> void:
+	GameState.play_sfx("hit")
 	GameState.shake(ScreenShake.ENEMY_DEATH_STRENGTH)
 	queue_free()
 

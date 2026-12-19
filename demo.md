@@ -81,7 +81,7 @@ Reglas de diseño que salen de ahí:
 - **Rocas apiladas:** al empujar cualquier roca, se reúne toda la pila conectada (rocas en contacto vertical por encima o por debajo, aunque estén algo desplazadas en horizontal), se comprueba que todas puedan moverse y se desplaza el conjunto a la vez. Si una está bloqueada, no se mueve ninguna; así la pila nunca se descoloca ni la roca de arriba cae sobre el sapo, se empuje la de arriba o la de abajo.
 - La roca cae por bordes y huecos cuando pierde todo el apoyo. En pasos de 6 px desde una columna entera, cae alineada en la columna siguiente [SUPUESTO]. Tras un empuje en horizontal, cada roca de la pila comprueba su apoyo por separado y las que queden al aire caen.
 - Las rocas tratan las plataformas `=` como sólidas al desplazarse: se apoyan encima y no atraviesan su lateral ni se quedan pegadas bajo ellas; si una roca de la pila choca con una plataforma, la pila entera se detiene.
-- Rocas y llaves conservan sus capas de colisión durante el deslizamiento (solo se congela su procesamiento); así, al reactivar la pantalla, sus cuerpos ya están registrados en la física y no dan un paso de caída de más ni se incrustan entre sí.
+- Durante el deslizamiento las rocas y la llave se congelan sin tocar sus capas de colisión. Al reactivar la pantalla se espera un frame de física antes de devolverles el movimiento, para que el servidor registre sus cuerpos y su sonda de apoyo vea a las demás rocas; así no dan un paso de caída de más ni se incrustan entre sí al volver a entrar.
 - Si se empuja contra un helecho sin cortar, se queda pegada (solo P5).
 - Si cae a un hueco mortal, se pierde hasta el reset [SUPUESTO].
 - La llave `K` también cae por gravedad en pasos de 6 px, como las rocas, hasta apoyarse en un sólido o una plataforma `=`; se recoge al tocarla.
@@ -95,7 +95,8 @@ Reglas de diseño que salen de ahí:
 
 ### 2.8 Persistencia y reset
 
-- Persisten entre pantallas: hacha y llave. La llave se **gasta al abrir un cancelín**: desaparece del inventario y del HUD.
+- Persisten entre pantallas: hacha, llave y cancelas abiertas. La llave se **gasta al abrir un cancelín**: desaparece del inventario y del HUD.
+- Al entrar en una pantalla se guarda una fotografía del inventario y de las cancelas abiertas. Al morir o resetear la sala (`R`) se restaura esa fotografía: si entraste con llave la conservas, si la gastaste dentro la llave vuelve y la cancela se cierra. Las cancelas abiertas en pantallas anteriores siguen abiertas.
 - Se resetea al entrar y al salir: rocas, helechos, murciélagos y triggers.
 - Los objetos recogidos no reaparecen.
 
@@ -130,7 +131,7 @@ Reglas de diseño que salen de ahí:
 
 ### 2.13 Título y final
 
-- Título con el texto «SAPO» en fuente pixelada propia, controles «X, Z y cursores» y un sapo que da saltitos cada 5 s y se va corriendo por la izquierda tras 25 s de inactividad.
+- Título con el texto «SAPO» en fuente pixelada propia, controles «X, Z, cursores y S» (S activa o silencia el sonido) y un sapo que da saltitos cada 5 s y se va corriendo por la izquierda tras 25 s de inactividad.
 - El HUD se oculta en título y final; el final muestra «FIN» y se reinicia la demo con salto, ataque o reset.
 
 ### 2.14 Cancelín
@@ -142,6 +143,12 @@ Reglas de diseño que salen de ahí:
 ### 2.15 Llave
 
 - Icono de 16×16 a bloques gruesos, a juego con el cancelín: anilla octogonal de 8×8 con hueco de 4×4, asta de 4 px y dos dientes de 2 px, con tres tonos dorados en bandas de 2 px (sin detalles de 1 px). Sin hombro, dejando 3 px de asta limpia entre la anilla y el primer diente.
+
+### 2.16 Sonido y animación de reposo
+
+- Sonido desactivado por defecto; la tecla `S` alterna entre activado y silenciado en cualquier momento (también en el título).
+- Efectos: `jump.ogg` al saltar, `death.wav` al morir el sapo, `collect.mp3` al recoger hacha o llave y al abrir un cancelín, `hit.mp3` al golpear un helecho o un murciélago con el hacha.
+- En reposo el sapo baja la cabeza 1 px y vuelve a subir cada 4 s, y cada 10 s cierra los ojos brevemente (0,18 s). Son sólo animación visual: no cambian la caja de colisión 16×18.
 
 ## 3. Mapa de la mazmorra
 

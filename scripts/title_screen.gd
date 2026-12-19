@@ -9,6 +9,7 @@ const CONTROLS := [
 	["CURSORES", "MOVER"],
 	["Z", "SALTAR"],
 	["X", "HACHAZO"],
+	["S", "ACTIVAR O SILENCIAR SONIDO"],
 ]
 
 # Sapo de la portada: salta cada 5 s y, tras 25 s sin empezar, se va por la izquierda.

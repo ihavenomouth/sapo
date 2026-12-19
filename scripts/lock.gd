@@ -17,6 +17,8 @@ var has_above: bool = false
 var has_below: bool = false
 ## Si ocupa la fila 0, sella también el espacio por encima de la pantalla.
 var seal_top: bool = false
+## Pantalla a la que pertenece (para guardar la cancela abierta en GameState).
+var level_id: String = ""
 
 
 func _ready() -> void:
@@ -50,6 +52,11 @@ func _open() -> void:
 				to_open.append(other)
 	for node in to_open:
 		if is_instance_valid(node):
+			# La cancela abierta persiste al salir y volver a entrar en la sala;
+			# se marca cada celda de la reja apilada para no recrearla después.
+			if node.level_id != "":
+				var cell := Vector2i(int(round(node.position.x / TILE)), int(round(node.position.y / TILE)))
+				GameState.mark_lock_open(node.level_id, cell)
 			node.queue_free()
 
 

@@ -15,6 +15,19 @@ func _ready() -> void:
 	_check(main._waiting_title and main.get_node("Title").visible, "arranca en la pantalla de título")
 	_check(not main.get_node("HUD").visible, "el HUD está oculto en el título")
 
+	# Sonido: silenciado por defecto y la tecla S lo alterna (también en título).
+	_check(not GameState.sound_enabled, "el sonido empieza desactivado")
+	_check(InputMap.has_action("toggle_sound") and InputMap.action_get_events("toggle_sound")[0].physical_keycode == KEY_S, "la tecla S está asignada al sonido")
+	for i in range(3):
+		Input.action_press("toggle_sound")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		Input.action_release("toggle_sound")
+		await get_tree().process_frame
+	_check(GameState.sound_enabled, "S activa, silencia y vuelve a activar el sonido")
+	if not GameState.sound_enabled:
+		GameState.sound_enabled = true
+
 	await _wait(0.5)
 	await main._start_game()
 	await get_tree().physics_frame
@@ -30,20 +43,52 @@ func _ready() -> void:
 	_check(main._current_id == "p0" and frog.alive, "empieza en P0 y el sapo aparece en su S (%.1f,%.1f)" % [p0_spawn.x, p0_spawn.y])
 	_check(not GameState.has_axe, "el inventario empieza sin hacha")
 
+	# Animación idle: la cabeza baja 1 px y los ojos se cierran cada 10 s.
+	await _wait(0.1)
+	frog._idle_bob_clock = 0.0
+	_check(frog._idle_head_drop() == 0.0, "en reposo la cabeza está en su sitio")
+	frog._idle_bob_clock = frog.IDLE_BOB_INTERVAL - 0.05
+	_check(frog._idle_head_drop() == 1.0, "en reposo la cabeza baja 1 px")
+	frog._idle_blink_clock = 0.0
+	_check(not frog._idle_eyes_closed(), "en reposo los ojos están abiertos")
+	frog._idle_blink_clock = frog.IDLE_BLINK_INTERVAL - 0.05
+	_check(frog._idle_eyes_closed(), "cada 10 s el sapo cierra los ojos")
+	frog._idle_bob_clock = 0.0
+	frog._idle_blink_clock = 0.0
+	await get_tree().process_frame
+
 	# P0 es editable: la prueba retira sus rocas para disponer de zona despejada
 	# y no depender de dónde las haya colocado el diseño.
 	for existing_rock in get_tree().get_nodes_in_group("rocks"):
 		existing_rock.queue_free()
 	await get_tree().physics_frame
 
-	# Rocas apiladas: dos rocas temporales en zona despejada de P0 (los mapas
-	# son editables, así que la prueba no depende de que P0 traiga rocas).
+	# Rocas apiladas: dos rocas temporales en un suelo de pruebas aislado.
+	# Se desactivan las colisiones del mapa de P0 (editable) para que la prueba
+	# no dependa de dónde estén sus rocas, muros, plataformas o pinchos.
+	main._level._set_collisions_enabled(false)
+	# El sapo conserva su colisión para poder empujar sobre el suelo de pruebas.
+	frog.collision_layer = 4
+	frog.collision_mask = 3
+	var arena_floor := StaticBody2D.new()
+	arena_floor.collision_layer = 1
+	arena_floor.collision_mask = 0
+	var arena_shape := CollisionShape2D.new()
+	var arena_box := RectangleShape2D.new()
+	arena_box.size = Vector2(384.0, 24.0)
+	arena_shape.shape = arena_box
+	arena_shape.position = Vector2(192.0, 156.0)
+	arena_floor.add_child(arena_shape)
+	main._level.add_child(arena_floor)
+	await get_tree().physics_frame
 	var rock_scene: PackedScene = preload("res://scenes/rock.tscn")
+	var flat_x := 216.0
+	var flat_y := 120.0
 	var stack_bottom: Node2D = rock_scene.instantiate()
-	stack_bottom.position = Vector2(288.0, 168.0)
+	stack_bottom.position = Vector2(flat_x, flat_y)
 	main._level.add_child(stack_bottom)
 	var stack_top: Node2D = rock_scene.instantiate()
-	stack_top.position = Vector2(288.0, 144.0)
+	stack_top.position = Vector2(flat_x, flat_y - 24.0)
 	main._level.add_child(stack_top)
 	await get_tree().physics_frame
 
@@ -60,7 +105,7 @@ func _ready() -> void:
 	await _wait(0.1)
 	# Empuje real del sapo desde la derecha.
 	start_x = stack_bottom.position.x
-	frog.position = Vector2(stack_bottom.position.x + 46.0, 168.0)
+	frog.position = Vector2(stack_bottom.position.x + 24.0, flat_y)
 	frog.velocity = Vector2.ZERO
 	await get_tree().physics_frame
 	Input.action_press("move_left")
@@ -72,7 +117,7 @@ func _ready() -> void:
 	await _wait(0.1)
 	# Empuje normal desde la izquierda con el sapo.
 	start_x = stack_bottom.position.x
-	frog.position = Vector2(start_x - 48.0, 168.0)
+	frog.position = Vector2(start_x - 32.0, flat_y)
 	frog.velocity = Vector2.ZERO
 	await get_tree().physics_frame
 	Input.action_press("move_right")
@@ -82,13 +127,48 @@ func _ready() -> void:
 	var moved := stack_bottom.position.x - start_x
 	_check(moved >= 12.0, "empujar la roca de abajo desplaza la pila (%.1f px)" % moved)
 	_check(is_instance_valid(stack_top) and absf(stack_top.position.x - stack_bottom.position.x) < 1.0 and absf(stack_top.position.y - (stack_bottom.position.y - 24.0)) < 1.0, "la roca de arriba acompaña a la de abajo sin caerle encima al sapo")
-	_check(frog.position.y <= 168.0, "el sapo no queda enterrado en el suelo al empujar la pila (y=%.1f)" % frog.position.y)
+	_check(frog.position.y <= flat_y, "el sapo no queda enterrado en el suelo al empujar la pila (y=%.1f)" % frog.position.y)
 	stack_top.queue_free()
 	stack_bottom.queue_free()
 	await get_tree().physics_frame
 
+	# Pila contra el lateral de una plataforma `=`: la roca de arriba (a la
+	# altura de la plataforma) no debe atravesarla ni quedarse pegada a ella;
+	# la pila entera se detiene y la de abajo no cae sola por el borde.
+	var side_platform := StaticBody2D.new()
+	side_platform.collision_layer = 2
+	side_platform.collision_mask = 0
+	var side_shape := CollisionShape2D.new()
+	var side_box := RectangleShape2D.new()
+	side_box.size = Vector2(24.0, 24.0)
+	side_shape.shape = side_box
+	side_shape.position = Vector2(180.0, 108.0)
+	side_shape.one_way_collision = true
+	side_platform.add_child(side_shape)
+	main._level.add_child(side_platform)
+	var side_top: Node2D = rock_scene.instantiate()
+	side_top.position = Vector2(72.0, 96.0)
+	main._level.add_child(side_top)
+	var side_bottom: Node2D = rock_scene.instantiate()
+	side_bottom.position = Vector2(72.0, 120.0)
+	main._level.add_child(side_bottom)
+	await get_tree().physics_frame
+	for i in range(40):
+		side_top._push_cooldown = 0.0
+		side_bottom._push_cooldown = 0.0
+		var before_side: Vector2 = side_bottom.position
+		side_bottom.try_push(1)
+		await get_tree().physics_frame
+		if side_bottom.position == before_side:
+			break
+	_check(side_top.position.x > 78.0 and side_top.position.x <= 144.5 and absf(side_top.position.y - 96.0) < 0.5 and absf(side_bottom.position.y - 120.0) < 0.5 and absf(side_top.position.x - side_bottom.position.x) < 0.5, "la pila se detiene entera ante el lateral de la plataforma sin que la roca de arriba se quede pegada (x=%.1f, y=%.1f/%.1f)" % [side_top.position.x, side_top.position.y, side_bottom.position.y])
+	side_top.queue_free()
+	side_bottom.queue_free()
+	side_platform.queue_free()
+	await get_tree().physics_frame
+
 	# La llave también cae por gravedad hasta apoyarse en una plataforma
-	# temporal (P0 es editable y puede no tener una en ese punto).
+	# temporal, dentro del mismo entorno aislado.
 	var temp_platform := StaticBody2D.new()
 	temp_platform.collision_layer = 2
 	temp_platform.collision_mask = 0
@@ -109,6 +189,10 @@ func _ready() -> void:
 	if is_instance_valid(falling_key):
 		falling_key.queue_free()
 	temp_platform.queue_free()
+	arena_floor.queue_free()
+	await get_tree().physics_frame
+	# Restaura las colisiones reales de P0 para el resto de la prueba.
+	main._level._set_collisions_enabled(true)
 	await get_tree().physics_frame
 
 	# P0 -> P1 por el borde derecho (filas 6-7): se entra en el dintel izquierdo.
@@ -121,21 +205,29 @@ func _ready() -> void:
 	_check(main._current_id == "p1" and frog != null and absf(frog.position.x) < 0.5 and absf(frog.position.y - 168.0) < 0.5, "la salida derecha de P0 lleva a P1 por su dintel izquierdo (%.1f,%.1f)" % [frog.position.x if frog != null else -1.0, frog.position.y if frog != null else -1.0])
 
 	# Recoger el hacha teletransportando al sapo encima.
+	GameState.last_played_sfx = ""
 	frog.position = Vector2(24.0, 72.0)
 	frog.velocity = Vector2.ZERO
 	await _wait(0.1)
 	_check(GameState.has_axe, "el hacha se recoge al tocarla")
+	_check(GameState.last_played_sfx == "collect", "recoger el hacha suena con collect")
 
 	# Salto fijo: unos 60 px de alto desde el suelo, en una zona despejada.
 	frog.position = Vector2(216.0, 168.0)
 	frog.velocity = Vector2.ZERO
 	await get_tree().physics_frame
-	frog.velocity.y = -400.0
+	await get_tree().physics_frame
+	GameState.last_played_sfx = ""
+	Input.action_press("jump")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	Input.action_release("jump")
 	var min_y := frog.position.y
 	for i in range(40):
 		await get_tree().physics_frame
 		min_y = minf(min_y, frog.position.y)
 	_check(min_y < 112.0 and min_y > 100.0, "el salto sube ~60 px (min_y=%.1f)" % min_y)
+	_check(GameState.last_played_sfx == "jump", "al saltar suena jump")
 
 	# Plataforma `=` (fila 6, columnas 9-11): se atraviesa desde abajo y se aterriza encima.
 	frog.position = Vector2(240.0, 168.0)
@@ -199,9 +291,11 @@ func _ready() -> void:
 	for fern in get_tree().get_nodes_in_group("ferns"):
 		if fern != target_fern:
 			other_ferns.append(fern)
+	GameState.last_played_sfx = ""
 	frog._attack()
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	_check(GameState.last_played_sfx == "hit", "golpear un helecho suena con hit")
 	var others_intact := other_ferns.size() > 0
 	for fern in other_ferns:
 		if not is_instance_valid(fern) or fern.health != 2:
@@ -308,8 +402,10 @@ func _ready() -> void:
 		await _wait(1.5)
 		_check(red_bat.position.x < bat_start_x - 20.0, "el murciélago rojo persigue la x del sapo (x=%.1f -> %.1f)" % [bat_start_x, red_bat.position.x])
 		shake_cam._strength = 0.0
+		GameState.last_played_sfx = ""
 		red_bat.hit_axe(1)
 		_check(shake_cam._strength > 0.0, "matar a un murciélago con el hacha sacude la cámara")
+		_check(GameState.last_played_sfx == "hit", "golpear un murciélago suena con hit")
 		# El hachazo contra enemigos es más generoso que el de helechos:
 		# un murciélago fuera de la caja 20x18 pero dentro de la 32x36 muere.
 		frog3.position = Vector2(120.0, 168.0)
@@ -378,12 +474,31 @@ func _ready() -> void:
 	frog6.velocity = Vector2.ZERO
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	GameState.last_played_sfx = ""
 	Input.action_press("move_right")
 	for i in range(30):
 		await get_tree().physics_frame
 	Input.action_release("move_right")
 	_check(get_tree().get_nodes_in_group("locks").is_empty() and frog6.position.x > 330.0, "la cerradura se abre con la llave y deja pasar (x=%.1f)" % frog6.position.x)
 	_check(not GameState.has_key, "la llave desaparece del inventario al usarla en la cerradura")
+	_check(GameState.last_played_sfx == "collect", "abrir la cerradura suena con collect")
+	_check(GameState.is_lock_open("p4", Vector2i(14, 0)) and GameState.is_lock_open("p4", Vector2i(14, 1)), "la cerradura apilada queda marcada como abierta")
+
+	# Reset de sala: se vuelve al estado al entrar en P4 (con la llave que se
+	# traía y la cerradura cerrada de nuevo), no a "sin llave y cancelada".
+	await main._reset_room()
+	frog6 = _current_frog()
+	_check(main._current_id == "p4" and GameState.has_key and get_tree().get_nodes_in_group("locks").size() == 2, "resetear P4 devuelve la llave de la entrada y cierra la cerradura")
+	if frog6 != null:
+		frog6.position = Vector2(270.0, 24.0)
+		frog6.velocity = Vector2.ZERO
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		Input.action_press("move_right")
+		for i in range(30):
+			await get_tree().physics_frame
+		Input.action_release("move_right")
+		_check(get_tree().get_nodes_in_group("locks").is_empty() and not GameState.has_key, "tras el reset la cerradura se vuelve a abrir con la llave")
 
 	# P4 derecha superior (filas 0-1) -> P5.
 	frog6.position = Vector2(360.0, 24.0)
@@ -392,6 +507,26 @@ func _ready() -> void:
 	_check(main._current_id == "p5", "la salida derecha de P4 lleva a P5")
 	var frog7 := _current_frog()
 	_check(absf(frog7.position.x) < 0.5 and absf(frog7.position.y - 24.0) < 0.5, "el sapo aparece en el dintel izquierdo de P5 (x=%.1f, y=%.1f)" % [frog7.position.x, frog7.position.y])
+
+	# Volver a entrar en P4 desde P5: la cerradura sigue abierta.
+	frog7.position = Vector2(-1.0, 24.0)
+	frog7.velocity = Vector2.ZERO
+	await _wait(0.9)
+	_check(main._current_id == "p4" and get_tree().get_nodes_in_group("locks").is_empty() and not GameState.has_key, "la cerradura abierta persiste al volver a entrar en P4")
+	frog7 = _current_frog()
+	if frog7 != null:
+		frog7.position = Vector2(330.0, 24.0)
+		frog7.velocity = Vector2.ZERO
+		await _wait(0.2)
+		frog7.position = Vector2(360.0, 24.0)
+		frog7.velocity = Vector2.ZERO
+		await _wait(0.9)
+	_check(main._current_id == "p5", "volver a salir de P4 lleva de nuevo a P5")
+	frog7 = _current_frog()
+	if frog7 != null:
+		frog7.position = Vector2(0.0, 24.0)
+		frog7.velocity = Vector2.ZERO
+		await _wait(0.1)
 
 	# P5 derecha inferior (filas 6-7) -> salida oculta izquierda de P6 (tras los helechos).
 	frog7.position = Vector2(360.0, 168.0)
@@ -429,6 +564,40 @@ func _ready() -> void:
 	var frog9 := _current_frog()
 	_check(frog9 != null and absf(frog9.position.x) < 0.5 and absf(frog9.position.y - 168.0) < 0.5, "el sapo aparece en el dintel izquierdo de P7 (x=%.1f, y=%.1f)" % [frog9.position.x if frog9 != null else -1.0, frog9.position.y if frog9 != null else -1.0])
 
+	# Pila de rocas de P7: al entrar y, sobre todo, al salir y volver a entrar,
+	# la roca de arriba no debe incrustarse en la de abajo ni bloquear la pila.
+	await _wait(0.5)
+	var p7_stack := _find_rock_stack()
+	_check(p7_stack.size() == 2, "la pila de P7 arranca alineada")
+	var p7_start := Vector2.ZERO
+	if p7_stack.size() == 2:
+		p7_start = p7_stack[0].position
+	# Retroceder por el dintel izquierdo vuelve a P6 y luego se entra de nuevo.
+	frog9.position = Vector2(-1.0, 168.0)
+	frog9.velocity = Vector2.ZERO
+	await _wait(0.9)
+	_check(main._current_id == "p6", "retroceder desde P7 vuelve a P6")
+	var p6_back := _current_frog()
+	if p6_back != null:
+		p6_back.position = Vector2(340.0, 168.0)
+		p6_back.velocity = Vector2.ZERO
+		await _wait(0.1)
+		p6_back.position = Vector2(360.0, 168.0)
+		p6_back.velocity = Vector2.ZERO
+		await _wait(0.9)
+	_check(main._current_id == "p7", "volver a entrar en P7")
+	await _wait(0.3)
+	var p7_back := _find_rock_stack()
+	_check(p7_back.size() == 2 and absf(p7_back[0].position.y - p7_start.y) < 0.5 and absf(p7_back[1].position.y - (p7_start.y + 24.0)) < 0.5 and absf(p7_back[0].position.x - p7_back[1].position.x) < 0.5, "al volver a entrar en P7 la pila sigue alineada sin incrustarse")
+	if p7_back.size() == 2:
+		var p7_before_x: float = p7_back[0].position.x
+		p7_back[0]._push_cooldown = 0.0
+		p7_back[1]._push_cooldown = 0.0
+		p7_back[1].try_push(1)
+		await get_tree().physics_frame
+		_check(absf(p7_back[0].position.x - (p7_before_x + 6.0)) < 0.5 and absf(p7_back[1].position.x - p7_back[0].position.x) < 0.5, "tras volver a entrar en P7 la pila de rocas se puede empujar")
+	frog9 = _current_frog()
+
 	# P7 derecha (filas 6-7) -> FIN de la demo.
 	frog9.position = Vector2(360.0, 168.0)
 	frog9.velocity = Vector2.ZERO
@@ -449,8 +618,10 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	var death_start_y: float = frog_death.position.y
 	shake_cam._strength = 0.0
+	GameState.last_played_sfx = ""
 	frog_death.die()
 	_check(shake_cam._strength > 0.0, "la muerte del sapo sacude la cámara")
+	_check(GameState.last_played_sfx == "death", "al morir el sapo suena death")
 	for i in range(4):
 		await get_tree().physics_frame
 	_check(not frog_death.alive and frog_death.position.y < death_start_y, "al morir el sapo sale despedido hacia arriba (y=%.1f -> %.1f)" % [death_start_y, frog_death.position.y])
@@ -521,6 +692,17 @@ func _ready() -> void:
 	_check(InputMap.has_action("debug_finish_game") and InputMap.action_get_events("debug_finish_game")[0].physical_keycode == KEY_Q, "la tecla Q está asignada a terminar la partida")
 
 	_finish()
+
+
+func _find_rock_stack() -> Array:
+	var rocks := get_tree().get_nodes_in_group("rocks")
+	for top in rocks:
+		for bottom in rocks:
+			if top == bottom:
+				continue
+			if absf(top.position.x - bottom.position.x) < 0.5 and absf(bottom.position.y - top.position.y - 24.0) < 0.5:
+				return [top, bottom]
+	return []
 
 
 func _current_frog() -> CharacterBody2D:

@@ -39,6 +39,9 @@ var _entry_rows := Vector2i(-1, -1)
 var _busy: bool = false
 var _waiting_title: bool = true
 var _waiting_end: bool = false
+## Estado (inventario y cancelas abiertas) al entrar en la pantalla actual:
+## al morir o resetear la habitación se restaura tal cual estaba entonces.
+var _room_snapshot: Dictionary = {}
 
 
 func _ready() -> void:
@@ -143,6 +146,7 @@ func _load_level(id: String, side: String, rows: Vector2i) -> void:
 	_level.exit_zones = _exit_zones_for(id)
 	_world.add_child(_level)
 	_connect_level(_level)
+	_room_snapshot = GameState.snapshot_room_state()
 
 
 func _connect_level(level: Node2D) -> void:
@@ -220,6 +224,7 @@ func _slide_to(target_id: String, entry_side: String, rows: Vector2i, exit_side:
 	_entry_side = entry_side
 	_entry_rows = rows
 	_connect_level(new_level)
+	_room_snapshot = GameState.snapshot_room_state()
 	new_level.set_player_active(true)
 	_busy = false
 
@@ -239,6 +244,11 @@ func _reset_room() -> void:
 	fade_out.tween_property(_fade, "color:a", 1.0, 0.20)
 	await fade_out.finished
 
+	# Al morir o resetear la sala se vuelve exactamente al estado con el que
+	# se entró en ella: si traías la llave, la recuperas; si la gastaste aquí
+	# dentro, la cancela vuelve a cerrarse. Las cancelas abiertas en salas
+	# anteriores siguen abiertas porque ya estaban en la fotografía de entrada.
+	GameState.restore_room_state(_room_snapshot)
 	_load_level(_current_id, _entry_side, _entry_rows)
 
 	var fade_in := create_tween()
@@ -288,6 +298,7 @@ func _restart_game() -> void:
 	_current_id = START_LEVEL
 	_entry_side = ""
 	_entry_rows = Vector2i(-1, -1)
+	_room_snapshot = {}
 	_world.position = Vector2.ZERO
 	_world.visible = true
 	_hud.visible = false

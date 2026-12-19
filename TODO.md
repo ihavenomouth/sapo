@@ -1,29 +1,170 @@
 # Tareas por realizar
 
-- [_] La sesión anterior terminó de manera algo inesperada ¿está todo bien? ¿hubo cambios que se quedaron a medias?
+## Lote 1
 
-- [_] La última caja de impacto era demasiado generosa la última vez. ¿se cambió a 28x20 como se pidió?
+- [x] La sesión anterior terminó de manera algo inesperada ¿está todo bien? ¿hubo cambios que se quedaron a medias?
 
-- [_] Las rocas: En P0 he creado una pantalla sencilla, pero da problemas. Si empujo las dos rocas apiladas de más arriba hacia la derecha, la de abajo caerá por el borde pero la de arriba se quedará "pegada" a la plataforma.
+- [x] La última caja de impacto era demasiado generosa la última vez. ¿se cambió a 28x20 como se pidió?
 
-- [_] LAs rocas (II): Si sales de la pantalla P0 por la puerta y vuelves a entrar las rocas caerán o se apilarán, todo correcto salvo las dos apiladas de abajo a la izquierda que la de arriba se incrusta en la de abajo unos 8 píxeles de estos gordos y ya no se pueden mover.
+- [x] Los cambios de las rocas: En P0 he creado una pantalla sencilla, pero da problemas. Si empujo las dos rocas apiladas de más arriba hacia la derecha, la de abajo caerá por el borde pero la de arriba se quedará "pegada" a la plataforma.
 
-- [_] ¿Podrías añadirle un iddle animation al sapo? que se mueva un pixel abajo la cabeza y luego vuelva a su posición normal, que cada 10 segundos cierre los ojos o algo así... que se sienta ligeramente más viva.
+- [x] Los cambios de las rocas (II): Si sales de la pantalla P0 por la puerta y vuelves a entrar las rocas caerán o se apilarán, todo correcto salvo las dos apiladas de abajo a la izquierda que la de arriba se incrusta en la de abajo unos 8 píxeles de estos gordos y ya no se pueden mover.
 
-- [_] Que suene el fichero jump.ogg cuando salte el sapo.
 
-- [_] Que suene el fichero collect.wav cuando se recoja el hacha o una llave. También cuando se habra una cancela.
+
+## Lote 2
+
+- [x] ¿Podrías añadirle un iddle animation al sapo? que se mueva un pixel abajo la cabeza y luego vuelva a su posición normal, que cada 10 segundos cierre los ojos o algo así... que se sienta ligeramente más viva.
+
+- [x] Que suene el fichero jump.ogg cuando salte el sapo. Los sonidos los he puesto en la carpeta assets/snd. La tecla s servirá de toggle de los sonidos, porque intuyo que serán molestos. Por defecto que esté sin sonido.
+
+- [x] Añade la información de que con s se quita el sonido en la pantalla de título.
+
+- [x] Que suene el fichero death.wav cuando muere el sapo.
+
+- [x] Que suene el fichero collect.mp3 cuando se recoja el hacha o una llave. También cuando se habra una cancela.
+
+- [x] Que suene el fichero hit.mp3 cuando se golpee con el hacha un enemigo o helecho.
+
+- [x] Hay otro problema: si abres una cancela te quedas sin llave en el inventario, pero si mueres antes de terminar el nivel se resetea todo... pero te quedaste sin llave. Debería resetearse todo quedando TODO como estaba al entrar en la habitación. Si entraste con llaves, deberías seguir resetearte con ella. Si entraste sin llave, resetearse sin ella. Ahora mismo te puedes quedar atrapado. Otra cosa que debería ser permanente es el estado de las cancelas, si abres una, sales del mapa no tiene sentido que al volver a entrar ahora esté cerrada de nuevo. Ahora mismo no es tan grave porque en los mapas planteados se puede volver a consguir pero puede que no ocurra así en otro momento.
+
+
+
+## Lote 3
+
+- [_] Me parece que lo de las conexiones se podría evitar. 
+  ```const LINKS := [
+	["p0", "right", "p1", "left", Vector2i(6, 7)], ...`
+  ```
+  Al fin y al cabo los mapas están lineales de izquierda a derecha secuencialmente (no puedes ir del 4 al 9), con lo que los huecos de entrada y salida de cada mapa coincidirán. Por ejemplo, entre p5 y p6 los huecos son estos: p5 [(0,0) y (0,1)] que coinciden con huecos en p4 y tiene otros huecos en [(15,1) y (15,2)] que coinciden con huecos en p6 [(0,1) y (0,2)]. Los últimos huecos por abajo de p5 también coinciden con huecos en p6 (ya me da pereza contar).
+  ```
+  	"p5": [
+		"H.~~#=.........#",
+		"H.~.#..........H",
+		"##........B....H",
+		"#.............##",
+		"#............###",
+		"#..........#####",
+		"#....~......#..H",
+		"#..o~~~.....#K.H",
+		"#^##############",
+	],
+	"p6": [
+		"#.b.......Bo...#",
+		"H...~...~......#",
+		"H..~~#####====.#",
+		"#####.......####",
+		"#.......~.....B#",
+		"#...===##===####",
+		"~......##......#",
+		"~......~~......H",
+		"###^^#######^###",
+	],
+  ```
+
+  
+  
+## Lote 4
+
+- [_] Al saltar, estira el sapo verticalmente (ej. escala 0.8x en ancho y 1.25x en alto) y al aterrizar aplástalo brevemente (1.25x en ancho y 0.75x en alto) antes de volver a 1.0.
+
+- [_] Al usar el hacha estira el sprite del arma unos píxeles extra en los primeros fotogramas (smear frame).
+
+- [_] Añade un poco de retroceso (recoil) al golpear a un enemigo o helecho con el hacha.
+
+- [_] Al caer desde cierta altura, aplasta brevemente al personaje (1.2x ancho, 0.8x alto), congela al personaje unos pocos frames y haz que tiemble la pantalla.
+
+- [_] Haz que los murciélagos b tengan comportamientos diferentes. Los impares mantendrán su comportamiento, pero los pares poco a poco irán modificando su altura para que coincida con la del sapo.
+
+- [_] Haz que los murciélagos no desaparezcan inmediatamente, sino que se desactive su caja de impacto, giren sobre sí mismos un poco mientras se hacen más pequeños y se mueven en dirección contraria al hachazo y finalmente desaparezcan.
+
+- [ ] Haz que los helechos, cuando se les golpee suelten también alguna partícula como si fueran las hojas caídas.
+
+
+## Lote 5
 
 - [_] Crear una plataforma móvil. su símbolo en el mapa será -, ocupará un tile, el estilo del mismo será parecido al de las plataformas = y se moverá horizontalmente por el espacio indicado en el mapa, su posición inicial será la mitad de la plataforma y empezará a moverse hacia la derecha. Por ejemplo, si en el mapa aparece --- la plataforma tendrá de posición inicial el tile del centro y se moverá hasta un tile a la derecha, cuando llegue allí se moverá hasta dos tiles a la izquierda y al llegar allí volverá a avanzar hasta la derecha de nuevo en bucle. Si hay dos -- ocurrirá el mismo movimiento (con el límite de movimiento que corresponde y con la posición inicial la de en medio de los dos tiles).
 
-- [_] Crear un nuevo enemigo: un totem escupe fuego. Mirará en la dirección que marque la flecha > a la derecha, < a la izquierda y se comportará como un bloque #, de hecho estéticamente será como un bloque #, pero más delgado (ver ejemplo abajo). Cada 5 segundos disparará una bolita de fuego que se desplazará en la dirección que indique el símbolo > o <. Esta bolita matará al sapo y no se puede derrotar con el hacha.
+- [_] Genera pequeñas nubes de polvo al arrancar a correr, frenar en seco, saltar y aterrizar.
+
+
+## Lote 6
+
+- [_] Añade un nuevo tipo de tile cuyo símbolo será O, que será traspasable, de manera que cuando el sapo caiga desde arriba saltará automáticamente. Si es desde abajo también lo hará, pero con algo más de potencia. El dibujo podría ser como una burbuja traslúcida (se verá principalmente el borde blanco) y se moverá un par de píxeles arriba y abajo en bucle. En principio no afectará a los enemigos.
+
+- [_] Añade un nuevo tipo de tile cuyo símbolo será v, que será como el ^, pero mirando hacia abajo. Modifica las colisiones como corresponde.
+
+- [ ] Si el mapa en lugar de "." para representar la nada usa espacios " ", significa que esa habitación está a oscuras, haz que tenga menos brillo.  No sé cómo se hace realmente, si hay una opción de brillo general, si hay que colocar un rectángulo negro encima traslúcido... la disminución de luz debe ser notable, pero no imposible de ver en la oscuridad.
+
+
+## Lote 7
+
+- [_] Crear un nuevo enemigo: un totem escupe fuego. Mirará en la dirección que marque la flecha > a la derecha, < a la izquierda y se comportará como un bloque #, de hecho estéticamente será como un bloque #, pero más delgado (ver ejemplo abajo). Cada 5 segundos disparará una bolita de fuego que se desplazará en la dirección que indique el símbolo > o <. Para que haya algo de diferencia, si hay más de un < o >, los que sean pares empezarán a disparar a los 2.5 segundos de cargar la fase y los impares a los 5 segundos. Esta bolita matará al sapo y no se puede derrotar con el hacha. Sonará el sonido craft.mp4 cuando dispare.
 
 Bloque normal vs totem <
 ```
-#####       #####    
-#####        ####
-#####         ###
-#####        ####
-#####       #####
+#####          #####    
+#####           ####
+#####   -->      ###
+#####           ####
+#####          #####
 ```
+
+- [_] Añade un nuevo tipo de tile cuyo símbolo en el mapa será T, que será un bloque que vibrará (moviéndose 1 o 2 píxeles a los lados) después de que el sapo lo pise y 0.25 segundos después empezará a caer hasta desaparecer por abajo de la pantalla (no tendrá colisiones con otros bloques).
+
+
+
+
+
+## Lote 8
+
+
+- [_] Añade un nuevo tile en el mapa cuyo símbolo será "a" de agua y que simulará una caída de agua (líneas verticales blancas moviéndose hacia abajo con un fondo azul, por ejemplo) de manera que se simule una cascada de agua. La caída de agua empezará desde el tile en el que aparece y llegará hasta el final de la pantalla por abajo (sólo se indicará el inicio). Ten en cuenta que cuando se apilen el efecto debe coordinarse para que no desentone. Lo único que hace esto es ocultar ligeramente al protagonista y es traspasable. En principio la cascada será opaca, pero tal vez se podría hacer traslúcida pero con mucha opacidad (80-90%) y la cascada se dibujará siempre por encima de todo.
+
+Ejemplo de trozo de mapa sin los .
+```
+                 ##aa#
+  #####aaa#      
+               -----
+                   ==
+  #####   ####     
+```
+
+Cómo se vería aproximadamente:
+```
+                 ##aa#
+  #####aaa#        aa
+       aaa       - aa
+       aaa         ==
+  #####aaa####     aa
+```
+    - [_] Cuando una cascada atraviese una plataforma =, - o bloque # podría verse algun efecto de partícula como de agua saltando como si golpeara algo de agua en las plataformas. Es una idea.
+    - [_] Si lo de traslúcido no queda bien, se podría hacer opaca. Los demás tiles se colocarán por delante (no sé si esto quedará bien o no, pero me gustaría verlo así). Si es una plataforma móvil como - o una como = se tendrá que dibujar primero el sapo, lueo la cascada y luego la plataforma.
+
+    
+## Lote 9
+    
+- [ ] Haz que si se golpea con el hacha una roca, ésta se moverá 8 píxeles, pero sólo esa roca (aunque tenga otras arriba o abajo). Esto debe permitir romper columnas y creo que puede ser interesante en algún puzzle.
+
+- [ ] FIX: Ahora mismo si tienes dos bloques apilados, pero con un ligero desplazamiento del de arriba, puedes montarte en el de abajo y empujar al de arriba. Lo que debería pasar es que se moviera el de arriba (y los que éste tenga arriba), pero no los de abajo porque no se han fusionado.
+
+- [ ] Utiliza la tipografía PixelifySans-Regular.ttf que está en assets/font para el texto de la pantalla de inicio y fin. Ojo al texto que indica los botones, no al SAPO.
+
+- [ ] Haz que ese SAPO se mueva arriba y abajo unos cuántos de píxeles para que sea más atractiva la pantalla de inicio. Haz algo también con la de fin.
+
+
+
+## Lote 10
+
+- [ ] Añade un símbolo nuevo para los mapas, un "i" que será una vela o candelabro que iluminará lo que tenga alrededor en un radio de un tile y medio. Evidentemente crea varias zonas de iluminación, la primera a medio tile estará más iluminada, la segunda a un tile estará menos iluminada y la última estará levemente iluminada. La luz es de una vela, así que será cálida.
+
+- [ ] Crea un nuevo tipo de tile que será una luciérnaga "l". Esta luciérnaga huirá del sapo si se acerca a él por miedo. Cuando se aleje de ellas, volverán a su posición. También iluminarán como el "i", pero en un radio de medio tile únicamente. Esta luz o será tan cálida, sino más blanquecina.
+
+
+- [ ] Cuando el sapo, un enemigo, plataforma o proyectil esté detrás de una cascada dibuja en azul muy oscuro sus formas.
+
+
+## Lote 11
+
+- [ ] Si el nombre del mapa termina en "_dark" (como p17_dark), tienes que dibujar todos los elementos del mismo usando sólo el negro, salvo los ojos del sapo, la hoja del hacha, las llaves, cancelas y los ojos y colmillos de los murciélagos.
 

@@ -31,15 +31,15 @@ const BAT_SCENE := preload("res://scenes/bat.tscn")
 
 const MAPS := {
 	"p0": [
-		"#..o...........#",
-		"#..o...........#",
-		"#......====....#",
-		"#..............#",
-		"#####=====o....#",
-		"##.....o.......#",
-		"#...o..........H",
-		"#.S.o..o..o....H",
-		"################",
+		"#.......aa.....#",
+		"#........o...^.#",
+		"H......====..==#",
+		"#=.............#",
+		"#.............=#",
+		"#^.....o.......#",
+		"##..^..#......=#",
+		"#.S.#..#.......H",
+		"########^^^^#^##",
 	],
 	#"p0": [
 	#	"#..............#",
@@ -119,17 +119,27 @@ const MAPS := {
 		"###^^#######^###",
 	],
 	"p7": [
-		"#.o.......^....#",
-		"#.o...o...#....#",
-		"#==...=......#.#",
+		"#.........^..L.#",
+		"#.o...o...#..L.#",
+		"#==o..=......#.#",
 		"#..o.........#.#",
-		"#.===........#.#",
-		"#.....o......#.#",
+		"#.==.........#.#",
+		"#...=.o......#.#",
 		"#=...........#.H",
 		"H..o..o......#.H",
 		"############^###",
 	],
-
+	"p8": [
+		"#.......aa.....#",
+		"#........o...^.#",
+		"H......====..==#",
+		"#=.............#",
+		"#.............=#",
+		"#^.....o.......#",
+		"##..^..#......=#",
+		"#.S.#..#.......H",
+		"########^^^^#^##",
+	],
 }
 
 @export var level_id: String = "p1"
@@ -351,7 +361,11 @@ func _spawn_key(c: int, r: int) -> void:
 
 
 func _spawn_lock(c: int, r: int) -> void:
+	# Si la cancela ya se abrió antes en esta partida, no se vuelve a crear.
+	if GameState.is_lock_open(level_id, Vector2i(c, r)):
+		return
 	var lock: Node2D = LOCK_SCENE.instantiate()
+	lock.level_id = level_id
 	lock.position = Vector2(c * TILE, r * TILE)
 	lock.has_above = r > 0 and rows_at(r - 1, c) == "L"
 	lock.has_below = rows_at(r + 1, c) == "L"
@@ -499,12 +513,40 @@ func set_player_active(active: bool) -> void:
 	# deslizamiento: ni murciélagos ni pinchos de la pantalla vecina deben
 	# actuar hasta que el sapo esté realmente dentro.
 	_gameplay_active = active
-	process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
-	_set_collisions_enabled(active)
-	if _frog == null:
+	if not active:
+		process_mode = Node.PROCESS_MODE_DISABLED
+		_set_collisions_enabled(false)
+		_freeze_falling_objects(true)
+		if _frog != null:
+			_frog.set_physics_process(false)
+			_frog.set_active(false)
 		return
-	_frog.set_physics_process(active)
-	_frog.set_active(active)
+
+	process_mode = Node.PROCESS_MODE_INHERIT
+	_set_collisions_enabled(true)
+	if _frog != null:
+		_frog.set_physics_process(true)
+		_frog.set_active(true)
+	# Las rocas y la llave siguen congeladas durante un frame de física: hasta
+	# que el servidor de física no registra los cuerpos de esta pantalla recién
+	# activada, su sonda de apoyo no ve a las demás rocas y darían un paso de
+	# caída de más (la de arriba se incrustaría en la de abajo).
+	# El primer physics_frame llega antes del paso de física de ese frame; el
+	# cuerpo se registra al completarse ese paso, así que esperamos dos.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if not _gameplay_active or not is_inside_tree():
+		return
+	_freeze_falling_objects(false)
+
+
+func _freeze_falling_objects(frozen: bool) -> void:
+	for node in get_tree().get_nodes_in_group("rocks"):
+		if is_ancestor_of(node):
+			node.set_physics_process(not frozen)
+	for node in get_tree().get_nodes_in_group("keys"):
+		if is_ancestor_of(node):
+			node.set_physics_process(not frozen)
 
 
 func _physics_process(_delta: float) -> void:

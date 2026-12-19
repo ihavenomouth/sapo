@@ -31,6 +31,7 @@ func configure(new_height: float, variant: int = 0) -> void:
 
 
 func cut() -> void:
+	GameState.play_sfx("hit")
 	GameState.shake(ScreenShake.FERN_HIT_STRENGTH)
 	health -= 1
 	if health <= 0:

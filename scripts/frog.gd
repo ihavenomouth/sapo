@@ -30,6 +30,12 @@ const DEATH_JUMP_VELOCITY := -320.0
 const DEATH_GRAVITY := 900.0
 const DEATH_FALL_LIMIT := 264.0
 const DEATH_MAX_TIME := 2.5
+# Reposo: la cabeza baja 1 px cada pocos segundos y los ojos se cierran
+# brevemente cada 10 s (animación idle, sin afectar a la colisión).
+const IDLE_BOB_INTERVAL := 4.0
+const IDLE_BOB_DURATION := 0.35
+const IDLE_BLINK_INTERVAL := 10.0
+const IDLE_BLINK_DURATION := 0.18
 
 var facing: int = 1
 var alive: bool = true
@@ -41,6 +47,8 @@ var _drop_timer: float = 0.0
 var _attack_timer: float = 0.0
 var _attack_cooldown: float = 0.0
 var _walk_cycle: float = 0.0
+var _idle_bob_clock: float = 0.0
+var _idle_blink_clock: float = 0.0
 var _death_velocity_y: float = 0.0
 var _death_time: float = 0.0
 var _death_emitted: bool = false
@@ -59,6 +67,8 @@ func _physics_process(delta: float) -> void:
 		_update_death(delta)
 		return
 
+	_idle_bob_clock = fmod(_idle_bob_clock + delta, IDLE_BOB_INTERVAL)
+	_idle_blink_clock = fmod(_idle_blink_clock + delta, IDLE_BLINK_INTERVAL)
 	_attack_timer = maxf(_attack_timer - delta, 0.0)
 	_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
 
@@ -90,6 +100,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y = JUMP_VELOCITY
 			_jump_buffer = 0.0
 			_coyote = 0.0
+			GameState.play_sfx("jump")
 
 	if not is_on_floor():
 		velocity.y += GRAVITY * delta
@@ -189,6 +200,7 @@ func die() -> void:
 		return
 	alive = false
 	velocity = Vector2.ZERO
+	GameState.play_sfx("death")
 	GameState.shake(ScreenShake.PLAYER_DEATH_STRENGTH)
 	_death_velocity_y = DEATH_JUMP_VELOCITY
 	_death_time = 0.0
@@ -213,6 +225,20 @@ func _update_death(delta: float) -> void:
 		died.emit()
 
 
+func _is_idle() -> bool:
+	return alive and is_on_floor() and absf(velocity.x) < 1.0 and _attack_timer <= 0.0
+
+
+func _idle_head_drop() -> float:
+	if not _is_idle():
+		return 0.0
+	return 1.0 if _idle_bob_clock >= IDLE_BOB_INTERVAL - IDLE_BOB_DURATION else 0.0
+
+
+func _idle_eyes_closed() -> bool:
+	return alive and _idle_blink_clock >= IDLE_BLINK_INTERVAL - IDLE_BLINK_DURATION
+
+
 func _draw() -> void:
 	# Placeholder pixel art del sapo (24x24), sin assets externos.
 	var bob := 0.0
@@ -224,7 +250,7 @@ func _draw() -> void:
 		draw_rect(Rect2(6.0, 23.0, 12.0, 2.0), Color(0.0, 0.0, 0.0, 0.25))
 
 	draw_set_transform(Vector2(0.0, -bob), 0.0, Vector2.ONE)
-	FrogArt.draw_frog(self, facing, not alive)
+	FrogArt.draw_frog(self, facing, not alive, _idle_head_drop(), _idle_eyes_closed())
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	if _attack_timer > 0.0:
