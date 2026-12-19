@@ -18,6 +18,32 @@ static func draw_tile(canvas: CanvasItem, cell: String, c: int, r: int) -> void:
 			draw_ceiling_pit(canvas, c, r)
 		"H":
 			draw_door(canvas, c, r)
+		"i":
+			draw_candle(canvas, c, r)
+
+
+static func draw_candle(canvas: CanvasItem, c: int, r: int) -> void:
+	# Candelabro con vela encendida (tile sólido `i`). La luz cálida la pinta
+	# LightingLayer alrededor de esta celda; aquí va el objeto con su llama.
+	var pos := Vector2(c * TILE, r * TILE)
+	# Base y pie del candelabro.
+	canvas.draw_rect(Rect2(pos + Vector2(6.0, 21.0), Vector2(12.0, 2.0)), Color("#241f2e"))
+	canvas.draw_rect(Rect2(pos + Vector2(8.0, 19.0), Vector2(8.0, 2.0)), Color("#8a6a2f"))
+	canvas.draw_rect(Rect2(pos + Vector2(8.0, 19.0), Vector2(8.0, 1.0)), Color("#d9aa4a"))
+	canvas.draw_rect(Rect2(pos + Vector2(11.0, 14.0), Vector2(2.0, 5.0)), Color("#b88a3a"))
+	canvas.draw_rect(Rect2(pos + Vector2(8.0, 13.0), Vector2(8.0, 2.0)), Color("#d9aa4a"))
+	canvas.draw_rect(Rect2(pos + Vector2(8.0, 13.0), Vector2(8.0, 1.0)), Color("#f0cb6a"))
+	# Vela de cera con sombra lateral y goterón.
+	canvas.draw_rect(Rect2(pos + Vector2(9.0, 6.0), Vector2(6.0, 7.0)), Color("#f2e4bc"))
+	canvas.draw_rect(Rect2(pos + Vector2(9.0, 6.0), Vector2(1.0, 7.0)), Color("#fff6d6"))
+	canvas.draw_rect(Rect2(pos + Vector2(14.0, 6.0), Vector2(1.0, 7.0)), Color("#cdb98a"))
+	canvas.draw_rect(Rect2(pos + Vector2(13.0, 8.0), Vector2(2.0, 3.0)), Color("#e6d3a3"))
+	# Mecha y llama en tres tonos.
+	canvas.draw_rect(Rect2(pos + Vector2(11.0, 5.0), Vector2(1.0, 2.0)), Color("#3b2a1e"))
+	canvas.draw_rect(Rect2(pos + Vector2(10.0, 2.0), Vector2(4.0, 3.0)), Color("#f08a24"))
+	canvas.draw_rect(Rect2(pos + Vector2(11.0, 1.0), Vector2(2.0, 4.0)), Color("#ffb838"))
+	canvas.draw_rect(Rect2(pos + Vector2(11.0, 3.0), Vector2(2.0, 3.0)), Color("#ffe066"))
+	canvas.draw_rect(Rect2(pos + Vector2(11.0, 4.0), Vector2(1.0, 2.0)), Color("#fff6d0"))
 
 
 static func draw_block(canvas: CanvasItem, c: int, r: int) -> void:

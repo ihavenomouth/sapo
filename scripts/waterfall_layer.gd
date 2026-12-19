@@ -29,6 +29,15 @@ const LANES := [
 ]
 
 const WATERFALL_Z := 20
+## Silueta azul muy oscuro de lo que queda detrás del agua (Lote 10). Se pinta
+## en z=25: por encima de la cascada (z=20) y por debajo de los tiles en primer
+## plano (z=30), que siguen tapando la silueta al cruzarse con ella.
+const SILHOUETTE_COLOR := Color("#06172f")
+const SILHOUETTE_Z := 25
+## Entidades que se siluetean al quedar detrás de una cascada. Las plataformas
+## móviles se dibujan en z=30 y pintan su propia silueta en su tablón.
+const SILHOUETTE_GROUPS := ["player", "bats", "moving_platforms", "fireballs"]
+const SILHOUETTE_PLATFORM_HEIGHT := 11.0
 const SPLASH_RATE := 16.0
 const SPLASH_GRAVITY := 340.0
 const SPLASH_LIGHT := Color(0.72, 0.92, 1.0, 1.0)
@@ -43,6 +52,7 @@ var _time := 0.0
 var _particles: Array = []
 var _emit_accum := 0.0
 var _rng := RandomNumberGenerator.new()
+var _silhouette_columns: Array = []
 
 
 static func waterfall_starts(rows: Array) -> Array:
@@ -88,6 +98,7 @@ func setup(rows: Array) -> void:
 	_static_surfaces = splash_surfaces(_rows)
 	z_index = WATERFALL_Z
 	position = Vector2.ZERO
+	_build_silhouette_columns()
 	queue_redraw()
 
 
@@ -95,12 +106,101 @@ func _ready() -> void:
 	add_to_group("waterfalls")
 	z_index = WATERFALL_Z
 	_rng.seed = 0x51A70
+	if _silhouette_columns.is_empty() and not _starts.is_empty():
+		_build_silhouette_columns()
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	_update_splashes(delta)
 	queue_redraw()
+
+
+func _build_silhouette_columns() -> void:
+	for child in get_children():
+		if child.has_meta("waterfall_silhouette"):
+			remove_child(child)
+			child.queue_free()
+	_silhouette_columns.clear()
+	for start_value in _starts:
+		var start: Vector2i = start_value
+		var column := SilhouetteColumn.new()
+		column.name = "SilhouetteCol%d" % start.x
+		column.set_meta("waterfall_silhouette", true)
+		column.layer = self
+		column.col = start.x
+		column.start_row = start.y
+		column.silhouette_color = SILHOUETTE_COLOR
+		add_child(column)
+		_silhouette_columns.append(column)
+
+
+## Columnas máscara de las siluetas (una por inicio de cascada). Expuesto para
+## las pruebas de orden de dibujo y recorte.
+func silhouette_columns() -> Array:
+	return _silhouette_columns.duplicate()
+
+
+## Rectángulo que ocupa visualmente una entidad a efectos de "estar detrás de
+## una cascada" (coordenadas locales del nivel).
+static func entity_silhouette_rect(entity: Node2D) -> Rect2:
+	if entity.is_in_group("player") or entity.is_in_group("bats"):
+		return Rect2(entity.position, Vector2(TILE, TILE))
+	if entity.is_in_group("moving_platforms"):
+		return Rect2(entity.position, Vector2(TILE, SILHOUETTE_PLATFORM_HEIGHT))
+	if entity.is_in_group("fireballs"):
+		return Rect2(entity.position - Vector2(5.0, 5.0), Vector2(10.0, 10.0))
+	return Rect2(entity.position, Vector2(TILE, TILE))
+
+
+static func rect_behind_starts(starts: Array, rect: Rect2) -> bool:
+	for start_value in starts:
+		var start: Vector2i = start_value
+		var column_rect := Rect2(float(start.x) * TILE, float(start.y) * TILE, TILE, SCREEN_HEIGHT - float(start.y) * TILE)
+		if rect.intersects(column_rect):
+			return true
+	return false
+
+
+func _entity_behind_any(entity: Node2D) -> bool:
+	return rect_behind_starts(_starts, entity_silhouette_rect(entity))
+
+
+## Entidades (sapo, murciélagos, plataformas móviles y bolas de fuego) que en
+## este instante están espacialmente detrás de alguna columna de cascada.
+func behind_entities() -> Array:
+	var result: Array = []
+	var parent := get_parent()
+	if parent == null or not is_inside_tree():
+		return result
+	for group_name in SILHOUETTE_GROUPS:
+		for node in get_tree().get_nodes_in_group(group_name):
+			var entity := node as Node2D
+			if entity == null or result.has(entity):
+				continue
+			if not parent.is_ancestor_of(entity):
+				continue
+			if not entity.has_method("draw_waterfall_silhouette"):
+				continue
+			if _entity_behind_any(entity):
+				result.append(entity)
+	return result
+
+
+## Entidades que debe pintar como silueta una columna concreta: sólo las que
+## están por detrás del agua (z < 20) e intersecan esa columna. Las plataformas
+## móviles (z=30) quedan fuera porque dibujan su propia silueta en el tablón.
+func entities_behind_column(col: int, start_row: int) -> Array:
+	var result: Array = []
+	var column_rect := Rect2(float(col) * TILE, float(start_row) * TILE, TILE, SCREEN_HEIGHT - float(start_row) * TILE)
+	for entity in behind_entities():
+		var entity2d := entity as Node2D
+		if entity2d == null or entity2d.z_index >= WATERFALL_Z:
+			continue
+		if not entity_silhouette_rect(entity2d).intersects(column_rect):
+			continue
+		result.append(entity2d)
+	return result
 
 
 ## Puntos donde salpica el agua ahora mismo: superficies estáticas bajo cada
@@ -230,3 +330,69 @@ func _draw_column(col: int, start_row: int) -> void:
 			dash_y += period
 	# Espuma clara justo en el borde superior del tile de inicio.
 	draw_rect(Rect2(x0, y0, TILE, 2.0), FOAM_TOP)
+
+
+## Máscara de una columna de cascada: su única función es recortar a sus hijos
+## (el lienzo de siluetas) a la forma del agua. No se dibuja a sí misma.
+class SilhouetteColumn extends Node2D:
+	var layer: Node2D
+	var col: int = 0
+	var start_row: int = 0
+	var silhouette_color: Color = Color.WHITE
+
+	func _ready() -> void:
+		z_index = 25
+		position = Vector2.ZERO
+		clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+		var canvas := SilhouetteCanvas.new()
+		canvas.name = "Canvas"
+		canvas.layer = layer
+		canvas.col = col
+		canvas.start_row = start_row
+		canvas.silhouette_color = silhouette_color
+		add_child(canvas)
+
+	func _draw() -> void:
+		# Área que define el recorte: exactamente la columna de agua.
+		draw_rect(Rect2(float(col) * 24.0, float(start_row) * 24.0, 24.0, 216.0 - float(start_row) * 24.0), Color.WHITE)
+
+
+## Lienzo que dibuja las entidades detrás de esta columna con el arte real de
+## cada una (incluido aleteo, hachazo, muerte, estela...), pero un shader los
+## tiñe por completo de `silhouette_color` conservando su alfa.
+class SilhouetteCanvas extends Node2D:
+	var layer: Node2D
+	var col: int = 0
+	var start_row: int = 0
+	var silhouette_color: Color = Color.WHITE
+
+	func _ready() -> void:
+		z_index = 0
+		var shader := Shader.new()
+		shader.code = """
+shader_type canvas_item;
+render_mode unshaded;
+
+uniform vec4 silhouette_color : source_color = vec4(0.024, 0.09, 0.184, 1.0);
+
+void fragment() {
+	COLOR = vec4(silhouette_color.rgb, COLOR.a * silhouette_color.a);
+}
+"""
+		var material := ShaderMaterial.new()
+		material.shader = shader
+		material.set_shader_parameter("silhouette_color", silhouette_color)
+		self.material = material
+
+	func _process(_delta: float) -> void:
+		# Las entidades se mueven/animan: la silueta debe seguirlas cada frame.
+		queue_redraw()
+
+	func _draw() -> void:
+		if layer == null:
+			return
+		for entity in layer.entities_behind_column(col, start_row):
+			var entity2d := entity as Node2D
+			if entity2d == null:
+				continue
+			entity2d.draw_waterfall_silhouette(self, entity2d.position)

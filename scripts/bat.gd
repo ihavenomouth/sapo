@@ -175,11 +175,18 @@ func _on_body_entered(body: Node2D) -> void:
 		body.die()
 
 
-func _bat_rect(origin: Vector2, x: float, y: float, w: float, h: float, color: Color) -> void:
-	draw_rect(Rect2(origin + Vector2(x, y), Vector2(w, h)), color)
+func _bat_rect(canvas: CanvasItem, origin: Vector2, x: float, y: float, w: float, h: float, color: Color) -> void:
+	canvas.draw_rect(Rect2(origin + Vector2(x, y), Vector2(w, h)), color)
 
 
 func _draw() -> void:
+	_draw_art(self, Vector2.ZERO)
+
+
+## Dibuja el murciélago (con su aleteo, y giro/encogimiento si muere) en
+## coordenadas desplazadas por `origin`. Lo comparte la silueta azul oscuro
+## que se pinta cuando el enemigo queda detrás de una cascada `a`.
+func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 	var even_purple := _tracks_frog_height()
 	var body_color := Color("#b23a48")
 	var dark := Color("#5e1f2a")
@@ -195,39 +202,45 @@ func _draw() -> void:
 			wing_tip = Color("#a678d8")
 	# Aleteo en pasos de 1 px para conservar el pixel art gordo.
 	var flap := int(round(sin(_wing_phase * WING_FLAP_SPEED) * WING_FLAP_AMPLITUDE))
-	var origin := Vector2.ZERO
+	var local_origin := origin
 	if _dying:
 		# Gira y se encoge alrededor del centro del murciélago.
-		draw_set_transform(Vector2(12.0, 12.0), _death_rotation(), Vector2.ONE * _death_visual_scale())
-		origin = Vector2(-12.0, -12.0)
+		canvas.draw_set_transform(origin + Vector2(12.0, 12.0), _death_rotation(), Vector2.ONE * _death_visual_scale())
+		local_origin = Vector2(-12.0, -12.0)
 
 	# Alas: bloque exterior que sube y baja, hombro fijo y punta inferior.
-	_bat_rect(origin, 1.0, 6.0 + float(flap), 6.0, 4.0, dark)
-	_bat_rect(origin, 17.0, 6.0 + float(flap), 6.0, 4.0, dark)
-	_bat_rect(origin, 1.0, 7.0 + float(flap), 2.0, 2.0, wing_tip)
-	_bat_rect(origin, 21.0, 7.0 + float(flap), 2.0, 2.0, wing_tip)
-	_bat_rect(origin, 5.0, 8.0, 4.0, 5.0, dark)
-	_bat_rect(origin, 15.0, 8.0, 4.0, 5.0, dark)
-	_bat_rect(origin, 2.0, 11.0 + float(flap), 5.0, 3.0, body_color)
-	_bat_rect(origin, 17.0, 11.0 + float(flap), 5.0, 3.0, body_color)
+	_bat_rect(canvas, local_origin, 1.0, 6.0 + float(flap), 6.0, 4.0, dark)
+	_bat_rect(canvas, local_origin, 17.0, 6.0 + float(flap), 6.0, 4.0, dark)
+	_bat_rect(canvas, local_origin, 1.0, 7.0 + float(flap), 2.0, 2.0, wing_tip)
+	_bat_rect(canvas, local_origin, 21.0, 7.0 + float(flap), 2.0, 2.0, wing_tip)
+	_bat_rect(canvas, local_origin, 5.0, 8.0, 4.0, 5.0, dark)
+	_bat_rect(canvas, local_origin, 15.0, 8.0, 4.0, 5.0, dark)
+	_bat_rect(canvas, local_origin, 2.0, 11.0 + float(flap), 5.0, 3.0, body_color)
+	_bat_rect(canvas, local_origin, 17.0, 11.0 + float(flap), 5.0, 3.0, body_color)
 
 	# Cuerpo, orejas, ojos y colmillos.
-	_bat_rect(origin, 7.0, 8.0, 10.0, 9.0, body_color)
+	_bat_rect(canvas, local_origin, 7.0, 8.0, 10.0, 9.0, body_color)
 	if even_purple:
 		# El b par tiene orejas más largas, ojos más juntos y colmillos que
 		# sobresalen por debajo del cuerpo.
-		_bat_rect(origin, 9.0, 4.0, 2.0, 4.0, body_color)
-		_bat_rect(origin, 13.0, 4.0, 2.0, 4.0, body_color)
-		_bat_rect(origin, 10.0, 10.0, 2.0, 2.0, Color("#f2c94c"))
-		_bat_rect(origin, 12.0, 10.0, 2.0, 2.0, Color("#f2c94c"))
-		_bat_rect(origin, 10.0, 15.0, 1.0, 4.0, Color.WHITE)
-		_bat_rect(origin, 13.0, 15.0, 1.0, 4.0, Color.WHITE)
+		_bat_rect(canvas, local_origin, 9.0, 4.0, 2.0, 4.0, body_color)
+		_bat_rect(canvas, local_origin, 13.0, 4.0, 2.0, 4.0, body_color)
+		_bat_rect(canvas, local_origin, 10.0, 10.0, 2.0, 2.0, Color("#f2c94c"))
+		_bat_rect(canvas, local_origin, 12.0, 10.0, 2.0, 2.0, Color("#f2c94c"))
+		_bat_rect(canvas, local_origin, 10.0, 15.0, 1.0, 4.0, Color.WHITE)
+		_bat_rect(canvas, local_origin, 13.0, 15.0, 1.0, 4.0, Color.WHITE)
 	else:
-		_bat_rect(origin, 9.0, 6.0, 2.0, 2.0, body_color)
-		_bat_rect(origin, 13.0, 6.0, 2.0, 2.0, body_color)
-		_bat_rect(origin, 9.0, 10.0, 2.0, 2.0, Color("#f2c94c"))
-		_bat_rect(origin, 13.0, 10.0, 2.0, 2.0, Color("#f2c94c"))
-		_bat_rect(origin, 10.0, 15.0, 1.0, 2.0, Color.WHITE)
-		_bat_rect(origin, 13.0, 15.0, 1.0, 2.0, Color.WHITE)
+		_bat_rect(canvas, local_origin, 9.0, 6.0, 2.0, 2.0, body_color)
+		_bat_rect(canvas, local_origin, 13.0, 6.0, 2.0, 2.0, body_color)
+		_bat_rect(canvas, local_origin, 9.0, 10.0, 2.0, 2.0, Color("#f2c94c"))
+		_bat_rect(canvas, local_origin, 13.0, 10.0, 2.0, 2.0, Color("#f2c94c"))
+		_bat_rect(canvas, local_origin, 10.0, 15.0, 1.0, 2.0, Color.WHITE)
+		_bat_rect(canvas, local_origin, 13.0, 15.0, 1.0, 2.0, Color.WHITE)
 	if _dying:
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Lo llama WaterfallLayer para pintar la silueta del murciélago cuando está
+## detrás de una columna de agua.
+func draw_waterfall_silhouette(canvas: CanvasItem, origin: Vector2) -> void:
+	_draw_art(canvas, origin)

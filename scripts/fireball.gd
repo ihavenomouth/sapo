@@ -64,6 +64,13 @@ func _on_body_entered(body: Node2D) -> void:
 
 
 func _draw() -> void:
+	_draw_art(self, Vector2.ZERO)
+
+
+## Dibuja la bola de fuego con su estela en coordenadas desplazadas por
+## `origin`. Lo comparte la silueta azul oscuro de cuando queda detrás de una
+## cascada `a`.
+func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 	var back := -float(direction)
 	# Estela de chispas que queda atrás.
 	for i in range(3):
@@ -71,18 +78,24 @@ func _draw() -> void:
 		var tx := roundf(back * (5.0 + float(i) * 5.0 + phase * 5.0))
 		var ty := roundf(sin(_time * 13.0 + float(i) * 2.3) * 3.0)
 		var alpha := 1.0 - phase
-		draw_rect(Rect2(tx - 1.0, ty - 1.0, 2.0, 2.0), Color(1.0, 0.55, 0.18, alpha))
+		canvas.draw_rect(Rect2(origin + Vector2(tx - 1.0, ty - 1.0), Vector2(2.0, 2.0)), Color(1.0, 0.55, 0.18, alpha))
 
 	# Halo exterior rojo anaranjado.
-	draw_rect(Rect2(-4.0, -4.0, 8.0, 8.0), Color("#d9432a"))
-	draw_rect(Rect2(-5.0, -2.0, 10.0, 4.0), Color("#d9432a"))
-	draw_rect(Rect2(-2.0, -5.0, 4.0, 10.0), Color("#d9432a"))
+	canvas.draw_rect(Rect2(origin + Vector2(-4.0, -4.0), Vector2(8.0, 8.0)), Color("#d9432a"))
+	canvas.draw_rect(Rect2(origin + Vector2(-5.0, -2.0), Vector2(10.0, 4.0)), Color("#d9432a"))
+	canvas.draw_rect(Rect2(origin + Vector2(-2.0, -5.0), Vector2(4.0, 10.0)), Color("#d9432a"))
 	# Cuerpo naranja.
-	draw_rect(Rect2(-3.0, -3.0, 6.0, 6.0), Color("#f27a2a"))
-	draw_rect(Rect2(-4.0, -1.0, 8.0, 2.0), Color("#f27a2a"))
-	draw_rect(Rect2(-1.0, -4.0, 2.0, 8.0), Color("#f27a2a"))
+	canvas.draw_rect(Rect2(origin + Vector2(-3.0, -3.0), Vector2(6.0, 6.0)), Color("#f27a2a"))
+	canvas.draw_rect(Rect2(origin + Vector2(-4.0, -1.0), Vector2(8.0, 2.0)), Color("#f27a2a"))
+	canvas.draw_rect(Rect2(origin + Vector2(-1.0, -4.0), Vector2(2.0, 8.0)), Color("#f27a2a"))
 	# Núcleo amarillo parpadeante.
-	draw_rect(Rect2(-2.0, -2.0, 4.0, 4.0), Color("#ffd84a"))
+	canvas.draw_rect(Rect2(origin + Vector2(-2.0, -2.0), Vector2(4.0, 4.0)), Color("#ffd84a"))
 	if sin(_time * 22.0) > 0.0:
-		draw_rect(Rect2(-1.0, -3.0, 2.0, 2.0), Color("#ffd84a"))
-	draw_rect(Rect2(-1.0, -1.0, 2.0, 2.0), Color("#fff6b8"))
+		canvas.draw_rect(Rect2(origin + Vector2(-1.0, -3.0), Vector2(2.0, 2.0)), Color("#ffd84a"))
+	canvas.draw_rect(Rect2(origin + Vector2(-1.0, -1.0), Vector2(2.0, 2.0)), Color("#fff6b8"))
+
+
+## Lo llama WaterfallLayer para pintar la silueta de la bola de fuego cuando
+## está detrás de una columna de agua. `origin` es el centro de la bola.
+func draw_waterfall_silhouette(canvas: CanvasItem, origin: Vector2) -> void:
+	_draw_art(canvas, origin)

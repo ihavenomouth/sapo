@@ -401,32 +401,47 @@ func _axe_smear_scale() -> float:
 	return 1.0 + AXE_SMEAR_STRETCH * (1.0 - elapsed / AXE_SMEAR_TIME)
 
 
+func _walk_bob() -> float:
+	if is_on_floor() and absf(velocity.x) > 1.0 and alive:
+		return absf(sin(_walk_cycle * WALK_BOB_SPEED)) * WALK_BOB_HEIGHT
+	return 0.0
+
+
 func _draw() -> void:
 	# Placeholder pixel art del sapo (24x24), sin assets externos.
-	var bob := 0.0
-	if is_on_floor() and absf(velocity.x) > 1.0 and alive:
-		bob = absf(sin(_walk_cycle * WALK_BOB_SPEED)) * WALK_BOB_HEIGHT
-
 	# Sombra fija en el suelo; el cuerpo sube y baja con los saltitos.
 	if is_on_floor() and alive:
 		draw_rect(Rect2(6.0, 23.0, 12.0, 2.0), Color(0.0, 0.0, 0.0, 0.25))
+	_draw_art(self, Vector2.ZERO)
 
+
+## Dibuja el cuerpo y el hacha en coordenadas locales desplazadas por `origin`.
+## Se comparte con la silueta azul oscuro que se ve cuando el sapo queda
+## detrás de una cascada `a` (allí un shader tiñe todo de azul muy oscuro).
+func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
+	var bob := _walk_bob()
 	# El estiramiento/aplastamiento se ancla en el centro de los pies (12,24)
 	# para que el sapo no flote ni se hunda visualmente al cambiar de escala.
 	var body_scale := _visual_scale()
-	var body_origin := Vector2(12.0 * (1.0 - body_scale.x), 24.0 * (1.0 - body_scale.y) - bob)
-	draw_set_transform(body_origin, 0.0, body_scale)
-	FrogArt.draw_frog(self, facing, not alive, _idle_head_drop(), _idle_eyes_closed(), _idle_puff())
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var body_origin := origin + Vector2(12.0 * (1.0 - body_scale.x), 24.0 * (1.0 - body_scale.y) - bob)
+	canvas.draw_set_transform(body_origin, 0.0, body_scale)
+	FrogArt.draw_frog(canvas, facing, not alive, _idle_head_drop(), _idle_eyes_closed(), _idle_puff())
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	if _attack_timer > 0.0:
 		# El mismo hacha del mapa/inventario, girada 45° y blandida delante.
 		var swing := _attack_timer / ATTACK_VISUAL_TIME
-		var grip := Vector2(30.0 if facing > 0 else -6.0, 13.0 - swing * 3.0 - bob)
+		var grip := origin + Vector2(30.0 if facing > 0 else -6.0, 13.0 - swing * 3.0 - bob)
 		# El filo del icono mira a la izquierda: se espeja para el lado derecho.
 		var flip_x := -1.0 if facing > 0 else 1.0
 		# Smear frame: los primeros fotogramas el arma se estira unos px.
 		var smear := _axe_smear_scale()
-		draw_set_transform(grip, PI * 0.25 * float(facing), Vector2(flip_x * smear, 1.0))
-		Icons.draw_axe(self, Vector2(-8.0, -10.0))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		canvas.draw_set_transform(grip, PI * 0.25 * float(facing), Vector2(flip_x * smear, 1.0))
+		Icons.draw_axe(canvas, Vector2(-8.0, -10.0))
+		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Lo llama WaterfallLayer para pintar la silueta del sapo (incluida el hacha
+## si está blandida) cuando está detrás de una columna de agua.
+func draw_waterfall_silhouette(canvas: CanvasItem, origin: Vector2) -> void:
+	_draw_art(canvas, origin)

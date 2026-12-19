@@ -6,6 +6,9 @@ extends AnimatableBody2D
 
 const TILE := 24.0
 const SPEED := 48.0
+## Altura del tablón (lo demás del tile es aire).
+const BOARD_HEIGHT := 11.0
+const WaterfallLayerScript := preload("res://scripts/waterfall_layer.gd")
 
 var start_col := 0
 var map_row := 0
@@ -54,9 +57,38 @@ func _physics_process(delta: float) -> void:
 		position.x = next_x
 
 
+## Tramos del tablón que en este instante quedan dentro de una columna de
+## cascada `a` (en coordenadas locales del tile). La plataforma se dibuja en
+## primer plano (z=30), pero donde el agua la cubre se pinta como silueta azul
+## muy oscuro; el resto conserva el tablón normal.
+func waterfall_overlap_rects() -> Array:
+	var result: Array = []
+	var parent := get_parent()
+	if parent == null:
+		return result
+	var layer := parent.get_node_or_null("WaterfallLayer")
+	if layer == null:
+		return result
+	var starts_value: Variant = layer.get("_starts")
+	if not (starts_value is Array):
+		return result
+	var board_rect := Rect2(position, Vector2(TILE, BOARD_HEIGHT))
+	for start_value in starts_value:
+		var start: Vector2i = start_value
+		var column_rect := Rect2(float(start.x) * TILE, float(start.y) * TILE, TILE, 216.0 - float(start.y) * TILE)
+		var overlap := board_rect.intersection(column_rect)
+		if overlap.size.x > 0.0 and overlap.size.y > 0.0:
+			result.append(Rect2(overlap.position.x - position.x, overlap.position.y - position.y, overlap.size.x, overlap.size.y))
+	return result
+
+
 func _draw() -> void:
 	# Mismo tablón que las plataformas `=` (coordenadas locales al tile).
 	draw_rect(Rect2(0.0, 0.0, TILE, 7.0), Color("#c58b4a"))
 	draw_rect(Rect2(0.0, 0.0, TILE, 2.0), Color("#e3b06a"))
 	draw_rect(Rect2(0.0, 7.0, TILE, 4.0), Color("#6b4326"))
 	draw_rect(Rect2(11.0, 0.0, 2.0, 7.0), Color("#9a6735"))
+	# Zonas del tablón que quedan detrás de la cascada: silueta azul oscuro.
+	for overlap_value in waterfall_overlap_rects():
+		var overlap: Rect2 = overlap_value
+		draw_rect(overlap, WaterfallLayerScript.SILHOUETTE_COLOR)
