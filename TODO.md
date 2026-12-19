@@ -99,7 +99,7 @@
 
 ## Lote 7
 
-- [_] Crear un nuevo enemigo: un totem escupe fuego. Mirará en la dirección que marque la flecha > a la derecha, < a la izquierda y se comportará como un bloque #, de hecho estéticamente será como un bloque #, pero más delgado (ver ejemplo abajo). Cada 5 segundos disparará una bolita de fuego que se desplazará en la dirección que indique el símbolo > o <. Para que haya algo de diferencia, si hay más de un < o >, los que sean pares empezarán a disparar a los 2.5 segundos de cargar la fase y los impares a los 5 segundos. Esta bolita matará al sapo y no se puede derrotar con el hacha. Sonará el sonido craft.mp4 cuando dispare.
+- [x] Crear un nuevo enemigo: un totem escupe fuego. Mirará en la dirección que marque la flecha > a la derecha, < a la izquierda y se comportará como un bloque #, de hecho estéticamente será como un bloque #, pero más delgado (ver ejemplo abajo). Cada 5 segundos disparará una bolita de fuego que se desplazará en la dirección que indique el símbolo > o <. Para que haya algo de diferencia, si hay más de un < o >, los que sean pares empezarán a disparar a los 2.5 segundos de cargar la fase y los impares a los 5 segundos. Esta bolita matará al sapo y no se puede derrotar con el hacha. Sonará el sonido craft.mp4 cuando dispare.
 
 Bloque normal vs totem <
 ```
@@ -110,7 +110,7 @@ Bloque normal vs totem <
 #####          #####
 ```
 
-- [_] Añade un nuevo tipo de tile cuyo símbolo en el mapa será T, que será un bloque que vibrará (moviéndose 1 o 2 píxeles a los lados) después de que el sapo lo pise y 0.25 segundos después empezará a caer hasta desaparecer por abajo de la pantalla (no tendrá colisiones con otros bloques).
+- [x] Añade un nuevo tipo de tile cuyo símbolo en el mapa será T, que será un bloque que vibrará (moviéndose 1 o 2 píxeles a los lados) después de que el sapo lo pise y 0.25 segundos después empezará a caer hasta desaparecer por abajo de la pantalla (no tendrá colisiones con otros bloques).
 
 
 
@@ -119,7 +119,7 @@ Bloque normal vs totem <
 ## Lote 8
 
 
-- [_] Añade un nuevo tile en el mapa cuyo símbolo será "a" de agua y que simulará una caída de agua (líneas verticales blancas moviéndose hacia abajo con un fondo azul, por ejemplo) de manera que se simule una cascada de agua. La caída de agua empezará desde el tile en el que aparece y llegará hasta el final de la pantalla por abajo (sólo se indicará el inicio). Ten en cuenta que cuando se apilen el efecto debe coordinarse para que no desentone. Lo único que hace esto es ocultar ligeramente al protagonista y es traspasable. En principio la cascada será opaca, pero tal vez se podría hacer traslúcida pero con mucha opacidad (80-90%) y la cascada se dibujará siempre por encima de todo.
+- [x] Añade un nuevo tile en el mapa cuyo símbolo será "a" de agua y que simulará una caída de agua (líneas verticales blancas moviéndose hacia abajo con un fondo azul, por ejemplo) de manera que se simule una cascada de agua. La caída de agua empezará desde el tile en el que aparece y llegará hasta el final de la pantalla por abajo (sólo se indicará el inicio). Ten en cuenta que cuando se apilen el efecto debe coordinarse para que no desentone. Lo único que hace esto es ocultar ligeramente al protagonista y es traspasable. En principio la cascada será opaca, pero tal vez se podría hacer traslúcida pero con mucha opacidad (80-90%) y la cascada se dibujará siempre por encima de todo.
 
 Ejemplo de trozo de mapa sin los .
 ```
@@ -138,8 +138,8 @@ Cómo se vería aproximadamente:
        aaa         ==
   #####aaa####     aa
 ```
-    - [_] Cuando una cascada atraviese una plataforma =, - o bloque # podría verse algun efecto de partícula como de agua saltando como si golpeara algo de agua en las plataformas. Es una idea.
-    - [_] Si lo de traslúcido no queda bien, se podría hacer opaca. Los demás tiles se colocarán por delante (no sé si esto quedará bien o no, pero me gustaría verlo así). Si es una plataforma móvil como - o una como = se tendrá que dibujar primero el sapo, lueo la cascada y luego la plataforma.
+    - [x] Cuando una cascada atraviese una plataforma =, - o bloque # podría verse algun efecto de partícula como de agua saltando como si golpeara algo de agua en las plataformas. Es una idea.
+    - [x] Si lo de traslúcido no queda bien, se podría hacer opaca. Los demás tiles se colocarán por delante (no sé si esto quedará bien o no, pero me gustaría verlo así). Si es una plataforma móvil como - o una como = se tendrá que dibujar primero el sapo, lueo la cascada y luego la plataforma.
 
     
 ## Lote 9

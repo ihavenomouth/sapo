@@ -151,7 +151,7 @@ Reglas de diseño que salen de ahí:
 ### 2.16 Sonido y animación de reposo
 
 - Sonido desactivado por defecto; la tecla `S` alterna entre activado y silenciado en cualquier momento (también en el título).
-- Efectos: `jump.ogg` al saltar, `death.wav` al morir el sapo, `collect.mp3` al recoger hacha o llave y al abrir un cancelín, `hit.mp3` al golpear un helecho, un murciélago o una roca con el hacha.
+- Efectos: `jump.ogg` al saltar, `death.wav` al morir el sapo, `collect.mp3` al recoger hacha o llave y al abrir un cancelín, `hit.mp3` al golpear un helecho, un murciélago o una roca con el hacha, y `craft.mp3` cada vez que un tótem escupe una bola de fuego.
 - En reposo el sapo baja la cabeza 1 px y vuelve a subir cada 2 s, cada 10 s cierra los ojos brevemente (0,18 s) y cada 4 s hincha la garganta y el estómago en dos pasos y se deshincha. Son sólo animación visual: no cambian la caja de colisión 16×18.
 
 ### 2.17 Feedback de movimiento y combate (Lote 4)
@@ -184,6 +184,23 @@ Reglas de diseño que salen de ahí:
 - **Tipografía de título y final:** los controles y avisos del título, y el subtítulo y aviso del final, usan `assets/font/PixelifySans-Regular.ttf` (tamaños 12–14 px). El rótulo grande «SAPO» y el «FIN» conservan la fuente de bloques propia de `scripts/pixel_font.gd`.
 - **Animación de título:** el rótulo «SAPO» sube y baja 4 px en píxeles enteros con un seno (2,2 rad/s) mientras el subrayado verde queda fijo; el sapo de la portada mantiene su salto y su huida.
 - **Animación de final:** el rótulo «FIN» también oscila 4 px (2,4 rad/s) y el resplandor cálido de detrás late suavemente entre 0,8% y 2,2% de opacidad por anillo (2,0 rad/s). Al volver a mostrarse la pantalla final, la animación arranca de nuevo.
+
+### 2.21 Tótems escupefuego y bloques frágiles (Lote 7)
+
+- **Tótems `<` y `>`:** nuevo enemigo estático en `scripts/fire_totem.gd`. Ocupa un tile completo de 24×24, es sólido como un `#` (capa 1, caja completa de 24×24 y prolongación de techo si está en la fila 0) y no lo destruye el hacha. Su dibujo reutiliza el estilo del bloque `#`, pero recorta una muesca escalonada en el lado hacia el que mira: bandas de 24, 20, 16, 20 y 24 px de ancho. `<` mira y dispara a la izquierda; `>` mira y dispara a la derecha.
+- **Disparo:** cada tótem dispara una bola de fuego cada 5 s (`FIRE_INTERVAL`). El primer disparo depende del orden de aparición del tótem en la sala (recorrido de filas y columnas): los impares (1.º, 3.º...) esperan 5 s y los pares (2.º, 4.º...) 2,5 s (`initial_delay_for()`). Después todos mantienen el ciclo de 5 s. Al disparar suena `craft.mp3`; la boca muestra un fogonazo y el bloque un pequeño retroceso visual de 2 px sin mover la colisión.
+- **Bola de fuego:** `scripts/fireball.gd` crea un `Area2D` de 8×8 px que avanza en línea recta a 96 px/s en la dirección del tótem (`SPAWN_OFFSET`, 17 px desde su centro, para no chocar consigo mismo). Su capa de colisión es 0, de modo que el barrido del hacha no la ve y no se puede destruir; sólo detecta al sapo (capa 4), a los sólidos, plataformas, rocas, helechos, cancelas, tótems y bloques `T` (máscara 1|2|4). Al tocar al sapo lo mata; al chocar con cualquier otra cosa se deshace. Se elimina sola tras 8 s o al salir de pantalla.
+- **Bloque frágil `T`:** `scripts/falling_block.gd` crea al principio un bloque sólido de 24×24 igual que un `#`, con grietas en el dibujo para distinguirlo. Una sonda fina sobre su cara superior detecta cuándo el sapo se sube encima: entonces el bloque vibra horizontalmente entre −2 y +2 px (redondeados a píxeles enteros, `SHAKE_AMPLITUDE`) durante 0,25 s. Pasado ese tiempo empieza a caer con gravedad (`FALL_GRAVITY`, 1100 px/s²), su capa y máscara de colisión pasan a 0 (atraviesa cualquier otro bloque y al propio sapo) y se elimina al salir por debajo de la pantalla. No se reactiva ni se puede volver a pisar una vez iniciada la caída.
+- **Mapas:** los símbolos nuevos se colocan directamente en los mapas de `scripts/level.gd`: `<` y `>` en la casilla del tótem y `T` en la del bloque frágil. El contador de tótems se reinicia en cada pantalla (`_totem_count`), por lo que la paridad de disparo es por sala.
+
+### 2.22 Cascadas de agua (Lote 8)
+
+- **Tile `a`:** símbolo traspasable y puramente visual (sin colisión ni efecto físico). Cada `a` inicia una caída de agua en su columna desde la fila donde aparece hasta el borde inferior de la pantalla (y=216). Si hay varios `a` en la misma columna (apilados o separados), se funden en una sola cascada que empieza en el `a` más alto, de modo que no se duplican capas ni se reinicia el patrón.
+- **Animación coordinada:** `scripts/waterfall_layer.gd` dibuja un fondo azul de tile completo con alta opacidad (≈80–90 %), una banda central más clara, bordes oscuros, espuma en el borde superior y cuatro carriles de líneas blancas que bajan. La posición de cada línea se calcula con la coordenada Y absoluta de pantalla y el tiempo global de la capa (`y - velocidad * tiempo`), así que dos cascadas apiladas o contiguas comparten fase y no muestran costuras.
+- **Orden de dibujo:** las entidades (sapo en z=10, murciélagos, bolas de fuego, polvo y hojas) quedan por detrás de la cascada, que vive en z=20; la burbuja `O`, al ser un tile del mapa, pasa a z=30 como el resto. Los tiles del mapa se redibujan por delante en z=30 (`scripts/terrain_foreground.gd` con el arte compartido de `scripts/tile_art.gd`): muros `#`, plataformas estáticas `=`, pinchos `^`/`v`, puertas `H`, plataformas móviles `-` y objetos del mapa (rocas, helechos, cancelas, tótems, bloques `T`, burbujas, llave y hacha). Así el orden pedido es: sapo → cascada → plataforma. El velo oscuro (z=50) sigue por encima de todo.
+- **Opacidad:** el sapo se ve ligeramente a través del agua al quedar detrás de ella; las constantes de color y alfa están al principio de `scripts/waterfall_layer.gd` (`BASE_COLOR`, `LIGHT_BAND`, `EDGE_COLOR`, `FOAM_TOP`, `LANES`).
+- **Salpicaduras:** cuando la cascada cruza un bloque `#` o una plataforma `=` estática, detecta la cara superior de cada tramo sólido (`splash_surfaces()`) y emite gotitas blancas/azul claro que saltan con gravedad y se desvanecen. Con las plataformas móviles `-` se comprueba en cada fotograma su posición real: si en ese momento se solapan con la columna de agua, también salpica en su superficie. Las salpicaduras son visuales y viven en la misma capa z=20.
+- **Integración sin tocar los mapas:** `GameState` escucha la entrada de nodos en el árbol; al detectar un nivel con algún `a` en sus filas le añade automáticamente `WaterfallLayer` y `TerrainForeground` y sube a z=30 los objetos del mapa. Los niveles sin `a` conservan exactamente su orden de dibujo anterior. Por eso el tile `a` no necesita ninguna rama nueva en el parser de `scripts/level.gd`: al no ser sólido, el sapo lo atraviesa sin más.
 
 
 
@@ -240,6 +257,10 @@ Cada pantalla se dibuja en **16 columnas × 9 filas**. Cada carácter es un tile
 ^  hueco mortal              ~  helecho (sólido; 1 tile, 2 hachazos)
 o  roca (1 tile)
 O  burbuja traspasable (rebote automático)    v  pinchos hacia abajo (techo)
+<  tótem escupefuego (mira/dispara a la izquierda)
+>  tótem escupefuego (mira/dispara a la derecha)
+T  bloque frágil (vibra al pisarlo y cae atravesando bloques)
+a  cascada de agua (traspasable; cae desde su tile hasta el fondo)
 (espacio)  vacío en sala oscura (en lugar de puntos)
 A  hacha (16×16)            K  llave (16×16)
 L  cerradura                S  inicio del sapo

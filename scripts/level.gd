@@ -22,6 +22,8 @@ const ROCK_SCENE := preload("res://scenes/rock.tscn")
 const BAT_SCENE := preload("res://scenes/bat.tscn")
 const MOVING_PLATFORM_SCRIPT := preload("res://scripts/moving_platform.gd")
 const BUBBLE_TILE_SCRIPT := preload("res://scripts/bubble_tile.gd")
+const FIRE_TOTEM_SCRIPT := preload("res://scripts/fire_totem.gd")
+const FALLING_BLOCK_SCRIPT := preload("res://scripts/falling_block.gd")
 
 # # muro
 # ~ helecho (fern)
@@ -40,6 +42,9 @@ const BUBBLE_TILE_SCRIPT := preload("res://scripts/bubble_tile.gd")
 
 # B murciélago rojo
 # b murciélago morado
+# < tótem escupefuego que mira/dispara a la izquierda
+# > tótem escupefuego que mira/dispara a la derecha
+# T bloque frágil: vibra al pisarlo y cae atravesando bloques
 
 const MAPS := {
 
@@ -197,6 +202,28 @@ const MAPS := {
 		"#              #",
 		"#              #",
 	],
+	"p14": [
+		"#              #",
+		"################",
+		"# v   v  #v   v#",
+		"H        #     #",
+		"#        #     #",
+		"#=O===O  #   o #",
+		"#        ===== #",
+		"#           ^^ H",
+		"#       O  O####",
+	],
+	"p15": [
+		"#     aa b ~ ~ H",
+		"#    <##########",
+		"#====          #",
+		"# O            #",
+		"#            o #",
+		"#           ===#",
+		"#             <#",
+		"     ~o~      ~#",
+		"################",
+	],
 }
 
 @export var level_id: String = "p1"
@@ -214,6 +241,8 @@ var _start_position := Vector2.ZERO
 ## Contador de murciélagos morados `b` de esta pantalla (para alternar
 ## comportamiento entre impares y pares).
 var _purple_bat_count: int = 0
+## Contador de tótems `<` / `>` de esta pantalla (los pares disparan antes).
+var _totem_count: int = 0
 var _rows: Array = []
 ## Mapa alternativo para pruebas aisladas: si no está vacío, sustituye a
 ## MAPS[level_id] sin tocar los mapas del juego.
@@ -411,6 +440,10 @@ func _build() -> void:
 					_spawn_bat(c, r, 0)
 				"b":
 					_spawn_bat(c, r, 1)
+				"<", ">":
+					_spawn_totem(c, r, row[c])
+				"T":
+					_spawn_falling_block(c, r)
 				"~":
 					pass
 
@@ -555,6 +588,19 @@ func _spawn_bat(c: int, r: int, variant: int) -> void:
 	add_child(bat)
 
 
+func _spawn_totem(c: int, r: int, symbol: String) -> void:
+	_totem_count += 1
+	var totem: StaticBody2D = FIRE_TOTEM_SCRIPT.new()
+	totem.configure(c, r, 1 if symbol == ">" else -1, _totem_count)
+	add_child(totem)
+
+
+func _spawn_falling_block(c: int, r: int) -> void:
+	var block: StaticBody2D = FALLING_BLOCK_SCRIPT.new()
+	block.configure(c, r)
+	add_child(block)
+
+
 func _spawn_exits() -> void:
 	for zone in exit_zones:
 		var side: String = zone["side"]
@@ -652,9 +698,9 @@ static func ground_spawn_position(rows: Array) -> Vector2:
 	var below: String = rows[ground_row + 1]
 	for c in range(row.length()):
 		var cell := row[c]
-		if cell in ["#", "~", "o", "L", "=", "^", "-", "v"]:
+		if cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T"]:
 			continue
-		if c < below.length() and below[c] in ["#", "=", "o"]:
+		if c < below.length() and below[c] in ["#", "=", "o", "<", ">", "T"]:
 			return Vector2(float(c * TILE), float(ground_row * TILE))
 	return Vector2(0.0, float(ground_row * TILE))
 
@@ -769,11 +815,11 @@ func rows_at(r: int, c: int) -> String:
 
 
 func _is_free_cell(cell: String) -> bool:
-	return not (cell in ["#", "~", "o", "L", "=", "^", "-", "v"])
+	return not (cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T"])
 
 
 func _is_support_cell(cell: String) -> bool:
-	return cell in ["#", "=", "o"]
+	return cell in ["#", "=", "o", "<", ">", "T"]
 
 
 var _gameplay_active := true

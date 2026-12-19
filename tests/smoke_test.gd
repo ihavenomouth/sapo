@@ -1170,6 +1170,193 @@ func _ready() -> void:
 	temp_level.queue_free()
 	await get_tree().physics_frame
 
+	# Lote 7: tótems < > que escupen bolas de fuego y bloques frágiles T.
+	var totem_script = preload("res://scripts/fire_totem.gd")
+	var fireball_script = preload("res://scripts/fireball.gd")
+	_check(is_equal_approx(totem_script.initial_delay_for(1), 5.0) and is_equal_approx(totem_script.initial_delay_for(2), 2.5) and is_equal_approx(totem_script.initial_delay_for(3), 5.0) and is_equal_approx(totem_script.initial_delay_for(4), 2.5), "los tótems impares disparan a los 5 s y los pares a los 2,5 s")
+	var lote7_level: Node2D = preload("res://scenes/level.tscn").instantiate()
+	lote7_level.level_id = "test_lote7"
+	lote7_level.position = Vector2(1000.0, 0.0)
+	lote7_level.map_override = [
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#.<.........>..#",
+		"#....T.........#",
+		"#....#.........#",
+		"#.S............#",
+		"################",
+	]
+	add_child(lote7_level)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var totems: Array = []
+	for totem_node in get_tree().get_nodes_in_group("totems"):
+		if lote7_level.is_ancestor_of(totem_node):
+			totems.append(totem_node)
+	totems.sort_custom(func(p, q): return p.position.x < q.position.x)
+	_check(totems.size() == 2 and totems[0].position.is_equal_approx(Vector2(48.0, 96.0)) and totems[1].position.is_equal_approx(Vector2(288.0, 96.0)), "los símbolos < y > crean dos tótems en sus casillas")
+	if totems.size() == 2:
+		var left_totem: StaticBody2D = totems[0]
+		var right_totem: StaticBody2D = totems[1]
+		_check(left_totem.get("direction") == -1 and right_totem.get("direction") == 1 and left_totem.get("totem_index") == 1 and right_totem.get("totem_index") == 2, "cada tótem mira en la dirección de su flecha (< izquierda, > derecha)")
+		var totem_shape_found := false
+		for totem_child in left_totem.get_children():
+			if totem_child is CollisionShape2D:
+				totem_shape_found = true
+		_check(left_totem.collision_layer == 1 and right_totem.collision_layer == 1 and totem_shape_found, "los tótems son bloques sólidos de 24x24 como #")
+		var totem_probe := PhysicsPointQueryParameters2D.new()
+		totem_probe.position = lote7_level.to_global(Vector2(60.0, 108.0))
+		totem_probe.collision_mask = 1
+		totem_probe.collide_with_areas = false
+		totem_probe.collide_with_bodies = true
+		var totem_hits: Array = lote7_level.get_world_2d().direct_space_state.intersect_point(totem_probe, 8)
+		var totem_is_solid := false
+		for totem_hit in totem_hits:
+			if totem_hit.get("collider") == left_totem:
+				totem_is_solid = true
+		_check(totem_is_solid, "el tótem bloquea el paso físicamente")
+		var left_cd: float = float(left_totem.get("_cooldown"))
+		var right_cd: float = float(right_totem.get("_cooldown"))
+		_check(left_cd > 4.8 and left_cd <= 5.0 and right_cd > 2.3 and right_cd <= 2.5, "el tótem par tiene la mitad de espera inicial que el impar")
+		GameState.last_played_sfx = ""
+		await _wait(2.55)
+		var early_balls: Array = []
+		for ball_node in get_tree().get_nodes_in_group("fireballs"):
+			if lote7_level.is_ancestor_of(ball_node):
+				early_balls.append(ball_node)
+		_check(early_balls.size() == 1 and early_balls[0].get("source_index") == 2 and early_balls[0].get("direction") == 1 and early_balls[0].position.x > 310.0, "a los 2,5 s sólo ha disparado el tótem par (hacia la derecha)")
+		_check(GameState.last_played_sfx == "craft", "disparar una bola de fuego suena con craft")
+		await _wait(2.5)
+		var late_balls: Array = []
+		for ball_node in get_tree().get_nodes_in_group("fireballs"):
+			if lote7_level.is_ancestor_of(ball_node):
+				late_balls.append(ball_node)
+		var odd_fired := false
+		for late_ball in late_balls:
+			if late_ball.get("source_index") == 1 and late_ball.get("direction") == -1 and late_ball.position.x < 48.0:
+				odd_fired = true
+		_check(odd_fired, "a los 5 s dispara el tótem impar (hacia la izquierda)")
+
+	# Bloque T: vibra 1-2 px al pisarlo y a los 0,25 s cae atravesando bloques.
+	var breakables: Array = []
+	for block_node in get_tree().get_nodes_in_group("falling_blocks"):
+		if lote7_level.is_ancestor_of(block_node):
+			breakables.append(block_node)
+	_check(breakables.size() == 1 and breakables[0].position.is_equal_approx(Vector2(120.0, 120.0)) and breakables[0].collision_layer == 1, "el símbolo T crea un bloque frágil sólido en su casilla")
+	var temp_l7_frog: CharacterBody2D = lote7_level._frog
+	if breakables.size() == 1:
+		var breakable: StaticBody2D = breakables[0]
+		_check(not breakable.call("is_triggered") and not breakable.call("is_falling"), "el bloque T no se activa hasta que el sapo lo pisa")
+		temp_l7_frog.position = Vector2(120.0, 96.0)
+		temp_l7_frog.velocity = Vector2.ZERO
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var shake_min := 99.0
+		var shake_max := -99.0
+		for i in range(6):
+			var offset: float = float(breakable.call("shake_offset"))
+			shake_min = minf(shake_min, offset)
+			shake_max = maxf(shake_max, offset)
+			await get_tree().physics_frame
+		_check(bool(breakable.call("is_triggered")) and not bool(breakable.call("is_falling")), "pisar el bloque T lo activa pero aún no lo hace caer")
+		_check(shake_min < 0.0 and shake_max > 0.0 and shake_min >= -2.0 and shake_max <= 2.0, "el bloque T vibra 1-2 px a los lados antes de caer (%.0f..%.0f)" % [shake_min, shake_max])
+		await _wait(0.25)
+		_check(bool(breakable.call("is_falling")) and breakable.collision_layer == 0 and breakable.collision_mask == 0, "0,25 s después de pisarlo el bloque T empieza a caer sin colisiones")
+		var fall_y0: float = breakable.position.y
+		await _wait(0.15)
+		_check(is_instance_valid(breakable) and breakable.position.y > fall_y0 + 10.0 and breakable.position.y > 144.0, "el bloque T cae atravesando el bloque # que tiene debajo")
+		await _wait(0.45)
+		_check(not is_instance_valid(breakable), "el bloque T desaparece por debajo de la pantalla")
+
+	# La bola de fuego mata al sapo y no puede destruirse con el hacha.
+	GameState.has_axe = true
+	temp_l7_frog.position = Vector2(48.0, 168.0)
+	temp_l7_frog.velocity = Vector2.ZERO
+	await get_tree().physics_frame
+	var axe_ball: Area2D = fireball_script.new()
+	axe_ball.configure(1, 1)
+	axe_ball.position = temp_l7_frog.position + Vector2(30.0, 15.0)
+	lote7_level.add_child(axe_ball)
+	await get_tree().physics_frame
+	temp_l7_frog.facing = 1
+	temp_l7_frog.call("_attack")
+	_check(is_instance_valid(axe_ball) and not axe_ball.is_queued_for_deletion() and axe_ball.collision_layer == 0, "el hachazo no destruye una bola de fuego")
+	if is_instance_valid(axe_ball):
+		axe_ball.queue_free()
+	await get_tree().physics_frame
+	var kill_ball: Area2D = fireball_script.new()
+	kill_ball.configure(1, 1)
+	kill_ball.position = temp_l7_frog.position + Vector2(12.0, 15.0)
+	lote7_level.add_child(kill_ball)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_check(not temp_l7_frog.alive, "una bola de fuego mata al sapo al tocarlo")
+	lote7_level.queue_free()
+	await get_tree().physics_frame
+
+	# Lote 8: cascada `a` traspasable, por encima del sapo y bajo los tiles.
+	var waterfall_script = preload("res://scripts/waterfall_layer.gd")
+	var lote8_rows := [
+		"#..............#",
+		"#...a.....a....#",
+		"#...a.....a....#",
+		"#...a.....a....#",
+		"#...-.....=....#",
+		"#...a.....a....#",
+		"#..............#",
+		"#.S.a.....a....#",
+		"################",
+	]
+	var l8_starts: Array = waterfall_script.waterfall_starts(lote8_rows)
+	_check(l8_starts.size() == 2 and l8_starts.has(Vector2i(4, 1)) and l8_starts.has(Vector2i(10, 1)), "varios a apilados en una columna forman una sola cascada desde el más alto")
+	var l8_surfaces: Array = waterfall_script.splash_surfaces(lote8_rows)
+	_check(l8_surfaces.size() == 3 and l8_surfaces.has(Vector2i(4, 8)) and l8_surfaces.has(Vector2i(10, 4)) and l8_surfaces.has(Vector2i(10, 8)), "la cascada detecta las superficies estáticas # y = que atraviesa")
+	var temp_l8: Node2D = preload("res://scenes/level.tscn").instantiate()
+	temp_l8.level_id = "test_lote8"
+	temp_l8.position = Vector2(1000.0, 0.0)
+	temp_l8.map_override = lote8_rows
+	add_child(temp_l8)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	var waterfall: Node2D = temp_l8.get_node_or_null("WaterfallLayer") as Node2D
+	var foreground: Node2D = temp_l8.get_node_or_null("TerrainForeground") as Node2D
+	_check(waterfall != null and foreground != null and waterfall.is_in_group("waterfalls"), "un nivel con a recibe la capa de cascada y la de tiles en primer plano")
+	if waterfall != null and foreground != null:
+		_check(waterfall.z_index == 20 and foreground.z_index == 30 and temp_l8._frog.z_index == 10 and temp_l8._frog.z_index < waterfall.z_index and waterfall.z_index < foreground.z_index, "orden de dibujo: sapo (10) < cascada (20) < tiles en primer plano (30)")
+		var l8_platform: Node2D = null
+		for platform_node in get_tree().get_nodes_in_group("moving_platforms"):
+			if temp_l8.is_ancestor_of(platform_node):
+				l8_platform = platform_node
+		_check(l8_platform != null and l8_platform.z_index == 30, "la plataforma móvil - se dibuja por delante de la cascada")
+		var l8_points: Array = waterfall.call("_splash_points")
+		var moving_hit := false
+		var static_hit := false
+		for point_value in l8_points:
+			var point: Vector2 = point_value
+			if point.is_equal_approx(Vector2(108.0, 96.0)):
+				moving_hit = true
+			if point.is_equal_approx(Vector2(252.0, 96.0)) or point.is_equal_approx(Vector2(108.0, 192.0)):
+				static_hit = true
+		_check(l8_points.size() == 4 and moving_hit and static_hit, "la cascada salpica en = y # estáticos y en la plataforma móvil - que tiene debajo")
+		_check(not (waterfall is CollisionObject2D) and waterfall.get_child_count() == 0, "la cascada a es traspasable y no añade colisiones")
+		var l8_frog: CharacterBody2D = temp_l8._frog
+		l8_frog.position = Vector2(96.0, 168.0)
+		l8_frog.velocity = Vector2.ZERO
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		_check(l8_frog.alive and absf(l8_frog.position.y - 168.0) < 0.5, "el sapo puede estar dentro de la cascada sin chocar ni morir")
+		var l8_time_before: float = float(waterfall.get("_time"))
+		await _wait(0.35)
+		var l8_time_after: float = float(waterfall.get("_time"))
+		var l8_particles: Array = waterfall.get("_particles")
+		_check(l8_time_after > l8_time_before + 0.25 and l8_particles.size() > 0, "la cascada anima sus líneas y emite partículas de salpicadura")
+	temp_l8.queue_free()
+	await get_tree().physics_frame
+
 	# Atajo Q: termina la demo y muestra la pantalla de FIN.
 	await get_tree().process_frame
 	Input.action_press("debug_finish_game")

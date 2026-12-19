@@ -22,7 +22,14 @@ const SFX_STREAMS := {
 	"death": preload("res://assets/snd/death.wav"),
 	"collect": preload("res://assets/snd/collect.mp3"),
 	"hit": preload("res://assets/snd/hit.mp3"),
+	"craft": preload("res://assets/snd/craft.mp3"),
 }
+
+## Capas visuales de la cascada `a` (Lote 8). Se añaden dinámicamente a cada
+## nivel con agua desde aquí para no tener que tocar los mapas ni el parser.
+const WaterfallLayerScript := preload("res://scripts/waterfall_layer.gd")
+const TerrainForegroundScript := preload("res://scripts/terrain_foreground.gd")
+const WATERFALL_FOREGROUND_Z := 30
 
 var _sfx_players: Dictionary = {}
 
@@ -30,6 +37,56 @@ var _sfx_players: Dictionary = {}
 func _ready() -> void:
 	_setup_input()
 	_setup_audio()
+	if not get_tree().node_added.is_connected(_on_tree_node_added):
+		get_tree().node_added.connect(_on_tree_node_added)
+
+
+func _on_tree_node_added(node: Node) -> void:
+	# Todo nivel (juego o prueba) pasa por aquí al entrar en el árbol.
+	if not (node is Node2D):
+		return
+	var node_script := node.get_script() as Script
+	if node_script == null or node_script.resource_path != "res://scripts/level.gd":
+		return
+	call_deferred("_decorate_level_with_waterfall", node)
+
+
+func _decorate_level_with_waterfall(level: Node) -> void:
+	if not is_instance_valid(level) or not level.is_inside_tree():
+		return
+	if level.get_node_or_null("WaterfallLayer") != null:
+		return
+	var rows_value: Variant = level.get("_rows")
+	if not (rows_value is Array):
+		return
+	var rows: Array = rows_value
+	if WaterfallLayerScript.waterfall_starts(rows).is_empty():
+		return
+	# Los tiles y objetos del mapa se dibujan por delante de la cascada; el
+	# sapo, murciélagos, bolas de fuego y partículas quedan detrás.
+	for child in level.get_children():
+		if _is_foreground_map_object(child):
+			var node2d := child as Node2D
+			if node2d != null:
+				node2d.z_index = WATERFALL_FOREGROUND_Z
+	var foreground: Node2D = TerrainForegroundScript.new()
+	foreground.name = "TerrainForeground"
+	foreground.setup(rows)
+	level.add_child(foreground)
+	var waterfall: Node2D = WaterfallLayerScript.new()
+	waterfall.name = "WaterfallLayer"
+	waterfall.setup(rows)
+	level.add_child(waterfall)
+
+
+func _is_foreground_map_object(node: Node) -> bool:
+	if not (node is Node2D):
+		return false
+	for group_name in ["moving_platforms", "bubbles", "ferns", "locks", "rocks", "totems", "falling_blocks", "keys"]:
+		if node.is_in_group(group_name):
+			return true
+	var node_script := node.get_script() as Script
+	return node_script != null and node_script.resource_path.ends_with("/axe_pickup.gd")
 
 
 func _process(_delta: float) -> void:

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editor de mapas — Frog Dungeon Escape</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <canvas id="brand-icon" width="24" height="24" aria-hidden="true"></canvas>
+        <div class="brand-text">
+          <h1>Editor de mapas</h1>
+          <span class="brand-sub" id="source-badge">Sin fichero cargado</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <input type="file" id="import-file-input" accept=".gd,.txt" hidden>
+        <button type="button" class="btn btn-primary-soft" id="btn-import-file" title="Abrir scripts/level.gd o un fichero con MAPS">
+          Importar level.gd
+        </button>
+        <button type="button" class="btn" id="btn-import-paste" title="Pegar código GDScript desde el portapapeles">
+          Pegar código
+        </button>
+        <button type="button" class="btn" id="btn-clear-all" title="Cerrar las salas cargadas y volver al estado vacío" disabled>
+          Cerrar todo
+        </button>
+        <button type="button" class="btn" id="btn-help" title="Atajos de teclado (?)">
+          Atajos
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-export" title="Ver, copiar o descargar el código GDScript" disabled>
+          Exportar MAPS
+        </button>
+      </div>
+    </header>
+
+    <main class="workbench">
+      <!-- Panel izquierdo: lista ordenada de salas -->
+      <aside class="panel panel-rooms" aria-label="Lista de salas">
+        <div class="panel-header">
+          <span class="panel-title">Salas <span class="count-pill" id="room-count">0</span></span>
+          <button type="button" class="btn btn-sm btn-primary-soft" id="btn-add-room" title="Añadir una nueva sala">
+            + Nueva
+          </button>
+        </div>
+        <div class="room-list" id="room-list" role="listbox" aria-label="Salas del juego"></div>
+        <div class="room-actions-bar">
+          <button type="button" class="btn btn-sm" id="btn-dup-room" title="Duplicar sala actual">Duplicar</button>
+          <button type="button" class="btn btn-sm" id="btn-rename-room" title="Renombrar sala actual">Renombrar</button>
+          <button type="button" class="btn btn-sm btn-danger-soft" id="btn-del-room" title="Eliminar sala actual">Borrar</button>
+        </div>
+      </aside>
+
+      <!-- Escenario central: lienzo principal 16x9 -->
+      <section class="stage" aria-label="Lienzo de edición">
+        <div class="stage-toolbar">
+          <div class="stage-toolbar-group">
+            <span class="active-room-name" id="active-room-label">p0</span>
+            <button type="button" class="btn btn-sm btn-toggle" id="btn-toggle-dark" title="Alterna vacíos entre '.' (normal) y ' ' (oscura)">
+              Sala normal
+            </button>
+          </div>
+
+          <div class="stage-toolbar-group">
+            <button type="button" class="btn btn-sm" id="btn-undo" title="Deshacer (Ctrl+Z)" disabled>Deshacer</button>
+            <button type="button" class="btn btn-sm" id="btn-redo" title="Rehacer (Ctrl+Y)" disabled>Rehacer</button>
+            <span class="toolbar-sep" aria-hidden="true"></span>
+            <button type="button" class="btn btn-sm" id="btn-frame-room" title="Colocar muros # en los bordes superior/inferior/laterales donde no haya puertas">Marco</button>
+            <button type="button" class="btn btn-sm" id="btn-clear-room" title="Vaciar interior de la sala">Vaciar</button>
+          </div>
+
+          <div class="stage-toolbar-group">
+            <label class="zoom-label" for="zoom-select">Zoom</label>
+            <select id="zoom-select" class="select-sm">
+              <option value="auto">Auto</option>
+              <option value="2">2×</option>
+              <option value="2.5">2.5×</option>
+              <option value="3">3×</option>
+              <option value="4">4×</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="canvas-viewport" id="canvas-viewport">
+          <div class="empty-state" id="empty-state">
+            <h2>Ningún mapa cargado</h2>
+            <p>Importa tu <code>scripts/level.gd</code> actual (o arrástralo a esta ventana) para editar siempre sobre la versión más reciente.</p>
+            <div class="empty-state-actions">
+              <button type="button" class="btn btn-primary" id="btn-empty-import">Importar level.gd</button>
+              <button type="button" class="btn" id="btn-empty-paste">Pegar código</button>
+              <button type="button" class="btn" id="btn-empty-new">Crear sala vacía</button>
+            </div>
+          </div>
+
+          <div class="canvas-cluster" id="canvas-cluster" hidden>
+            <div class="neighbor-wrap" id="neighbor-left-wrap" title="Borde derecho de la sala anterior">
+              <span class="neighbor-label" id="neighbor-left-label">—</span>
+              <canvas id="neighbor-left" width="24" height="216"></canvas>
+            </div>
+
+            <div class="main-canvas-frame">
+              <canvas id="editor-canvas" width="384" height="216" tabindex="0" aria-label="Mapa 16 por 9 editable con ratón"></canvas>
+            </div>
+
+            <div class="neighbor-wrap" id="neighbor-right-wrap" title="Borde izquierdo de la sala siguiente">
+              <span class="neighbor-label" id="neighbor-right-label">—</span>
+              <canvas id="neighbor-right" width="24" height="216"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="warnings-bar" id="warnings-bar" hidden></div>
+
+        <div class="stage-footer">
+          <div class="view-toggles">
+            <label class="check-pill"><input type="checkbox" id="chk-grid" checked> Rejilla</label>
+            <label class="check-pill"><input type="checkbox" id="chk-dark-overlay" checked> Velo oscuro</label>
+            <label class="check-pill"><input type="checkbox" id="chk-animate" checked> Animar</label>
+            <label class="check-pill"><input type="checkbox" id="chk-neighbors" checked> Vecinas</label>
+            <label class="check-pill"><input type="checkbox" id="chk-exits" checked> Salidas</label>
+          </div>
+          <div class="cursor-status" id="cursor-status">
+            <span>Pos: —</span>
+            <span>Tile: —</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel derecho: herramientas, paleta y vista ASCII -->
+      <aside class="panel panel-tools" aria-label="Herramientas y paleta de tiles">
+        <div class="tool-section">
+          <div class="section-heading">Herramienta</div>
+          <div class="tools-grid" id="tools-grid">
+            <button type="button" class="tool-btn active" data-tool="brush" title="Pincel (P) — Shift para línea recta, clic derecho borra">
+              <span>Pincel</span><kbd>P</kbd>
+            </button>
+            <button type="button" class="tool-btn" data-tool="eraser" title="Borrador (E) — rellena con vacío . o espacio">
+              <span>Borrador</span><kbd>E</kbd>
+            </button>
+            <button type="button" class="tool-btn" data-tool="line" title="Línea (L) — arrastra entre dos puntos">
+              <span>Línea</span><kbd>L</kbd>
+            </button>
+            <button type="button" class="tool-btn" data-tool="rect" title="Rectángulo relleno (R) — arrastra entre esquinas">
+              <span>Rectángulo</span><kbd>R</kbd>
+            </button>
+            <button type="button" class="tool-btn" data-tool="fill" title="Relleno por zonas (G)">
+              <span>Relleno</span><kbd>G</kbd>
+            </button>
+            <button type="button" class="tool-btn" data-tool="pick" title="Cuentagotas (I) — o Alt+clic">
+              <span>Gotero</span><kbd>I</kbd>
+            </button>
+          </div>
+        </div>
+
+        <div class="tool-section palette-scroll" id="palette-container"></div>
+
+        <div class="tool-section ascii-section">
+          <div class="ascii-header">
+            <span class="section-heading">Salida GDScript</span>
+            <button type="button" class="btn btn-xs" id="btn-copy-room">Copiar sala</button>
+          </div>
+          <pre class="ascii-preview" id="ascii-preview" aria-label="Vista previa en texto del mapa actual"></pre>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Modal Exportar -->
+  <div class="modal-backdrop" id="modal-export" hidden>
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="export-title">
+      <div class="modal-header">
+        <h2 id="export-title">Exportar mapas</h2>
+        <button type="button" class="btn-icon" data-close-modal="modal-export" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-export-tab="all" role="tab">Todo const MAPS</button>
+        <button type="button" class="tab-btn" data-export-tab="room" role="tab">Solo sala actual</button>
+        <button type="button" class="tab-btn" data-export-tab="file" role="tab" id="tab-export-file" hidden>level.gd completo</button>
+      </div>
+      <p class="modal-hint" id="export-hint">Copia este bloque y sustituye <code>const MAPS := { ... }</code> en <code>scripts/level.gd</code>.</p>
+      <textarea class="code-area" id="export-textarea" readonly spellcheck="false"></textarea>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="btn-download-export">Descargar fichero</button>
+        <button type="button" class="btn btn-primary" id="btn-copy-export">Copiar al portapapeles</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Importar / Pegar -->
+  <div class="modal-backdrop" id="modal-import" hidden>
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="import-title">
+      <div class="modal-header">
+        <h2 id="import-title">Importar código de level.gd</h2>
+        <button type="button" class="btn-icon" data-close-modal="modal-import" aria-label="Cerrar">×</button>
+      </div>
+      <p class="modal-hint">Pega el fichero <code>scripts/level.gd</code> completo, el bloque <code>const MAPS := { ... }</code> o una sala suelta (<code>"p0": [ ... ]</code>). También puedes arrastrar <code>level.gd</code> a la ventana.</p>
+      <textarea class="code-area" id="import-textarea" spellcheck="false" placeholder='const MAPS := {&#10;&#9;"p0": [&#10;&#9;&#9;"#..............#",&#10;&#9;&#9;...&#10;&#9;],&#10;}'></textarea>
+      <div class="modal-error" id="import-error" hidden></div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close-modal="modal-import">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-import">Cargar mapas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Renombrar / Nueva sala -->
+  <div class="modal-backdrop" id="modal-room-name" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="room-name-title">
+      <div class="modal-header">
+        <h2 id="room-name-title">Renombrar sala</h2>
+        <button type="button" class="btn-icon" data-close-modal="modal-room-name" aria-label="Cerrar">×</button>
+      </div>
+      <label class="field-label" for="room-name-input">Identificador (clave en <code>MAPS</code>)</label>
+      <input type="text" class="text-input" id="room-name-input" autocomplete="off" spellcheck="false">
+      <div class="modal-error" id="room-name-error" hidden></div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-close-modal="modal-room-name">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-room-name">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Atajos -->
+  <div class="modal-backdrop" id="modal-help" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="modal-header">
+        <h2 id="help-title">Atajos de teclado y ratón</h2>
+        <button type="button" class="btn-icon" data-close-modal="modal-help" aria-label="Cerrar">×</button>
+      </div>
+      <dl class="shortcuts-list">
+        <div><dt>Clic izquierdo / arrastrar</dt><dd>Pintar con la herramienta activa</dd></div>
+        <div><dt>Clic derecho / arrastrar</dt><dd>Borrar al vacío de la sala</dd></div>
+        <div><dt>Alt + clic / clic central</dt><dd>Copiar tile bajo el cursor (gotero)</dd></div>
+        <div><dt>Shift + arrastrar (pincel)</dt><dd>Pintar en línea recta horizontal o vertical</dd></div>
+        <div><dt><kbd>P</kbd> <kbd>E</kbd> <kbd>L</kbd> <kbd>R</kbd> <kbd>G</kbd> <kbd>I</kbd></dt><dd>Pincel, Borrador, Línea, Rectángulo, Relleno, Gotero</dd></div>
+        <div><dt><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></dt><dd>Deshacer / Rehacer</dd></div>
+        <div><dt><kbd>RePág</kbd> / <kbd>AvPág</kbd></dt><dd>Cambiar a sala anterior / siguiente</dd></div>
+        <div><dt><kbd>Ctrl+E</kbd></dt><dd>Abrir exportación de MAPS</dd></div>
+        <div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Seleccionar tiles principales de la paleta</dd></div>
+      </dl>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="modal-help">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="drop-overlay" id="drop-overlay" hidden>
+    <div class="drop-overlay-box">Suelta <code>level.gd</code> para importar sus salas</div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script src="gd-parser.js"></script>
+  <script src="renderer.js"></script>
+  <script src="editor.js"></script>
+</body>
+</html>
