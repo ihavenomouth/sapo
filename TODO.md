@@ -32,7 +32,7 @@
 
 ## Lote 3
 
-- [_] Me parece que lo de las conexiones se podría evitar. 
+- [x] Me parece que lo de las conexiones se podría evitar.
   ```const LINKS := [
 	["p0", "right", "p1", "left", Vector2i(6, 7)], ...`
   ```
@@ -66,35 +66,35 @@
   
 ## Lote 4
 
-- [_] Al saltar, estira el sapo verticalmente (ej. escala 0.8x en ancho y 1.25x en alto) y al aterrizar aplástalo brevemente (1.25x en ancho y 0.75x en alto) antes de volver a 1.0.
+- [x] Al saltar, estira el sapo verticalmente (ej. escala 0.8x en ancho y 1.25x en alto) y al aterrizar aplástalo brevemente (1.25x en ancho y 0.75x en alto) antes de volver a 1.0.
 
-- [_] Al usar el hacha estira el sprite del arma unos píxeles extra en los primeros fotogramas (smear frame).
+- [x] Al usar el hacha estira el sprite del arma unos píxeles extra en los primeros fotogramas (smear frame).
 
-- [_] Añade un poco de retroceso (recoil) al golpear a un enemigo o helecho con el hacha.
+- [x] Añade un poco de retroceso (recoil) al golpear a un enemigo o helecho con el hacha.
 
-- [_] Al caer desde cierta altura, aplasta brevemente al personaje (1.2x ancho, 0.8x alto), congela al personaje unos pocos frames y haz que tiemble la pantalla.
+- [x] Al caer desde cierta altura, aplasta brevemente al personaje (1.2x ancho, 0.8x alto), congela al personaje unos pocos frames y haz que tiemble la pantalla.
 
-- [_] Haz que los murciélagos b tengan comportamientos diferentes. Los impares mantendrán su comportamiento, pero los pares poco a poco irán modificando su altura para que coincida con la del sapo.
+- [x] Haz que los murciélagos b tengan comportamientos diferentes. Los impares mantendrán su comportamiento, pero los pares poco a poco irán modificando su altura para que coincida con la del sapo.
 
-- [_] Haz que los murciélagos no desaparezcan inmediatamente, sino que se desactive su caja de impacto, giren sobre sí mismos un poco mientras se hacen más pequeños y se mueven en dirección contraria al hachazo y finalmente desaparezcan.
+- [x] Haz que los murciélagos no desaparezcan inmediatamente, sino que se desactive su caja de impacto, giren sobre sí mismos un poco mientras se hacen más pequeños y se mueven en dirección contraria al hachazo y finalmente desaparezcan.
 
-- [ ] Haz que los helechos, cuando se les golpee suelten también alguna partícula como si fueran las hojas caídas.
+- [x] Haz que los helechos, cuando se les golpee suelten también alguna partícula como si fueran las hojas caídas.
 
 
 ## Lote 5
 
-- [_] Crear una plataforma móvil. su símbolo en el mapa será -, ocupará un tile, el estilo del mismo será parecido al de las plataformas = y se moverá horizontalmente por el espacio indicado en el mapa, su posición inicial será la mitad de la plataforma y empezará a moverse hacia la derecha. Por ejemplo, si en el mapa aparece --- la plataforma tendrá de posición inicial el tile del centro y se moverá hasta un tile a la derecha, cuando llegue allí se moverá hasta dos tiles a la izquierda y al llegar allí volverá a avanzar hasta la derecha de nuevo en bucle. Si hay dos -- ocurrirá el mismo movimiento (con el límite de movimiento que corresponde y con la posición inicial la de en medio de los dos tiles).
+- [x] Crear una plataforma móvil. su símbolo en el mapa será -, ocupará un tile, el estilo del mismo será parecido al de las plataformas = y se moverá horizontalmente por el espacio indicado en el mapa, su posición inicial será la mitad de la plataforma y empezará a moverse hacia la derecha. Por ejemplo, si en el mapa aparece --- la plataforma tendrá de posición inicial el tile del centro y se moverá hasta un tile a la derecha, cuando llegue allí se moverá hasta dos tiles a la izquierda y al llegar allí volverá a avanzar hasta la derecha de nuevo en bucle. Si hay dos -- ocurrirá el mismo movimiento (con el límite de movimiento que corresponde y con la posición inicial la de en medio de los dos tiles).
 
-- [_] Genera pequeñas nubes de polvo al arrancar a correr, frenar en seco, saltar y aterrizar.
+- [x] Genera pequeñas nubes de polvo al arrancar a correr, frenar en seco, saltar y aterrizar.
 
 
 ## Lote 6
 
-- [_] Añade un nuevo tipo de tile cuyo símbolo será O, que será traspasable, de manera que cuando el sapo caiga desde arriba saltará automáticamente. Si es desde abajo también lo hará, pero con algo más de potencia. El dibujo podría ser como una burbuja traslúcida (se verá principalmente el borde blanco) y se moverá un par de píxeles arriba y abajo en bucle. En principio no afectará a los enemigos.
+- [x] Añade un nuevo tipo de tile cuyo símbolo será O, que será traspasable, de manera que cuando el sapo caiga desde arriba saltará automáticamente. Si es desde abajo también lo hará, pero con algo más de potencia. El dibujo podría ser como una burbuja traslúcida (se verá principalmente el borde blanco) y se moverá un par de píxeles arriba y abajo en bucle. En principio no afectará a los enemigos.
 
-- [_] Añade un nuevo tipo de tile cuyo símbolo será v, que será como el ^, pero mirando hacia abajo. Modifica las colisiones como corresponde.
+- [x] Añade un nuevo tipo de tile cuyo símbolo será v, que será como el ^, pero mirando hacia abajo. Modifica las colisiones como corresponde.
 
-- [ ] Si el mapa en lugar de "." para representar la nada usa espacios " ", significa que esa habitación está a oscuras, haz que tenga menos brillo.  No sé cómo se hace realmente, si hay una opción de brillo general, si hay que colocar un rectángulo negro encima traslúcido... la disminución de luz debe ser notable, pero no imposible de ver en la oscuridad.
+- [x] Si el mapa en lugar de "." para representar la nada usa espacios " ", significa que esa habitación está a oscuras, haz que tenga menos brillo.  No sé cómo se hace realmente, si hay una opción de brillo general, si hay que colocar un rectángulo negro encima traslúcido... la disminución de luz debe ser notable, pero no imposible de ver en la oscuridad.
 
 
 ## Lote 7
@@ -144,13 +144,13 @@ Cómo se vería aproximadamente:
     
 ## Lote 9
     
-- [ ] Haz que si se golpea con el hacha una roca, ésta se moverá 8 píxeles, pero sólo esa roca (aunque tenga otras arriba o abajo). Esto debe permitir romper columnas y creo que puede ser interesante en algún puzzle.
+- [x] Haz que si se golpea con el hacha una roca, ésta se moverá 8 píxeles, pero sólo esa roca (aunque tenga otras arriba o abajo). Esto debe permitir romper columnas y creo que puede ser interesante en algún puzzle.
 
-- [ ] FIX: Ahora mismo si tienes dos bloques apilados, pero con un ligero desplazamiento del de arriba, puedes montarte en el de abajo y empujar al de arriba. Lo que debería pasar es que se moviera el de arriba (y los que éste tenga arriba), pero no los de abajo porque no se han fusionado.
+- [x] FIX: Ahora mismo si tienes dos bloques apilados, pero con un ligero desplazamiento del de arriba, puedes montarte en el de abajo y empujar al de arriba. Lo que debería pasar es que se moviera el de arriba (y los que éste tenga arriba), pero no los de abajo porque no se han fusionado.
 
-- [ ] Utiliza la tipografía PixelifySans-Regular.ttf que está en assets/font para el texto de la pantalla de inicio y fin. Ojo al texto que indica los botones, no al SAPO.
+- [x] Utiliza la tipografía PixelifySans-Regular.ttf que está en assets/font para el texto de la pantalla de inicio y fin. Ojo al texto que indica los botones, no al SAPO.
 
-- [ ] Haz que ese SAPO se mueva arriba y abajo unos cuántos de píxeles para que sea más atractiva la pantalla de inicio. Haz algo también con la de fin.
+- [x] Haz que ese SAPO se mueva arriba y abajo unos cuántos de píxeles para que sea más atractiva la pantalla de inicio. Haz algo también con la de fin.
 
 
 

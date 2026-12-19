@@ -7,6 +7,7 @@ signal died
 const Icons := preload("res://scripts/icons.gd")
 const FrogArt := preload("res://scripts/frog_art.gd")
 const ScreenShake := preload("res://scripts/screen_shake.gd")
+const DustPuff := preload("res://scripts/dust_puff.gd")
 
 const SPEED := 160.0
 const JUMP_VELOCITY := -400.0
@@ -32,10 +33,29 @@ const DEATH_FALL_LIMIT := 264.0
 const DEATH_MAX_TIME := 2.5
 # Reposo: la cabeza baja 1 px cada pocos segundos y los ojos se cierran
 # brevemente cada 10 s (animación idle, sin afectar a la colisión).
-const IDLE_BOB_INTERVAL := 4.0
+const IDLE_BOB_INTERVAL := 2.0
 const IDLE_BOB_DURATION := 0.35
 const IDLE_BLINK_INTERVAL := 10.0
 const IDLE_BLINK_DURATION := 0.18
+const IDLE_PUFF_INTERVAL := 4.0
+const IDLE_PUFF_DURATION := 0.9
+# Feedback visual de salto/aterrizaje y hachazo (sólo dibujo; la caja de
+# colisión 16x18 no cambia).
+const JUMP_STRETCH_TIME := 0.16
+const JUMP_STRETCH := Vector2(0.8, 1.25)
+const LAND_SQUASH_TIME := 0.14
+const LAND_SQUASH := Vector2(1.25, 0.75)
+const HEAVY_LAND_MIN_SPEED := 500.0
+const HEAVY_LAND_SQUASH_TIME := 0.18
+const HEAVY_LAND_SQUASH := Vector2(1.2, 0.8)
+const HEAVY_LAND_FREEZE_TIME := 0.08
+const AXE_SMEAR_TIME := 0.05
+const AXE_SMEAR_STRETCH := 0.45
+const RECOIL_SPEED := 140.0
+const RECOIL_TIME := 0.10
+# Burbuja `O`: rebote automático al caer encima o al llegar desde abajo.
+const BUBBLE_BOUNCE_ABOVE := 400.0
+const BUBBLE_BOUNCE_BELOW := 560.0
 
 var facing: int = 1
 var alive: bool = true
@@ -49,6 +69,18 @@ var _attack_cooldown: float = 0.0
 var _walk_cycle: float = 0.0
 var _idle_bob_clock: float = 0.0
 var _idle_blink_clock: float = 0.0
+var _idle_puff_clock: float = 0.0
+var _jump_stretch_timer: float = 0.0
+var _land_squash_timer: float = 0.0
+var _land_squash_total: float = 0.0
+var _land_squash_scale := Vector2.ONE
+var _freeze_timer: float = 0.0
+var _max_fall_speed: float = 0.0
+var _recoil_timer: float = 0.0
+var _recoil_direction: int = 0
+## Última dirección de movimiento pedida por el jugador (-1, 0, 1), para
+## detectar arranques, frenazos y cambios bruscos de dirección y soltar polvo.
+var _last_input_dir: int = 0
 var _death_velocity_y: float = 0.0
 var _death_time: float = 0.0
 var _death_emitted: bool = false
@@ -69,8 +101,24 @@ func _physics_process(delta: float) -> void:
 
 	_idle_bob_clock = fmod(_idle_bob_clock + delta, IDLE_BOB_INTERVAL)
 	_idle_blink_clock = fmod(_idle_blink_clock + delta, IDLE_BLINK_INTERVAL)
+	_idle_puff_clock = fmod(_idle_puff_clock + delta, IDLE_PUFF_INTERVAL)
 	_attack_timer = maxf(_attack_timer - delta, 0.0)
 	_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
+	_jump_stretch_timer = maxf(_jump_stretch_timer - delta, 0.0)
+	_land_squash_timer = maxf(_land_squash_timer - delta, 0.0)
+	_recoil_timer = maxf(_recoil_timer - delta, 0.0)
+
+	# Congelado unos frames tras un aterrizaje fuerte: no acepta controles.
+	if _freeze_timer > 0.0:
+		_freeze_timer = maxf(_freeze_timer - delta, 0.0)
+		velocity = Vector2.ZERO
+		move_and_slide()
+		queue_redraw()
+		return
+
+	var was_on_floor := is_on_floor()
+	var previous_dir := _last_input_dir
+	var left_floor_now := false
 
 	if is_on_floor():
 		_coyote = COYOTE_TIME
@@ -96,19 +144,46 @@ func _physics_process(delta: float) -> void:
 	if _jump_buffer > 0.0 and _coyote > 0.0:
 		if Input.is_action_pressed("crouch"):
 			_start_drop()
+			left_floor_now = true
 		else:
 			velocity.y = JUMP_VELOCITY
 			_jump_buffer = 0.0
 			_coyote = 0.0
+			_jump_stretch_timer = JUMP_STRETCH_TIME
+			left_floor_now = true
 			GameState.play_sfx("jump")
+			_spawn_dust(0.0, false)
+
+	# Polvo al arrancar a correr, frenar en seco o cambiar de dirección de
+	# golpe sobre el suelo. Salir de él (saltar o dejarse caer) no lo dispara.
+	var move_dir := int(signf(direction))
+	if was_on_floor and not left_floor_now:
+		if previous_dir == 0 and move_dir != 0:
+			_spawn_dust(-float(move_dir), false)
+		elif previous_dir != 0 and move_dir == 0:
+			_spawn_dust(float(previous_dir), false)
+		elif previous_dir != 0 and move_dir != 0 and previous_dir != move_dir:
+			_spawn_dust(float(previous_dir), false)
+	_last_input_dir = move_dir
 
 	if not is_on_floor():
 		velocity.y += GRAVITY * delta
 
+	if _recoil_timer > 0.0:
+		velocity.x += float(_recoil_direction) * RECOIL_SPEED * (_recoil_timer / RECOIL_TIME)
+
 	if Input.is_action_just_pressed("attack") and _attack_cooldown <= 0.0:
 		_attack()
 
+	if not is_on_floor() and velocity.y > 0.0:
+		_max_fall_speed = maxf(_max_fall_speed, velocity.y)
+
 	move_and_slide()
+
+	# Aterrizaje: aplastamiento breve o, si la caída ha sido desde bastante
+	# altura, aplastamiento mayor + congelación de unos frames + sacudida.
+	if not was_on_floor and is_on_floor():
+		_on_landed()
 
 	# Pequeños saltitos al correr por el suelo.
 	if is_on_floor() and absf(velocity.x) > 1.0:
@@ -129,6 +204,47 @@ func _physics_process(delta: float) -> void:
 		die()
 
 	queue_redraw()
+
+
+func _on_landed() -> void:
+	var heavy := _max_fall_speed >= HEAVY_LAND_MIN_SPEED
+	_max_fall_speed = 0.0
+	_jump_stretch_timer = 0.0
+	_spawn_dust(0.0, heavy)
+	if heavy:
+		_land_squash_scale = HEAVY_LAND_SQUASH
+		_land_squash_total = HEAVY_LAND_SQUASH_TIME
+		_land_squash_timer = _land_squash_total
+		_freeze_timer = HEAVY_LAND_FREEZE_TIME
+		velocity = Vector2.ZERO
+		GameState.shake(ScreenShake.HEAVY_LAND_STRENGTH)
+	else:
+		_land_squash_scale = LAND_SQUASH
+		_land_squash_total = LAND_SQUASH_TIME
+		_land_squash_timer = _land_squash_total
+
+
+func _spawn_dust(bias_x: float, heavy: bool = false) -> void:
+	if get_parent() == null:
+		return
+	var dust: Node2D = DustPuff.new()
+	dust.bias_x = bias_x
+	dust.heavy = heavy
+	dust.position = position + Vector2(12.0, 23.0)
+	get_parent().add_child(dust)
+
+
+func bounce_from_bubble(from_below: bool) -> void:
+	if not alive or not active:
+		return
+	# Desde arriba impulsa como un salto normal; desde abajo, con más fuerza.
+	velocity.y = -(BUBBLE_BOUNCE_BELOW if from_below else BUBBLE_BOUNCE_ABOVE)
+	_jump_stretch_timer = JUMP_STRETCH_TIME
+	_jump_buffer = 0.0
+	_coyote = 0.0
+	_max_fall_speed = 0.0
+	_spawn_dust(0.0, false)
+	GameState.play_sfx("jump")
 
 
 func _start_drop() -> void:
@@ -161,6 +277,7 @@ func _attack() -> void:
 	query.collision_mask = 9
 	query.exclude = [get_rid()]
 
+	var hit_connected := false
 	var hits := get_world_2d().direct_space_state.intersect_shape(query, 8)
 	for hit in hits:
 		var collider: Object = hit.get("collider")
@@ -168,8 +285,10 @@ func _attack() -> void:
 			continue
 		if collider.has_method("cut"):
 			collider.cut()
+			hit_connected = true
 		elif collider.has_method("hit_axe"):
 			collider.hit_axe(facing)
+			hit_connected = true
 
 	# Segundo barrido sólo contra enemigos (capa 8): más generoso que el de
 	# helechos para que no sea tan difícil acertar a los murciélagos en vuelo.
@@ -187,6 +306,12 @@ func _attack() -> void:
 		var enemy: Object = hit.get("collider")
 		if enemy != null and enemy.has_method("hit_axe"):
 			enemy.hit_axe(facing)
+			hit_connected = true
+
+	if hit_connected:
+		# Retroceso del sapo en sentido contrario al golpe (unos pocos px).
+		_recoil_timer = RECOIL_TIME
+		_recoil_direction = -facing
 
 
 func set_active(value: bool) -> void:
@@ -239,6 +364,43 @@ func _idle_eyes_closed() -> bool:
 	return alive and _idle_blink_clock >= IDLE_BLINK_INTERVAL - IDLE_BLINK_DURATION
 
 
+func _idle_puff() -> int:
+	if not _is_idle():
+		return 0
+	var phase_from_start := _idle_puff_clock - (IDLE_PUFF_INTERVAL - IDLE_PUFF_DURATION)
+	if phase_from_start < 0.0:
+		return 0
+	var t := phase_from_start / IDLE_PUFF_DURATION
+	if t < 0.25:
+		return 1
+	if t < 0.7:
+		return 2
+	if t < 0.9:
+		return 1
+	return 0
+
+
+func _visual_scale() -> Vector2:
+	if not alive:
+		return Vector2.ONE
+	if _land_squash_timer > 0.0 and _land_squash_total > 0.0:
+		var t := clampf(_land_squash_timer / _land_squash_total, 0.0, 1.0)
+		return Vector2.ONE.lerp(_land_squash_scale, t)
+	if _jump_stretch_timer > 0.0:
+		var t := clampf(_jump_stretch_timer / JUMP_STRETCH_TIME, 0.0, 1.0)
+		return Vector2.ONE.lerp(JUMP_STRETCH, t)
+	return Vector2.ONE
+
+
+func _axe_smear_scale() -> float:
+	if _attack_timer <= 0.0:
+		return 1.0
+	var elapsed := ATTACK_VISUAL_TIME - _attack_timer
+	if elapsed < 0.0 or elapsed >= AXE_SMEAR_TIME:
+		return 1.0
+	return 1.0 + AXE_SMEAR_STRETCH * (1.0 - elapsed / AXE_SMEAR_TIME)
+
+
 func _draw() -> void:
 	# Placeholder pixel art del sapo (24x24), sin assets externos.
 	var bob := 0.0
@@ -249,8 +411,12 @@ func _draw() -> void:
 	if is_on_floor() and alive:
 		draw_rect(Rect2(6.0, 23.0, 12.0, 2.0), Color(0.0, 0.0, 0.0, 0.25))
 
-	draw_set_transform(Vector2(0.0, -bob), 0.0, Vector2.ONE)
-	FrogArt.draw_frog(self, facing, not alive, _idle_head_drop(), _idle_eyes_closed())
+	# El estiramiento/aplastamiento se ancla en el centro de los pies (12,24)
+	# para que el sapo no flote ni se hunda visualmente al cambiar de escala.
+	var body_scale := _visual_scale()
+	var body_origin := Vector2(12.0 * (1.0 - body_scale.x), 24.0 * (1.0 - body_scale.y) - bob)
+	draw_set_transform(body_origin, 0.0, body_scale)
+	FrogArt.draw_frog(self, facing, not alive, _idle_head_drop(), _idle_eyes_closed(), _idle_puff())
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	if _attack_timer > 0.0:
@@ -259,6 +425,8 @@ func _draw() -> void:
 		var grip := Vector2(30.0 if facing > 0 else -6.0, 13.0 - swing * 3.0 - bob)
 		# El filo del icono mira a la izquierda: se espeja para el lado derecho.
 		var flip_x := -1.0 if facing > 0 else 1.0
-		draw_set_transform(grip, PI * 0.25 * float(facing), Vector2(flip_x, 1.0))
+		# Smear frame: los primeros fotogramas el arma se estira unos px.
+		var smear := _axe_smear_scale()
+		draw_set_transform(grip, PI * 0.25 * float(facing), Vector2(flip_x * smear, 1.0))
 		Icons.draw_axe(self, Vector2(-8.0, -10.0))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -5,12 +5,20 @@ const W := 384.0
 const H := 216.0
 const PixelFont := preload("res://scripts/pixel_font.gd")
 const FrogArt := preload("res://scripts/frog_art.gd")
+## Tipografía pixelada para los textos de controles y avisos (no para el
+## rótulo SAPO, que mantiene su fuente de bloques propia).
+const PixelifyFont := preload("res://assets/font/PixelifySans-Regular.ttf")
+const TEXT_SIZE := 12
+const NOTICE_SIZE := 12
 const CONTROLS := [
 	["CURSORES", "MOVER"],
 	["Z", "SALTAR"],
 	["X", "HACHAZO"],
 	["S", "ACTIVAR O SILENCIAR SONIDO"],
 ]
+# El rótulo SAPO sube y baja unos píxeles en bucle para dar vida al título.
+const LOGO_BOB_AMPLITUDE := 4.0
+const LOGO_BOB_SPEED := 2.2
 
 # Sapo de la portada: salta cada 5 s y, tras 25 s sin empezar, se va por la izquierda.
 const FROG_X := 312.0
@@ -29,7 +37,7 @@ var _font: Font
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_font = ThemeDB.fallback_font
+	_font = PixelifyFont
 	visibility_changed.connect(_on_visibility_changed)
 	queue_redraw()
 
@@ -45,6 +53,11 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Desplazamiento vertical del rótulo SAPO en píxeles enteros (-4 a 4).
+func logo_offset() -> float:
+	return roundf(sin(_time * LOGO_BOB_SPEED) * LOGO_BOB_AMPLITUDE)
+
+
 func _draw() -> void:
 	_draw_background()
 	_draw_frog()
@@ -53,28 +66,29 @@ func _draw() -> void:
 	var title_spacing := 10.0
 	var title_w := PixelFont.word_width("SAPO", title_scale, title_spacing)
 	var title_x := (W - title_w) * 0.5
-	PixelFont.draw_word(self, "SAPO", Vector2(title_x, 30.0), title_scale, Color("#f2c94c"), Color("#6b5720"), title_spacing)
+	var title_y := 30.0 + logo_offset()
+	PixelFont.draw_word(self, "SAPO", Vector2(title_x, title_y), title_scale, Color("#f2c94c"), Color("#6b5720"), title_spacing)
 
-	# Subrayado verde.
+	# Subrayado verde fijo bajo el rótulo.
 	draw_rect(Rect2(title_x, 30.0 + 7.0 * title_scale + 9.0, title_w, 2.0), Color("#54b95a"))
 
 	# Controles.
-	var y := 118.0
+	var y := 117.0
 	for row in CONTROLS:
 		var key: String = row[0]
 		var action: String = row[1]
-		var key_w := _font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-		var action_w := _font.get_string_size(action, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		var key_w := _font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x
+		var action_w := _font.get_string_size(action, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x
 		var gap := 12.0
 		var total := key_w + gap + action_w
 		var x := (W - total) * 0.5
-		draw_string(_font, Vector2(x, y), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#f2c94c"))
-		draw_string(_font, Vector2(x + key_w + gap, y), action, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#dfe6f2"))
-		y += 18.0
+		draw_string(_font, Vector2(x, y), key, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, Color("#f2c94c"))
+		draw_string(_font, Vector2(x + key_w + gap, y), action, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, Color("#dfe6f2"))
+		y += 19.0
 
 	# Aviso intermitente.
 	if fmod(_time, 1.0) < 0.65:
-		draw_string(_font, Vector2(0.0, 188.0), "PULSA Z O X PARA EMPEZAR", HORIZONTAL_ALIGNMENT_CENTER, W, 10, Color("#8fd36a"))
+		draw_string(_font, Vector2(0.0, 198.0), "PULSA Z O X PARA EMPEZAR", HORIZONTAL_ALIGNMENT_CENTER, W, NOTICE_SIZE, Color("#8fd36a"))
 
 
 func _draw_frog() -> void:

@@ -3,6 +3,10 @@ extends AnimatableBody2D
 
 const STEP := 6.0
 const PUSH_COOLDOWN := 0.0375
+## Al golpearla con el hacha, la roca se desplaza 8 px en el sentido del golpe.
+const AXE_HIT_MOVE := 8.0
+## Tolerancia para considerar que dos rocas están fusionadas en la misma columna.
+const ALIGN_TOLERANCE := 0.5
 
 var _push_cooldown: float = 0.0
 var _shape := RectangleShape2D.new()
@@ -18,9 +22,10 @@ func _ready() -> void:
 func try_push(direction: int) -> void:
 	if _push_cooldown > 0.0:
 		return
-	# Toda la pila conectada (rocas encima o debajo que se apoyan entre sí)
-	# se empuja a la vez: comprobamos que todas puedan moverse y luego las
-	# desplazamos juntas. Así la pila nunca se descoloca ni cae sobre el sapo.
+	# Se reúne la pila conectada: las rocas que se apoyan encima (aunque estén
+	# algo desplazadas) y las fusionadas de la misma columna. Se comprueba que
+	# todas puedan moverse y luego se desplazan juntas, para que la pila no se
+	# descoloque ni caiga sobre el sapo.
 	var stack := _connected_stack()
 	var offset := Vector2(STEP * direction, 0.0)
 	for rock in stack:
@@ -31,20 +36,38 @@ func try_push(direction: int) -> void:
 		rock._push_cooldown = PUSH_COOLDOWN
 
 
+func hit_axe(direction: int) -> void:
+	# El hachazo mueve 8 px sólo a esta roca, aunque tenga otras encima o
+	# debajo: así se pueden romper columnas y abrir huecos en una pila.
+	if direction == 0:
+		return
+	var offset := Vector2(AXE_HIT_MOVE * signf(float(direction)), 0.0)
+	if _can_move(offset):
+		position.x += offset.x
+	GameState.play_sfx("hit")
+
+
 func _connected_stack() -> Array:
-	# Rocas en contacto vertical (apoyadas una sobre otra, aunque estén algo
-	# desplazadas en horizontal) conectadas con esta, arriba y abajo.
+	# Rocas que se mueven con esta al empujarla:
+	# - Las que se apoyan encima, aunque estén algo desplazadas: si esta roca
+	#   se aparta, caerían; se llevan con ella.
+	# - Las de debajo sólo si están fusionadas, es decir, en la misma columna.
+	#   Si la de arriba está desplazada respecto a la de abajo, al empujar la
+	#   de arriba sólo se mueve ella (y lo que tenga encima), nunca la de abajo.
 	var stack: Array = [self]
 	var i := 0
 	while i < stack.size():
 		var current: Node2D = stack[i]
 		i += 1
-		for other in get_tree().get_nodes_in_group("rocks"):
-			if other in stack or not is_instance_valid(other):
+		for other_node in get_tree().get_nodes_in_group("rocks"):
+			var other := other_node as Node2D
+			if other == null or other in stack or not is_instance_valid(other):
 				continue
-			var dx := absf(other.position.x - current.position.x)
-			var dy := absf(other.position.y - current.position.y)
-			if absf(dy - 24.0) < 1.0 and dx < 23.5:
+			var dx: float = other.position.x - current.position.x
+			var dy: float = other.position.y - current.position.y
+			var resting_above := absf(dy + 24.0) < 1.0 and absf(dx) < 23.5
+			var fused_below := absf(dy - 24.0) < 1.0 and absf(dx) < ALIGN_TOLERANCE
+			if resting_above or fused_below:
 				stack.append(other)
 	return stack
 

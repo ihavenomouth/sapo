@@ -3,6 +3,7 @@ extends StaticBody2D
 ## (menos frondas) y el segundo lo elimina.
 
 const ScreenShake := preload("res://scripts/screen_shake.gd")
+const LeafParticles := preload("res://scripts/leaf_particles.gd")
 
 const TILE := 24.0
 const MAX_HITS := 2
@@ -33,11 +34,20 @@ func configure(new_height: float, variant: int = 0) -> void:
 func cut() -> void:
 	GameState.play_sfx("hit")
 	GameState.shake(ScreenShake.FERN_HIT_STRENGTH)
+	_spawn_leaf_particles()
 	health -= 1
 	if health <= 0:
 		queue_free()
 	else:
 		queue_redraw()
+
+
+func _spawn_leaf_particles() -> void:
+	# Las partículas cuelgan del nivel (no del helecho) para que sigan
+	# cayendo aunque el segundo hachazo elimine el helecho.
+	var burst: Node2D = LeafParticles.new()
+	burst.position = position + Vector2(TILE * 0.5, TILE * 0.5)
+	get_parent().add_child(burst)
 
 
 func _draw() -> void:

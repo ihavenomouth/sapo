@@ -25,6 +25,7 @@ const NOISE_SPEED := 14.0
 const FERN_HIT_STRENGTH := 0.30
 const ENEMY_DEATH_STRENGTH := 0.45
 const PLAYER_DEATH_STRENGTH := 0.75
+const HEAVY_LAND_STRENGTH := 0.35
 
 var _noise := FastNoiseLite.new()
 var _noise_y: float = 0.0

@@ -56,6 +56,7 @@ Reglas de diseño que salen de ahí:
 - Los `#` (muros, suelos, techos, escalones y la plataforma de la cerradura) son sólidos.
 - Los murciélagos ignoran las plataformas; las rocas se apoyan en ellas desde arriba.
 - Techo sólido: el salto se corta al golpearlo.
+- Cada `#` de la fila 0 (la de arriba del todo, en cualquier columna) prolonga su colisión hacia arriba como si encima hubiera más muros apilados: no se puede saltar por encima de él ni salir del nivel por ahí. Los huecos sin `#` de la fila 0 siguen abiertos.
 
 ### 2.4 Daño y muerte
 
@@ -73,12 +74,14 @@ Reglas de diseño que salen de ahí:
 - Alcance: el tile de delante del sapo a la altura de su cuerpo (1×1 tile, caja de impacto de 20×18 px con margen), sin invadir la columna vecina. Se puede usar en el aire [SUPUESTO].
 - Contra **enemigos** el barrido es algo más generoso (28×20 px frente a 20×18) para facilitar acertar a los murciélagos en vuelo; no afecta al corte de helechos.
 - Inventario permanente. Sprite de 16×16 (objeto pequeño dentro del tile). El icono del hachazo es el mismo que el del mapa/inventario, girado 45° y volteado horizontalmente para que el filo mire al enemigo.
+- En los primeros fotogramas del hachazo el arma se estira unos píxeles (smear). Si el golpe conecta con un helecho, un murciélago o una roca, el sapo retrocede un poco en sentido contrario; ver 2.17 y 2.20.
 
 ### 2.6 Empuje de rocas
 
 - Roca de 1 tile (24×24): el dibujo llena todo el tile con esquinas redondeadas en chaflán de 3 px y tres tonos, de modo que al apoyarse en el suelo o apilarse no queda hueco negro entre rocas.
 - Empuje en pasos de 6 px, en ambos sentidos.
-- **Rocas apiladas:** al empujar cualquier roca, se reúne toda la pila conectada (rocas en contacto vertical por encima o por debajo, aunque estén algo desplazadas en horizontal), se comprueba que todas puedan moverse y se desplaza el conjunto a la vez. Si una está bloqueada, no se mueve ninguna; así la pila nunca se descoloca ni la roca de arriba cae sobre el sapo, se empuje la de arriba o la de abajo.
+- **Rocas apiladas:** al empujar una roca se reúne la pila conectada: las rocas que se apoyan encima de ella (aunque estén algo desplazadas en horizontal) y las de debajo sólo si están fusionadas, es decir, alineadas en la misma columna. Se comprueba que todas puedan moverse y se desplaza el conjunto a la vez; si una está bloqueada, no se mueve ninguna. Así, en una pila alineada el empuje mueve toda la columna sin descolocarla, pero si la roca de arriba está ligeramente desplazada respecto a la de abajo, empujar la de arriba mueve sólo a ella y a las que tenga encima, nunca a la de abajo porque no están fusionadas (ver 2.20).
+- **Hachazo a una roca:** al golpear una roca con el hacha, sólo esa roca se desplaza 8 px en el sentido del golpe (si cabe; si hay un muro, otra roca o una plataforma en medio, no se mueve). No arrastra a las que tenga encima o debajo, lo que permite romper columnas y abrir huecos en una pila. Suena `hit.mp3` y el sapo recibe el retroceso habitual del hachazo (ver 2.20).
 - La roca cae por bordes y huecos cuando pierde todo el apoyo. En pasos de 6 px desde una columna entera, cae alineada en la columna siguiente [SUPUESTO]. Tras un empuje en horizontal, cada roca de la pila comprueba su apoyo por separado y las que queden al aire caen.
 - Las rocas tratan las plataformas `=` como sólidas al desplazarse: se apoyan encima y no atraviesan su lateral ni se quedan pegadas bajo ellas; si una roca de la pila choca con una plataforma, la pila entera se detiene.
 - Durante el deslizamiento las rocas y la llave se congelan sin tocar sus capas de colisión. Al reactivar la pantalla se espera un frame de física antes de devolverles el movimiento, para que el servidor registre sus cuerpos y su sonda de apoyo vea a las demás rocas; así no dan un paso de caída de más ni se incrustan entre sí al volver a entrar.
@@ -89,6 +92,7 @@ Reglas de diseño que salen de ahí:
 ### 2.7 Helechos
 
 - Cada tile `~` es un helecho sólido de 24×24 px, con colisión propia y 2 hachazos para desaparecer. Se debilita visiblemente con el primer golpe.
+- Cada hachazo suelta una ráfaga de hojas pixeladas que caen y se desvanecen; ver 2.17.
 - Bloques de varios tiles `~` se comportan como una columna de helechos independientes: hay que ir cortando tile a tile.
 - El sapo no puede saltar una columna completa de 3–4 tiles (máximo 60 px); en P5, con 4 tiles, tampoco desde lo alto de la roca.
 - Se colocan en chokepoints, no en mitad de una plataforma abierta.
@@ -118,21 +122,21 @@ Reglas de diseño que salen de ahí:
 ### 2.11 Murciélagos
 
 - `B` = murciélago rojo: persigue lentamente la x del sapo mientras desciende y aletea oscilando sobre una altura de vuelo.
-- `b` = murciélago morado: baja y se balancea horizontalmente alrededor de su columna.
+- `b` = murciélago morado: se balancea horizontalmente alrededor de su columna. Se numeran por orden de aparición en la sala: los impares conservan su descenso y balanceo de siempre; los pares ajustan poco a poco su altura para igualar la del sapo (80% de la velocidad de seguimiento), se balancean un 10% más rápido y con 24 px más de amplitud, y tienen un diseño propio: orejas y colmillos más largos, ojos más juntos y un morado más profundo y menos malva (ver 2.17).
 - Ambos mueven las alas continuamente (aleteo en bloques de píxel entero, incluso antes de activarse) y tienen orejas, ojos amarillos y colmillos.
-- Ambos matan al tocarlos y mueren de un hachazo.
+- Ambos matan al tocarlos y mueren con un hachazo. Al morir no desaparecen de inmediato: desactivan su caja de impacto y hacen una breve animación de giro, encogimiento y retroceso antes de esfumarse (ver 2.17).
 
 ### 2.12 Sacudida de pantalla
 
 - Sacudida sutil mediante ruido `FastNoiseLite` aplicado al `offset` de una `Camera2D` centrada en pantalla; el HUD, el título y el fundido no se mueven.
-- Se dispara al **golpear un helecho con el hacha**, al **matar un murciélago** y al **morir el sapo**.
+- Se dispara al **golpear un helecho con el hacha**, al **matar un murciélago** y al **morir el sapo**, además de una sacudida suave al **aterrizar desde una caída alta** (ver 2.17).
 - Se apaga sola en unas décimas y tiene un tope de acumulación para que varios golpes seguidos no la disparen.
-- Constantes ajustables en `scripts/screen_shake.gd`: `MASTER_STRENGTH` (multiplicador global; 0 la desactiva), `MAX_OFFSET` (desplazamiento máximo en px con fuerza 1), `SHAKE_DECAY` (velocidad de apagado), `MAX_STRENGTH` (tope de fuerza acumulada), `NOISE_FREQUENCY`, `NOISE_SPEED` y las fuerzas por evento `FERN_HIT_STRENGTH`, `ENEMY_DEATH_STRENGTH` y `PLAYER_DEATH_STRENGTH`.
+- Constantes ajustables en `scripts/screen_shake.gd`: `MASTER_STRENGTH` (multiplicador global; 0 la desactiva), `MAX_OFFSET` (desplazamiento máximo en px con fuerza 1), `SHAKE_DECAY` (velocidad de apagado), `MAX_STRENGTH` (tope de fuerza acumulada), `NOISE_FREQUENCY`, `NOISE_SPEED` y las fuerzas por evento `FERN_HIT_STRENGTH`, `ENEMY_DEATH_STRENGTH`, `PLAYER_DEATH_STRENGTH` y `HEAVY_LAND_STRENGTH`.
 
 ### 2.13 Título y final
 
-- Título con el texto «SAPO» en fuente pixelada propia, controles «X, Z, cursores y S» (S activa o silencia el sonido) y un sapo que da saltitos cada 5 s y se va corriendo por la izquierda tras 25 s de inactividad.
-- El HUD se oculta en título y final; el final muestra «FIN» y se reinicia la demo con salto, ataque o reset.
+- Título con el texto «SAPO» en fuente de bloques propia, controles «X, Z, cursores y S» (S activa o silencia el sonido) y un sapo que da saltitos cada 5 s y se va corriendo por la izquierda tras 25 s de inactividad. Los textos de controles y avisos usan la tipografía `PixelifySans-Regular.ttf` de `assets/font`; el rótulo «SAPO» mantiene su fuente pixelada propia y sube y baja 4 px en bucle (ver 2.20).
+- El HUD se oculta en título y final; el final muestra «FIN» (también con vaivén vertical de 4 px y resplandor cálido pulsante) y se reinicia la demo con salto, ataque o reset. Su subtítulo y aviso usan asimismo `PixelifySans-Regular.ttf` (ver 2.20).
 
 ### 2.14 Cancelín
 
@@ -147,20 +151,55 @@ Reglas de diseño que salen de ahí:
 ### 2.16 Sonido y animación de reposo
 
 - Sonido desactivado por defecto; la tecla `S` alterna entre activado y silenciado en cualquier momento (también en el título).
-- Efectos: `jump.ogg` al saltar, `death.wav` al morir el sapo, `collect.mp3` al recoger hacha o llave y al abrir un cancelín, `hit.mp3` al golpear un helecho o un murciélago con el hacha.
-- En reposo el sapo baja la cabeza 1 px y vuelve a subir cada 4 s, y cada 10 s cierra los ojos brevemente (0,18 s). Son sólo animación visual: no cambian la caja de colisión 16×18.
+- Efectos: `jump.ogg` al saltar, `death.wav` al morir el sapo, `collect.mp3` al recoger hacha o llave y al abrir un cancelín, `hit.mp3` al golpear un helecho, un murciélago o una roca con el hacha.
+- En reposo el sapo baja la cabeza 1 px y vuelve a subir cada 2 s, cada 10 s cierra los ojos brevemente (0,18 s) y cada 4 s hincha la garganta y el estómago en dos pasos y se deshincha. Son sólo animación visual: no cambian la caja de colisión 16×18.
+
+### 2.17 Feedback de movimiento y combate (Lote 4)
+
+- **Salto y aterrizaje (sólo visual):** al saltar el sapo se estira a 0,8× ancho y 1,25× alto durante 0,16 s; al aterrizar se aplasta a 1,25× ancho y 0,75× alto durante 0,14 s. La escala vuelve suavemente a 1,0 y se ancla en el centro de los pies; la caja de colisión 16×18 no cambia.
+- **Caída alta:** si el sapo llega al suelo a 500 px/s o más (una caída de unos 94 px), el aterrizaje usa 1,2× ancho y 0,8× alto durante 0,18 s, lo congela 0,08 s sin aceptar controles y sacude la cámara con `HEAVY_LAND_STRENGTH` (0,35). Después todo vuelve a la normalidad.
+- **Smear del hacha:** durante los primeros 0,05 s del hachazo el sprite del arma se estira hasta 1,45× en horizontal y recupera su tamaño normal.
+- **Retroceso:** si el hachazo conecta con un helecho, un murciélago o una roca, el sapo recibe un pequeño retroceso en sentido contrario al golpe durante 0,10 s; fallar al aire no lo produce.
+- **Murciélagos `b`:** se numeran por orden de aparición en la sala. Los impares conservan su descenso y balanceo; los pares ajustan poco a poco su altura para igualar la del sapo a 25,6 px/s (80% de los 32 px/s normales), se balancean horizontalmente a 2,64 rad/s (10% más rápido) y con 60 px de amplitud (36 px + 24 px extra). Además, el `b` par tiene un diseño más distintivo: orejas más largas (4 px frente a 2), ojos más juntos, colmillos más largos que sobresalen del cuerpo y una paleta morada más profunda y menos malva.
+- **Muerte de murciélagos:** al recibir el hachazo no desaparecen de golpe: desactivan su caja de impacto, giran mientras se encogen hasta 0,25×, retroceden en sentido contrario al golpe y desaparecen a los 0,45 s. Siguen sonando y sacudiendo la cámara al ser golpeados.
+- **Partículas de helecho:** cada hachazo a un helecho suelta una ráfaga de 8 hojas pixeladas con gravedad y desvanecimiento (0,45–0,8 s), aunque el helecho desaparezca; cuelgan del nivel para seguir cayendo.
+
+### 2.18 Plataforma móvil y polvo (Lote 5)
+
+- **Plataforma móvil `-`:** cada tramo horizontal contiguo de guiones del mapa define una plataforma de 1 tile (24×24) que recorre ese tramo en vaivén. Se dibuja con el mismo tablón que las plataformas `=` (conserva el aspecto de plataforma atravesable desde abajo). Su posición inicial es el centro exacto del tramo (con `---`, el tile central; con `--`, el punto medio entre ambos) y empieza moviéndose hacia la derecha; al llegar al extremo derecho vuelve hasta el izquierdo y así en bucle.
+- La plataforma es un `AnimatableBody2D` de una sola dirección: el sapo puede atravesarla desde abajo y viaja montado sobre ella en ambos sentidos. Velocidad ajustable en `scripts/moving_platform.gd` (`SPEED`, 48 px/s). El símbolo `-` no se considera suelo libre para aparecer con el atajo `T`.
+- **Nubes de polvo:** al arrancar a correr, frenar en seco o cambiar bruscamente de dirección el sapo suelta una pequeña nube de polvo hacia atrás; al saltar y al aterrizar sale a ambos lados de los pies; las caídas altas sueltan una nube algo más grande. Son partículas pixeladas de tonos claros que suben un poco, caen, frenan y se desvanecen en unas décimas (0,3–0,48 s), sin afectar a la jugabilidad ni a las colisiones. Implementación en `scripts/dust_puff.gd`.
+
+### 2.19 Burbuja, pinchos hacia abajo y salas oscuras (Lote 6)
+
+- **Burbuja `O`:** tile traspasable (no tiene colisión sólida) que hace saltar automáticamente al sapo al tocarlo. Si cae sobre ella desde arriba, rebota hacia arriba con la potencia de un salto normal (400 px/s); si llega desde abajo, el impulso es mayor (560 px/s). Sólo afecta al sapo, no a enemigos ni rocas; es un `Area2D` fijo, sin gravedad, que permanece siempre en su tile. Se dibuja como una burbuja translúcida de borde blancoazulado con animación idle de ligero giro (±0,12 rad) y respiración de escala (±4%); cuando el sapo la toca, se encoge a 0,72×, se expande a 1,28× y vuelve suavemente a su tamaño normal en 0,36 s. Implementación en `scripts/bubble_tile.gd`; método `bounce_from_bubble()` en `scripts/frog.gd`.
+- **Pinchos hacia abajo `v`:** funcionan como `^` pero mirando al techo: base metálica arriba y tres pinchos colgando, con caja mortal de 20×20 px. Mismo trato que `^` en colisiones y muerte al tocarlos.
+- **Sala oscura:** si el mapa usa espacios ` ` como casillas vacías en lugar de puntos `.` (hay al menos un espacio y ningún punto; función `is_dark_map()`), se añade un velo oscuro semitransparente sobre toda la pantalla del nivel que deja la sala bastante oscura pero todavía intuible. Un espacio suelto en un mapa con puntos no oscurece la sala.
+- **Ajuste de la oscuridad (`DARK_OVERLAY_ALPHA`):** la opacidad del velo está centralizada en la constante `DARK_OVERLAY_ALPHA` de `scripts/level.gd`, con valor actual **0,80** (80% de opacidad). Va de `0.0` (sin oscurecer) a `1.0` (negro total); para aclarar u oscurecer todas las salas oscuras basta con cambiar ese valor. Se aplica a un `ColorRect` llamado `DarkOverlay` que cubre los 384×216 px con color `(0.01, 0.01, 0.04, DARK_OVERLAY_ALPHA)` y `z_index = 50`, por encima de toda la sala pero por debajo del HUD y de los fundidos (que viven en `CanvasLayer`).
+
+### 2.20 Rocas con hacha, pila no fusionada y pantallas animadas (Lote 9)
+
+- **Hachazo a rocas:** `hit_axe()` en `scripts/rock.gd` desplaza 8 px en horizontal sólo a la roca golpeada (constante `AXE_HIT_MOVE`), en el sentido en que mira el sapo. Antes comprueba con `_can_move()` que su caja quepa en el destino; si hay un muro, otra roca o una plataforma, se queda quieta. No usa `_connected_stack()`, así que no mueve a las rocas de arriba ni a las de abajo. Suena `hit.mp3` y el hachazo cuenta como conectado para el retroceso del sapo.
+- **Pila con rocas desplazadas:** `_connected_stack()` incluye siempre las rocas que descansan encima de la actual (aunque estén desplazadas), pero sólo incluye la de debajo si está alineada en la misma columna (`ALIGN_TOLERANCE`, 0,5 px). Si la roca de arriba está 8 px desplazada sobre la de abajo, empujar la de arriba mueve a ella y a las que tenga encima, no a la de abajo; las pilas alineadas siguen moviéndose como un bloque en ambos sentidos.
+- **Tipografía de título y final:** los controles y avisos del título, y el subtítulo y aviso del final, usan `assets/font/PixelifySans-Regular.ttf` (tamaños 12–14 px). El rótulo grande «SAPO» y el «FIN» conservan la fuente de bloques propia de `scripts/pixel_font.gd`.
+- **Animación de título:** el rótulo «SAPO» sube y baja 4 px en píxeles enteros con un seno (2,2 rad/s) mientras el subrayado verde queda fijo; el sapo de la portada mantiene su salto y su huida.
+- **Animación de final:** el rótulo «FIN» también oscila 4 px (2,4 rad/s) y el resplandor cálido de detrás late suavemente entre 0,8% y 2,2% de opacidad por anillo (2,0 rad/s). Al volver a mostrarse la pantalla final, la animación arranca de nuevo.
+
+
 
 ## 3. Mapa de la mazmorra
 
 ### 3.1 Conexiones
 
-Las conexiones se declaran una sola vez en `LINKS` (`scripts/game.gd`), como enlaces **bidireccionales**:
+Las conexiones ya **no se declaran a mano**. Se derivan automáticamente de los mapas en `scripts/level.gd` (`edge_openings()`, `match_edge_openings()` y `derive_links()`), y `scripts/game.gd` sólo consume la lista resultante en `_links`:
 
-```gdscript
-["p5", "right", "p6", "left", Vector2i(1, 2)]  # pantalla A, borde A, pantalla B, borde B, filas de la puerta
-```
+1. Se recorren las pantallas en el orden de `MAPS` (de izquierda a derecha, secuencialmente).
+2. En cada pantalla se detectan los **huecos** de sus bordes izquierdo (columna 0) y derecho (columna 15): bandas contiguas de filas cuya celda en el borde no es un muro `#`. Cuenta igual una puerta visible `H` que una salida oculta tras helechos `~`, como la columna 0 inferior de P6.
+3. Se comparan los huecos del borde derecho de cada pantalla con los del borde izquierdo de la siguiente. Cada pareja de bandas que coincide en filas crea un enlace bidireccional; la banda del enlace cubre la unión de ambos lados, de modo que cualquier fila abierta en cualquiera de los dos bordes tiene su zona de salida y su punto de entrada.
+4. Varias bandas separadas en la misma frontera generan varios enlaces independientes (por ejemplo, P2 ⇄ P3 tiene dos: filas 2–3 y filas 6–7; P5 ⇄ P6 tiene otras dos: filas 1–2 y filas 6–7).
+5. Un hueco derecho que no coincide con ningún hueco izquierdo de la pantalla siguiente (o que está en la última pantalla de `MAPS`) se enlaza con el FIN de la demo. Un hueco izquierdo sin pantalla anterior no genera enlace.
 
-Cada enlace genera por sí solo la zona de salida en ambos bordes y la entrada en el borde contrario; ya no hay que repetir la ida y la vuelta ni depende de que exista una `H` visible en el mapa. La fila de la puerta es la misma en los dos lados y siempre abarca 2 tiles.
+Así, para añadir una pantalla nueva basta con colocarla en el orden deseado dentro de `MAPS` y dibujar sus huecos de entrada/salida en las mismas filas que los de las pantallas vecinas; no hay que tocar `LINKS` ni ninguna tabla de conexiones. Las filas de la puerta son las mismas en ambos lados del enlace (la banda puede incluir una fila extra abierta sólo en un lado) y el sapo aparece en el dintel o, si está tapado, en la primera casilla libre con suelo hacia dentro.
 
 ```
 P0 ⇄ P1 ⇄ P2 ⇄ P3 ⇄ P4 ⇄ P5 ⇄ P6 ⇄ P7 ──▶ FIN
@@ -172,7 +211,7 @@ P0 ⇄ P1 ⇄ P2 ⇄ P3 ⇄ P4 ⇄ P5 ⇄ P6 ⇄ P7 ──▶ FIN
 
 | Pantallas | Borde A | Borde B | Filas | Notas |
 |---|---|---|---|---|
-| P0 ↔ P1 | derecha | izquierda | 6–7 | — |
+| P0 ↔ P1 | derecha | izquierda | 6–7 | en P0 sólo está abierta la fila 7; la banda se amplía a 6–7 por P1 |
 | P1 ↔ P2 | derecha | izquierda | 6–7 | helecho de P1 cortado |
 | P2 ↔ P3 | derecha | izquierda | 2–3 | plataforma superior |
 | P2 ↔ P3 | derecha | izquierda | 6–7 | hueco de la llave en P2 |
@@ -180,15 +219,16 @@ P0 ⇄ P1 ⇄ P2 ⇄ P3 ⇄ P4 ⇄ P5 ⇄ P6 ⇄ P7 ──▶ FIN
 | P4 ↔ P5 | derecha | izquierda | 0–1 | cerradura de P4 abierta con llave |
 | P5 ↔ P6 | derecha | izquierda | 1–2 | paso normal |
 | P5 ↔ P6 | derecha | izquierda | 6–7 | paso inferior; en P6 la columna 0 está tapada con `~`, no con `H` |
-| P6 ↔ P7 | derecha | izquierda | 6–7 | — |
-| P7 → FIN | derecha | — | 6–7 | solo ida (pantalla `""`) |
+| P6 ↔ P7 | derecha | izquierda | 7 | ambos bordes sólo tienen abierta la fila 7 |
+| P7 → FIN | derecha | — | 6–7 | salida sin coincidencia con P8, que tiene su entrada en la fila 2 |
+| P8 → FIN | derecha | — | 7 | última pantalla de `MAPS`; P8 queda desconectada de P7 salvo por el atajo T |
 
 Notas:
 
-- **Salida oculta de P6 (abajo a la izquierda):** no hay `H` en la columna 0, filas 6–7, sino helechos `~`. La zona de salida existe igualmente porque la declara el enlace de `LINKS`, y el sapo que llega desde P5 aparece una casilla hacia dentro (columna 1, fila 7), junto al helecho, con la salida izquierda desarmada. Para volver a P5 hay que cortar los helechos de la columna 0 y cruzar el borde; retroceder antes de cortarlos no es posible porque los helechos son sólidos.
+- **Salida oculta de P6 (abajo a la izquierda):** no hay `H` en la columna 0, filas 6–7, sino helechos `~`. Aun así se detecta como hueco y coincide con la salida derecha de P5 (filas 6–7); el sapo que llega desde P5 aparece una casilla hacia dentro (columna 1, fila 7), junto al helecho, con la salida izquierda desarmada. Para volver a P5 hay que cortar los helechos de la columna 0 y cruzar el borde; retroceder antes de cortarlos no es posible porque los helechos son sólidos.
 - Si el dintel de entrada está tapado, `_entry_position()` busca la primera casilla libre con suelo hacia dentro en esas mismas filas.
 - P2 y P3 comparten dos huecos en su frontera: el superior (salida normal) y el inferior (hueco de la llave), ambos de doble sentido.
-- El código de conexiones está en `LINKS` y `_find_link()` / `_exit_zones_for()` en `scripts/game.gd`; las zonas de salida se crean en `_spawn_exits()` de `scripts/level.gd`.
+- El código de conexiones está en `edge_openings()`, `match_edge_openings()` y `derive_links()` de `scripts/level.gd`; `scripts/game.gd` los usa en `_links`, `_find_link()` y `_exit_zones_for()`, y las zonas de salida se crean en `_spawn_exits()` de `scripts/level.gd`.
 
 ### 3.2 Convención ASCII
 
@@ -196,8 +236,11 @@ Cada pantalla se dibuja en **16 columnas × 9 filas**. Cada carácter es un tile
 
 ```
 #  muro / suelo / techo     =  plataforma atravesable
-.  aire                     ^  hueco mortal
-~  helecho (sólido; 1 tile, 2 hachazos)    o  roca (1 tile)
+.  aire                     -  recorrido de plataforma móvil
+^  hueco mortal              ~  helecho (sólido; 1 tile, 2 hachazos)
+o  roca (1 tile)
+O  burbuja traspasable (rebote automático)    v  pinchos hacia abajo (techo)
+(espacio)  vacío en sala oscura (en lugar de puntos)
 A  hacha (16×16)            K  llave (16×16)
 L  cerradura                S  inicio del sapo
 B  aparición de murciélago
@@ -206,7 +249,7 @@ H  borde de transición
 
 - Los mapas vigentes de la demo jugable están en `scripts/level.gd`; las fichas de las secciones 3 y 4 son el diseño original de referencia y pueden estar desactualizadas respecto a los ajustes hechos en el juego.
 - Filas de 0 (arriba) a 8 (suelo). Columnas de 0 a 15.
-- Columnas 0 y 15: muro `#` en todo su alto, salvo las **bandas H**, que son siempre 2 filas consecutivas y coinciden en fila con la pantalla vecina.
+- Columnas 0 y 15: muro `#` en todo su alto, salvo los **huecos de salida** (`H` visibles o `~` ocultos tras helechos), que coinciden en fila con los de la pantalla vecina y se detectan automáticamente para crear los enlaces.
 - Fila 0: borde superior de la pantalla (aire; solo contiene `B`). Fila 8: suelo (con `^` en los huecos).
 - El borde de pantalla hace de muro y techo: el sapo no puede salir por arriba ni por los lados sin H, y el salto se corta al tocar la fila 0.
 

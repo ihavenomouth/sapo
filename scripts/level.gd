@@ -7,6 +7,12 @@ signal player_died
 signal frog_spawned(frog: CharacterBody2D)
 
 const TILE := 24
+## Altura extra de colisión por encima de un muro `#` de la fila 0: actúa
+## como si la columna continuara hacia arriba y no se pueda saltar ni salir
+## por encima del nivel.
+const CEILING_EXTENSION_HEIGHT := 480.0
+## Opacidad del velo de las salas oscuras (0 = sin oscurecer, 1 = negro total).
+const DARK_OVERLAY_ALPHA := 0.80
 const FROG_SCENE := preload("res://scenes/frog.tscn")
 const FERN_SCENE := preload("res://scenes/fern.tscn")
 const AXE_SCENE := preload("res://scenes/axe_pickup.tscn")
@@ -14,15 +20,21 @@ const KEY_SCENE := preload("res://scenes/key_pickup.tscn")
 const LOCK_SCENE := preload("res://scenes/lock.tscn")
 const ROCK_SCENE := preload("res://scenes/rock.tscn")
 const BAT_SCENE := preload("res://scenes/bat.tscn")
+const MOVING_PLATFORM_SCRIPT := preload("res://scripts/moving_platform.gd")
+const BUBBLE_TILE_SCRIPT := preload("res://scripts/bubble_tile.gd")
 
 # # muro
 # ~ helecho (fern)
-# . nada
+# . nada (con espacios en blanco --> habitación oscura)
 # H puerta
+# A Hacha
 # S posición inicial
 # = plataforma
+# - recorrido de plataforma móvil (cada tramo contiguo = una plataforma)
+# O burbuja traspasable que hace saltar al sapo
 # o roca
-# ^ pincho
+# ^ v pincho
+# v pincho hacia abajo (desde el techo)
 # K llave
 # L puerta
 
@@ -30,28 +42,18 @@ const BAT_SCENE := preload("res://scenes/bat.tscn")
 # b murciélago morado
 
 const MAPS := {
+
 	"p0": [
-		"#.......aa.....#",
-		"#........o...^.#",
-		"H......====..==#",
-		"#=.............#",
-		"#.............=#",
-		"#^.....o.......#",
-		"##..^..#......=#",
-		"#.S.#..#.......H",
-		"########^^^^#^##",
+		"#..............#",
+		"#..............#",
+		"#.....#=====...#",
+		"#S..###........#",
+		"#####..........#",
+		"##........#====#",
+		"#....##====....H",
+		"#..............H",
+		"################",
 	],
-	#"p0": [
-	#	"#..............#",
-	#	"#..............#",
-	#	"#.....#=====...#",
-	#	"#S..###........#",
-	#	"#####..........#",
-	#	"##........#====#",
-	#	"#....##====....H",
-	#	"#..............H",
-	#	"################",
-	#],
 	"p1": [
 		"#..........B...#",
 		"#..~##.........#",
@@ -108,13 +110,13 @@ const MAPS := {
 		"#^##############",
 	],
 	"p6": [
-		"#.b.......Bo...#",
-		"H...~...~......#",
+		"#.b.......Bo..##",
+		"H...~...~.....v#",
 		"H..~~#####====.#",
 		"#####.......####",
 		"#.......~.....B#",
 		"#...===##===####",
-		"~......##......#",
+		"~......##.....v#",
 		"~......~~......H",
 		"###^^#######^###",
 	],
@@ -130,6 +132,17 @@ const MAPS := {
 		"############^###",
 	],
 	"p8": [
+		"#.b...b.B~b....#",
+		"#......~~~..#==#",
+		"#.....~==~.~#K.H",
+		"#--------#.~####",
+		"#........#.~...#",
+		"#......^##===..#",
+		"H....^##...====#",
+		"H..^###..==..~.H",
+		"########^^^#####",
+	],
+	"p9": [
 		"#.......aa.....#",
 		"#........o...^.#",
 		"H......====..==#",
@@ -137,8 +150,52 @@ const MAPS := {
 		"#.............=#",
 		"#^.....o.......#",
 		"##..^..#......=#",
-		"#.S.#..#.......H",
+		"H...#..#......LH",
 		"########^^^^#^##",
+	],
+	"p10": [
+		"#..b.......b#K.#",
+		"#========.===~##",
+		"#.=............#",
+		"#=.............#",
+		"#.=....^.------#",
+		"#=.....#.......#",
+		"#..---.#...---.#",
+		"H......#......LH",
+		"########^^^^^^##",
+	],
+	"p11": [
+		"#..............#",
+		"#-----===----..H",
+		"#O............=#",
+		"#..............#",
+		"#..----........#",
+		"#........--....#",
+		"#...........---#",
+		"H..............#",
+		"#=-----.-------#",
+	],
+	"p12": [
+		"#..............#",
+		"H..............#",
+		"#..............#",
+		"#.O............H",
+		"#.....O.......##",
+		"#..........O...#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+	],
+	"p13": [
+		"#              #",
+		"#              #",
+		"#       O  O   #",
+		"H    O         H",
+		"# O           =#",
+		"#              #",
+		"#              #",
+		"#              #",
+		"#              #",
 	],
 }
 
@@ -154,7 +211,13 @@ var exit_zones: Array = []
 
 var _frog: CharacterBody2D
 var _start_position := Vector2.ZERO
+## Contador de murciélagos morados `b` de esta pantalla (para alternar
+## comportamiento entre impares y pares).
+var _purple_bat_count: int = 0
 var _rows: Array = []
+## Mapa alternativo para pruebas aisladas: si no está vacío, sustituye a
+## MAPS[level_id] sin tocar los mapas del juego.
+var map_override: Array = []
 ## Salidas activas: la del lado por el que se entra queda desarmada hasta que
 ## el sapo sale de su zona, para poder aparecer en el dintel sin rebotar.
 const EXIT_ZONE_WIDTH := 8.0
@@ -172,6 +235,8 @@ func _ready() -> void:
 		"right": entry_side != "right",
 	}
 	_build()
+	if is_dark_map(_rows):
+		_add_dark_overlay()
 	queue_redraw()
 
 
@@ -191,6 +256,8 @@ func _draw() -> void:
 					_draw_platform(c, r)
 				"^":
 					_draw_pit(c, r)
+				"v":
+					_draw_ceiling_pit(c, r)
 				"H":
 					_draw_door(c, r)
 
@@ -247,6 +314,36 @@ func _draw_pit(c: int, r: int) -> void:
 		draw_rect(Rect2(cx - 1.0, tip_y + 1.0, 2.0, 2.0), Color("#ffe1e6"))
 
 
+func _draw_ceiling_pit(c: int, r: int) -> void:
+	# Pinchos `v` colgando del techo: mismo dibujo que `^` invertido.
+	var pos := Vector2(c * TILE, r * TILE)
+	draw_rect(Rect2(pos, Vector2(TILE, TILE)), Color("#0a0d16"))
+	draw_rect(Rect2(pos, Vector2(TILE, 5.0)), Color("#262b3b"))
+	draw_rect(Rect2(pos, Vector2(TILE, 1.0)), Color("#454c66"))
+	draw_rect(Rect2(pos + Vector2(0.0, 5.0), Vector2(TILE, 1.0)), Color("#151925"))
+	for i in range(3):
+		var cx := pos.x + 6.0 + float(i) * 6.0
+		var base_y := pos.y + 4.0
+		var tip_y := pos.y + 16.0
+		var half := 3.5
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx - half, base_y),
+			Vector2(cx, tip_y),
+			Vector2(cx + half, base_y),
+		]), Color("#c04a5c"))
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx, tip_y),
+			Vector2(cx + half, base_y),
+			Vector2(cx + 1.0, base_y),
+		]), Color("#8a3042"))
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(cx - half + 1.0, base_y),
+			Vector2(cx, tip_y),
+			Vector2(cx - 1.5, base_y),
+		]), Color("#e07a88"))
+		draw_rect(Rect2(cx - 1.0, tip_y - 3.0, 2.0, 2.0), Color("#ffe1e6"))
+
+
 func _draw_door(c: int, r: int) -> void:
 	var pos := Vector2(c * TILE, r * TILE)
 	draw_rect(Rect2(pos, Vector2(TILE, TILE)), Color("#171b28"))
@@ -256,6 +353,8 @@ func _draw_door(c: int, r: int) -> void:
 
 func _build() -> void:
 	var rows: Array = MAPS.get(level_id, [])
+	if not map_override.is_empty():
+		rows = map_override
 	if rows.is_empty():
 		push_error("Mapa no encontrado: %s" % level_id)
 		return
@@ -286,12 +385,18 @@ func _build() -> void:
 			match row[c]:
 				"#":
 					_add_box(solids, c, r)
+					if r == 0 and extends_ceiling(rows, c):
+						_add_ceiling_box(solids, c)
 				"=":
 					_add_box(one_way, c, r, true)
 				"^":
 					# Caja algo encogida: evita falsos roces con el sapo al
 					# borde de un hueco mientras la pantalla se desliza.
 					_add_box(hazards, c, r, false, 20.0)
+				"v":
+					_add_box(hazards, c, r, false, 20.0)
+				"O":
+					_spawn_bubble(c, r)
 				"S":
 					_start_position = Vector2(c * TILE, r * TILE)
 				"A":
@@ -309,6 +414,7 @@ func _build() -> void:
 				"~":
 					pass
 
+	_spawn_moving_platforms(rows)
 	_spawn_ferns(rows)
 	_spawn_exits()
 	_spawn_frog()
@@ -322,6 +428,66 @@ func _add_box(body: Node2D, c: int, r: int, is_one_way: bool = false, box_size: 
 	collision.position = Vector2(c * TILE + TILE * 0.5, r * TILE + TILE * 0.5)
 	collision.one_way_collision = is_one_way
 	body.add_child(collision)
+
+
+## Columna sólida invisible que prolonga hacia arriba un `#` de la fila 0.
+## Se solapa con el tile para no dejar rendijas entre ambas cajas.
+func _add_ceiling_box(body: Node2D, c: int) -> void:
+	var collision := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = Vector2(float(TILE), CEILING_EXTENSION_HEIGHT + float(TILE))
+	collision.shape = box
+	collision.position = Vector2(c * TILE + TILE * 0.5, (float(TILE) - CEILING_EXTENSION_HEIGHT) * 0.5)
+	body.add_child(collision)
+
+
+## True si la casilla (fila 0, columna c) es un muro `#` que debe prolongarse
+## hacia arriba. Se usa también en las pruebas con mapas sintéticos.
+static func extends_ceiling(rows: Array, c: int) -> bool:
+	if rows.is_empty():
+		return false
+	var top_row: String = rows[0]
+	return c >= 0 and c < top_row.length() and top_row[c] == "#"
+
+
+func _spawn_moving_platforms(rows: Array) -> void:
+	for run in platform_runs(rows):
+		var platform: AnimatableBody2D = MOVING_PLATFORM_SCRIPT.new()
+		platform.setup(run["start"], run["row"], run["length"])
+		add_child(platform)
+
+
+func _spawn_bubble(c: int, r: int) -> void:
+	var bubble: Area2D = BUBBLE_TILE_SCRIPT.new()
+	bubble.position = Vector2(c * TILE, r * TILE)
+	add_child(bubble)
+
+
+## Una sala es oscura cuando usa espacios ` ` como casillas vacías en lugar de
+## puntos `.`: debe haber espacios y ningún punto.
+static func is_dark_map(rows: Array) -> bool:
+	var has_space := false
+	var has_dot := false
+	for r in rows:
+		var text: String = r
+		if text.contains(" "):
+			has_space = true
+		if text.contains("."):
+			has_dot = true
+	return has_space and not has_dot
+
+
+func _add_dark_overlay() -> void:
+	# Velo oscuro semitransparente por encima de todo el nivel (pero por debajo
+	# del HUD y los fundidos, que van en CanvasLayer): se intuye la sala.
+	var overlay := ColorRect.new()
+	overlay.name = "DarkOverlay"
+	overlay.position = Vector2.ZERO
+	overlay.size = Vector2(SCREEN_WIDTH, float(TILE * 9))
+	overlay.color = Color(0.01, 0.01, 0.04, DARK_OVERLAY_ALPHA)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.z_index = 50
+	add_child(overlay)
 
 
 func _spawn_ferns(rows: Array) -> void:
@@ -383,6 +549,9 @@ func _spawn_bat(c: int, r: int, variant: int) -> void:
 	var bat: Area2D = BAT_SCENE.instantiate()
 	bat.position = Vector2(c * TILE, r * TILE)
 	bat.variant = variant
+	if variant == 1:
+		_purple_bat_count += 1
+		bat.b_index = _purple_bat_count
 	add_child(bat)
 
 
@@ -483,11 +652,114 @@ static func ground_spawn_position(rows: Array) -> Vector2:
 	var below: String = rows[ground_row + 1]
 	for c in range(row.length()):
 		var cell := row[c]
-		if cell in ["#", "~", "o", "L", "=", "^"]:
+		if cell in ["#", "~", "o", "L", "=", "^", "-", "v"]:
 			continue
 		if c < below.length() and below[c] in ["#", "=", "o"]:
 			return Vector2(float(c * TILE), float(ground_row * TILE))
 	return Vector2(0.0, float(ground_row * TILE))
+
+
+## Localiza los tramos horizontales de guiones `-` del mapa. Cada tramo
+## contiguo define el recorrido de una única plataforma móvil.
+static func platform_runs(rows: Array) -> Array:
+	var runs: Array = []
+	for r in range(rows.size()):
+		var row: String = rows[r]
+		var c := 0
+		while c < row.length():
+			if row[c] != "-":
+				c += 1
+				continue
+			var start := c
+			while c < row.length() and row[c] == "-":
+				c += 1
+			runs.append({"start": start, "row": r, "length": c - start})
+	return runs
+
+
+## Huecos (bandas contiguas de filas) en un borde del mapa. Un borde está
+## abierto si la celda del extremo no es muro `#`: vale tanto una puerta `H`
+## visible como una salida oculta tras helechos `~`.
+static func edge_openings(rows: Array, side: String) -> Array:
+	var bands: Array = []
+	var col := 0 if side == "left" else 15
+	var start := -1
+	for r in range(rows.size()):
+		var row: String = rows[r]
+		var is_open := col < row.length() and row[col] != "#"
+		if is_open and start < 0:
+			start = r
+		elif not is_open and start >= 0:
+			bands.append(Vector2i(start, r - 1))
+			start = -1
+	if start >= 0:
+		bands.append(Vector2i(start, rows.size() - 1))
+	return bands
+
+
+## Empareja los huecos del borde derecho de una pantalla con los del borde
+## izquierdo de la siguiente. Cada pareja de bandas que se solapan en filas
+## forma un enlace; la banda del enlace cubre la unión de ambas para que
+## ningún hueco abierto quede sin su zona de salida.
+static func match_edge_openings(a_bands: Array, b_bands: Array) -> Array:
+	var raw: Array = []
+	for a in a_bands:
+		for b in b_bands:
+			if a.y < b.x or b.y < a.x:
+				continue
+			raw.append(Vector2i(mini(a.x, b.x), maxi(a.y, b.y)))
+	raw.sort_custom(func(p, q): return p.x < q.x)
+	var merged: Array = []
+	for band in raw:
+		if not merged.is_empty() and band.x <= merged[merged.size() - 1].y + 1:
+			var last: Vector2i = merged[merged.size() - 1]
+			merged[merged.size() - 1] = Vector2i(last.x, maxi(last.y, band.y))
+		else:
+			merged.append(band)
+	return merged
+
+
+## Enlaces derivados automáticamente del orden de MAPS y de los huecos de
+## los bordes. No hay que declarar conexiones a mano: al añadir un mapa con
+## sus huecos de entrada/salida coincidiendo con los vecinos, queda unido.
+## Cada enlace es bidireccional: a (borde a_side) <-> b (borde b_side).
+## Las salidas derechas sin coincidencia con la pantalla siguiente (incluida
+## la última pantalla) llevan al FIN de la demo (b == "").
+static func derive_links(maps: Dictionary) -> Array:
+	var links: Array = []
+	var ids: Array = maps.keys()
+	for i in range(ids.size()):
+		var id: String = ids[i]
+		var rows: Array = maps[id]
+		var right_bands: Array = edge_openings(rows, "right")
+		var matched: Array = []
+		if i + 1 < ids.size():
+			var next_id: String = ids[i + 1]
+			var next_left: Array = edge_openings(maps[next_id], "left")
+			matched = match_edge_openings(right_bands, next_left)
+			for band in matched:
+				links.append({
+					"a": id,
+					"a_side": "right",
+					"b": next_id,
+					"b_side": "left",
+					"rows": band,
+				})
+		for band in right_bands:
+			var covered := false
+			for m in matched:
+				if band.x >= m.x and band.y <= m.y:
+					covered = true
+					break
+			if not covered:
+				links.append({
+					"a": id,
+					"a_side": "right",
+					"b": "",
+					"b_side": "left",
+					"rows": band,
+				})
+	return links
 
 
 func rows_at(r: int, c: int) -> String:
@@ -497,7 +769,7 @@ func rows_at(r: int, c: int) -> String:
 
 
 func _is_free_cell(cell: String) -> bool:
-	return not (cell in ["#", "~", "o", "L", "=", "^"])
+	return not (cell in ["#", "~", "o", "L", "=", "^", "-", "v"])
 
 
 func _is_support_cell(cell: String) -> bool:

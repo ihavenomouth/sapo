@@ -5,26 +5,11 @@ const LEVEL_SCENE := preload("res://scenes/level.tscn")
 const LevelData := preload("res://scripts/level.gd")
 
 ## Pantalla inicial de la partida (y a la que se vuelve desde el final).
-const START_LEVEL := "p0"
+const START_LEVEL := "p10"
 
-## Conexiones entre pantallas. Cada enlace es bidireccional y se declara una
-## sola vez: [pantalla A, borde A, pantalla B, borde B, filas de la puerta].
-## Las filas (inicio, fin) son las mismas en ambos lados del enlace y generan
-## las zonas de salida de las dos pantallas, tengan H visible o salida oculta
-## (como el borde izquierdo inferior de P6, tapado con helechos ~).
-## La pantalla "" representa el FIN de la demo (solo tiene sentido como B).
-const LINKS := [
-	["p0", "right", "p1", "left", Vector2i(6, 7)],
-	["p1", "right", "p2", "left", Vector2i(6, 7)],
-	["p2", "right", "p3", "left", Vector2i(2, 3)],
-	["p2", "right", "p3", "left", Vector2i(6, 7)],
-	["p3", "right", "p4", "left", Vector2i(6, 7)],
-	["p4", "right", "p5", "left", Vector2i(0, 1)],
-	["p5", "right", "p6", "left", Vector2i(1, 2)],
-	["p5", "right", "p6", "left", Vector2i(6, 7)],  # conexión inferior (oculta en P6)
-	["p6", "right", "p7", "left", Vector2i(6, 7)],
-	["p7", "right", "", "left", Vector2i(6, 7)],
-]
+## Conexiones derivadas automáticamente de los mapas (ver derive_links en
+## level.gd): orden de MAPS + huecos coincidentes en los bordes derecho e
+## izquierdo de pantallas consecutivas. La pantalla "" representa el FIN.
 
 @onready var _world: Node2D = $World
 @onready var _fade: ColorRect = $Fade/FadeRect
@@ -42,9 +27,11 @@ var _waiting_end: bool = false
 ## Estado (inventario y cancelas abiertas) al entrar en la pantalla actual:
 ## al morir o resetear la habitación se restaura tal cual estaba entonces.
 var _room_snapshot: Dictionary = {}
+var _links: Array = []
 
 
 func _ready() -> void:
+	_links = LevelData.derive_links(LevelData.MAPS)
 	_title.visible = true
 	_end.visible = false
 	_hud.visible = false
@@ -121,7 +108,7 @@ func _start_game() -> void:
 	_title.visible = false
 	GameState.reset_inventory()
 	_hud.visible = true
-	_load_level("p0", "", Vector2i(-1, -1))
+	_load_level(START_LEVEL, "", Vector2i(-1, -1))
 
 	var fade_in := create_tween()
 	fade_in.tween_property(_fade, "color:a", 0.0, 0.25)
@@ -171,25 +158,24 @@ func _on_room_exit(rows: Vector2i, side: String, level: Node2D) -> void:
 
 
 func _find_link(screen_id: String, side: String, row: int) -> Dictionary:
-	for link in LINKS:
-		var rows: Vector2i = link[4]
+	for link in _links:
+		var rows: Vector2i = link["rows"]
 		if row < rows.x or row > rows.y:
 			continue
-		if screen_id == link[0] and side == link[1]:
-			return {"target": link[2], "entry": link[3], "rows": rows}
-		if screen_id == link[2] and side == link[3]:
-			return {"target": link[0], "entry": link[1], "rows": rows}
+		if screen_id == link["a"] and side == link["a_side"]:
+			return {"target": link["b"], "entry": link["b_side"], "rows": rows}
+		if link["b"] != "" and screen_id == link["b"] and side == link["b_side"]:
+			return {"target": link["a"], "entry": link["a_side"], "rows": rows}
 	return {}
 
 
 func _exit_zones_for(screen_id: String) -> Array:
 	var zones: Array = []
-	for link in LINKS:
-		var rows: Vector2i = link[4]
-		if screen_id == link[0]:
-			zones.append({"side": link[1], "rows": rows})
-		if screen_id == link[2]:
-			zones.append({"side": link[3], "rows": rows})
+	for link in _links:
+		if screen_id == link["a"]:
+			zones.append({"side": link["a_side"], "rows": link["rows"]})
+		if link["b"] != "" and screen_id == link["b"]:
+			zones.append({"side": link["b_side"], "rows": link["rows"]})
 	return zones
 
 
