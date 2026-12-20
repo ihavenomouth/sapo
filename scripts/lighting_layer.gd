@@ -56,6 +56,14 @@ uniform int candle_count = 0;
 uniform vec4 candles[16];
 uniform int firefly_count = 0;
 uniform vec4 fireflies[8];
+// Luz propia del sapo en salas oscuras: un hueco suave y neutro del velo
+// (sin halo aditivo de color) que lo deja ver más brillante y aclara un poco
+// el fondo que tiene justo detrás.
+uniform vec2 frog_pos = vec2(-1000.0, -1000.0);
+uniform float frog_active = 0.0;
+uniform float frog_core_radius = 15.0;
+uniform float frog_outer_radius = 34.0;
+uniform float frog_reveal = 0.86;
 
 void fragment() {
 	vec2 p = UV * vec2(384.0, 216.0);
@@ -84,6 +92,13 @@ void fragment() {
 			reveal = max(reveal, 0.50);
 		} else if (d <= 12.0) {
 			reveal = max(reveal, 0.22);
+		}
+	}
+	if (frog_active > 0.5) {
+		float fd = distance(p, frog_pos);
+		if (fd < frog_outer_radius) {
+			float t = 1.0 - smoothstep(frog_core_radius, frog_outer_radius, fd);
+			reveal = max(reveal, frog_reveal * t * t);
 		}
 	}
 	COLOR = vec4(overlay_color.rgb, base_alpha * (1.0 - reveal));
@@ -158,6 +173,11 @@ static func make_dark_overlay_material(alpha: float) -> ShaderMaterial:
 	shader_material.set_shader_parameter("base_alpha", alpha)
 	shader_material.set_shader_parameter("candle_count", 0)
 	shader_material.set_shader_parameter("firefly_count", 0)
+	shader_material.set_shader_parameter("frog_active", 0.0)
+	shader_material.set_shader_parameter("frog_pos", Vector2(-1000.0, -1000.0))
+	shader_material.set_shader_parameter("frog_core_radius", 15.0)
+	shader_material.set_shader_parameter("frog_outer_radius", 34.0)
+	shader_material.set_shader_parameter("frog_reveal", 0.86)
 	return shader_material
 
 

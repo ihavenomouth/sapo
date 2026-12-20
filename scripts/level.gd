@@ -26,6 +26,8 @@ const FIRE_TOTEM_SCRIPT := preload("res://scripts/fire_totem.gd")
 const FALLING_BLOCK_SCRIPT := preload("res://scripts/falling_block.gd")
 const LIGHTING_LAYER_SCRIPT := preload("res://scripts/lighting_layer.gd")
 const FIREFLY_SCRIPT := preload("res://scripts/firefly.gd")
+const PARALLAX_BACKDROP_SCRIPT := preload("res://scripts/parallax_backdrop.gd")
+const Blackout := preload("res://scripts/blackout_style.gd")
 const TileArt := preload("res://scripts/tile_art.gd")
 
 # # muro
@@ -48,7 +50,7 @@ const TileArt := preload("res://scripts/tile_art.gd")
 # < tótem escupefuego que mira/dispara a la izquierda
 # > tótem escupefuego que mira/dispara a la derecha
 # T bloque frágil: vibra al pisarlo y cae atravesando bloques
-# i vela / candelabro sólido: ilumina en radio de 1,5 tiles con luz cálida
+# i vela / candelabro de fondo (sin colisión): ilumina en radio de 1,5 tiles con luz cálida
 # l luciérnaga traspasable: huye del sapo y vuelve a su celda; luz fría de 0,5 tile
 
 const MAPS := {
@@ -142,14 +144,14 @@ const MAPS := {
 		"############^###",
 	],
 	"p8": [
-		"#.b...b.B~b....#",
-		"#......~~~..#==#",
-		"#.....~==~.~#K.H",
+		"#.b...b~B~b....#",
+		"#.....~~~~..#==#",
+		"#....~===#.~#K.H",
 		"#--------#.~####",
 		"#........#.~...#",
 		"#......^##===..#",
 		"H....^##...====#",
-		"H..^###..==..~.H",
+		"H..^##>..==..~.H",
 		"########^^^#####",
 	],
 	"p9": [
@@ -167,7 +169,7 @@ const MAPS := {
 		"#..b.......b#K.#",
 		"#========.===~##",
 		"#.=............#",
-		"#=.............#",
+		"#=.......l.....#",
 		"#.=....^.------#",
 		"#=.....#.......#",
 		"#..---.#...---.#",
@@ -187,46 +189,46 @@ const MAPS := {
 	],
 	"p12": [
 		"#..............#",
-		"H..............#",
+		"H.........i....#",
 		"#..............#",
 		"#.O............H",
 		"#.....O.......##",
 		"#..........O...#",
-		"#..............#",
+		"#...i..........#",
 		"#..............#",
 		"#..............#",
 	],
 	"p13": [
 		"#              #",
-		"#     l        #",
+		"#     l    l   #",
 		"#       O  O   #",
-		"H    O         H",
+		"H  l O         H",
 		"# O           =#",
-		"#           l  #",
+		"#            l #",
 		"#              #",
-		"#              #",
+		"#   i          #",
 		"#              #",
 	],
 	"p14": [
 		"#              #",
 		"################",
 		"# v   v  #v   v#",
-		"H        #     #",
-		"#        #     #",
+		"H   i    #     #",
+		"#        #  l  #",
 		"#=O===O  #   o #",
-		"#        ===== #",
+		"#      i ===== #",
 		"#           ^^ H",
 		"#       O  O####",
 	],
 	"p15": [
 		"#        b ~ ~ H",
 		"#    <##########",
-		"#====          #",
+		"#====         i#",
 		"# O            #",
-		"#            o #",
+		"#      i     o #",
 		"#           ===#",
-		"#             <#",
-		"     ~o~      ~#",
+		">        ~    <#",
+		"      # o~    ~#",
 		"################",
 	],
 	"p16": [
@@ -244,7 +246,7 @@ const MAPS := {
 		"#......bvvv.b..H",
 		"#..............#",
 		"#...........~..#",
-		">.........~.~..#",
+		">.........~.~..<",
 		">.........~.~..<",
 		"#.......~.~.~..<",
 		"H.....~.~.~.~..#",
@@ -304,7 +306,7 @@ const MAPS := {
 		"#  i    O   i  #",
 		"#             O#",
 		"# O       O    #",
-		"#     O        #",
+		"#   O O        #",
 	],
 
 }
@@ -326,8 +328,15 @@ var _start_position := Vector2.ZERO
 var _purple_bat_count: int = 0
 ## Contador de tótems `<` / `>` de esta pantalla (los pares disparan antes).
 var _totem_count: int = 0
+## Contador de rocas `o` de esta pantalla (las pares usan otra variante).
+var _rock_count: int = 0
 ## True si el mapa tiene velas `i` o luciérnagas `l`: añade la capa de luz.
 var _has_lighting: bool = false
+## Estilo de silueta negra para los mapas cuyo id termina en "_dark".
+var _blackout: bool = false
+## Material del velo oscuro para actualizar la luz suave que rodea al sapo.
+var _dark_overlay_material: ShaderMaterial
+var _backdrop: Node2D
 var _rows: Array = []
 ## Mapa alternativo para pruebas aisladas: si no está vacío, sustituye a
 ## MAPS[level_id] sin tocar los mapas del juego.
@@ -349,15 +358,20 @@ func _ready() -> void:
 		"right": entry_side != "right",
 	}
 	_build()
-	if is_dark_map(_rows):
-		_add_dark_overlay()
-	if _has_lighting:
-		_add_lighting_layer()
+	_add_parallax_backdrop()
+	if not _blackout:
+		if is_dark_map(_rows):
+			_add_dark_overlay()
+		if _has_lighting:
+			_add_lighting_layer()
 	queue_redraw()
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0.0, 0.0, 384.0, 216.0), Color("#0a0d16"))
+	# El fondo opaco y el micro-parallax los pinta ParallaxBackdrop (z=-20).
+	# Sólo se dibuja el color base aquí si por alguna razón faltara la capa.
+	if _backdrop == null:
+		draw_rect(Rect2(0.0, 0.0, 384.0, 216.0), Color("#0a0d16"))
 
 	if _rows.is_empty():
 		return
@@ -381,27 +395,27 @@ func _draw() -> void:
 
 
 func _draw_block(c: int, r: int) -> void:
-	TileArt.draw_block(self, c, r)
+	TileArt.draw_block(self, c, r, _blackout)
 
 
 func _draw_platform(c: int, r: int) -> void:
-	TileArt.draw_platform(self, c, r)
+	TileArt.draw_platform(self, c, r, _blackout)
 
 
 func _draw_pit(c: int, r: int) -> void:
-	TileArt.draw_pit(self, c, r)
+	TileArt.draw_pit(self, c, r, _blackout)
 
 
 func _draw_ceiling_pit(c: int, r: int) -> void:
-	TileArt.draw_ceiling_pit(self, c, r)
+	TileArt.draw_ceiling_pit(self, c, r, _blackout)
 
 
 func _draw_door(c: int, r: int) -> void:
-	TileArt.draw_door(self, c, r)
+	TileArt.draw_door(self, c, r, _blackout)
 
 
 func _draw_candle(c: int, r: int) -> void:
-	TileArt.draw_candle(self, c, r)
+	TileArt.draw_candle(self, c, r, _blackout)
 
 
 func _build() -> void:
@@ -412,7 +426,9 @@ func _build() -> void:
 		push_error("Mapa no encontrado: %s" % level_id)
 		return
 	_rows = rows
+	_blackout = is_blackout_level(level_id)
 	_has_lighting = LIGHTING_LAYER_SCRIPT.has_lights(rows)
+	_rock_count = 0
 
 	var solids := StaticBody2D.new()
 	solids.name = "Solids"
@@ -469,17 +485,19 @@ func _build() -> void:
 					_spawn_totem(c, r, row[c])
 				"T":
 					_spawn_falling_block(c, r)
-				"i":
-					_add_box(solids, c, r)
-				"l":
-					_spawn_firefly(c, r)
+				"i", "l":
+					# La vela `i` es decoración de fondo sin colisión y la
+					# luciérnaga `l` se crea aparte (abajo).
+					pass
 				"~":
 					pass
 
+	_spawn_fireflies(rows)
 	_spawn_moving_platforms(rows)
 	_spawn_ferns(rows)
 	_spawn_exits()
 	_spawn_frog()
+	_frog.set_dark_room(is_dark_map(_rows) and not _blackout)
 
 
 func _add_box(body: Node2D, c: int, r: int, is_one_way: bool = false, box_size: float = float(TILE)) -> void:
@@ -512,8 +530,15 @@ static func extends_ceiling(rows: Array, c: int) -> bool:
 	return c >= 0 and c < top_row.length() and top_row[c] == "#"
 
 
+func _spawn_fireflies(rows: Array) -> void:
+	for cell_value in LIGHTING_LAYER_SCRIPT.firefly_cells(rows):
+		var cell: Vector2i = cell_value
+		_spawn_firefly(cell.x, cell.y)
+
+
 func _spawn_firefly(c: int, r: int) -> void:
 	var firefly: Node2D = FIREFLY_SCRIPT.new()
+	firefly.blackout = _blackout
 	firefly.configure(c, r)
 	add_child(firefly)
 
@@ -521,14 +546,21 @@ func _spawn_firefly(c: int, r: int) -> void:
 func _spawn_moving_platforms(rows: Array) -> void:
 	for run in platform_runs(rows):
 		var platform: AnimatableBody2D = MOVING_PLATFORM_SCRIPT.new()
+		platform.blackout = _blackout
 		platform.setup(run["start"], run["row"], run["length"])
 		add_child(platform)
 
 
 func _spawn_bubble(c: int, r: int) -> void:
 	var bubble: Area2D = BUBBLE_TILE_SCRIPT.new()
+	bubble.blackout = _blackout
 	bubble.position = Vector2(c * TILE, r * TILE)
 	add_child(bubble)
+
+
+## Los mapas cuyo id termina en "_dark" usan el estilo de silueta negra.
+static func is_blackout_level(id: String) -> bool:
+	return Blackout.is_blackout_level(id)
 
 
 ## Una sala es oscura cuando usa espacios ` ` como casillas vacías en lugar de
@@ -543,6 +575,14 @@ static func is_dark_map(rows: Array) -> bool:
 		if text.contains("."):
 			has_dot = true
 	return has_space and not has_dot
+
+
+func _add_parallax_backdrop() -> void:
+	# Fondo con micro-parallax y polvo flotante en z=-20, detrás de los tiles.
+	_backdrop = PARALLAX_BACKDROP_SCRIPT.new()
+	_backdrop.name = "ParallaxBackdrop"
+	_backdrop.call("setup", _rows, is_dark_map(_rows), _blackout)
+	add_child(_backdrop)
 
 
 func _add_lighting_layer() -> void:
@@ -564,11 +604,26 @@ func _add_dark_overlay() -> void:
 	overlay.color = Color(0.01, 0.01, 0.04, DARK_OVERLAY_ALPHA)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.z_index = 50
-	# Si la sala tiene velas o luciérnagas, el propio velo abre huecos en sus
-	# zonas de luz (mismas medidas que LightingLayer) para dejar ver la sala.
-	if _has_lighting:
-		overlay.material = LIGHTING_LAYER_SCRIPT.make_dark_overlay_material(DARK_OVERLAY_ALPHA)
+	# El velo siempre usa su shader: abre huecos en las zonas de velas y
+	# luciérnagas (si las hay) y también deja un hueco suave alrededor del
+	# sapo para que se vea más claro y aclare un poco el fondo que pisa.
+	_dark_overlay_material = LIGHTING_LAYER_SCRIPT.make_dark_overlay_material(DARK_OVERLAY_ALPHA)
+	overlay.material = _dark_overlay_material
 	add_child(overlay)
+	_update_dark_overlay_frog()
+
+
+## Mantiene el hueco de luz del sapo centrado en él mientras se mueve y lo
+## apaga durante la muerte. Sólo existe en salas oscuras normales (_dark no
+## lleva velo).
+func _update_dark_overlay_frog() -> void:
+	if _dark_overlay_material == null:
+		return
+	if _frog == null or _blackout:
+		_dark_overlay_material.set_shader_parameter("frog_active", 0.0)
+		return
+	_dark_overlay_material.set_shader_parameter("frog_pos", _frog.position + Vector2(12.0, 12.0))
+	_dark_overlay_material.set_shader_parameter("frog_active", 1.0 if _frog.alive and _frog.active else 0.0)
 
 
 func _spawn_ferns(rows: Array) -> void:
@@ -579,6 +634,7 @@ func _spawn_ferns(rows: Array) -> void:
 			if c >= row.length() or row[c] != "~":
 				continue
 			var fern: StaticBody2D = FERN_SCENE.instantiate()
+			fern.blackout = _blackout
 			fern.collision_layer = 1
 			fern.collision_mask = 0
 			fern.position = Vector2(c * TILE, r * TILE)
@@ -591,6 +647,7 @@ func _spawn_axe(c: int, r: int) -> void:
 	if GameState.has_axe:
 		return
 	var axe: Area2D = AXE_SCENE.instantiate()
+	axe.blackout = _blackout
 	axe.collision_layer = 0
 	axe.collision_mask = 4
 	axe.position = Vector2(c * TILE + 4.0, r * TILE + 4.0)
@@ -601,6 +658,7 @@ func _spawn_key(c: int, r: int) -> void:
 	if GameState.has_key:
 		return
 	var key: Area2D = KEY_SCENE.instantiate()
+	key.blackout = _blackout
 	key.collision_layer = 0
 	key.collision_mask = 4
 	key.position = Vector2(c * TILE, r * TILE)
@@ -620,14 +678,24 @@ func _spawn_lock(c: int, r: int) -> void:
 	add_child(lock)
 
 
+## Variante de una roca según su orden de aparición en el mapa (1-based):
+## las pares (2, 4, 6...) usan la variante 1 y las impares la 0.
+static func rock_variant_for_order(order: int) -> int:
+	return 1 if order > 0 and order % 2 == 0 else 0
+
+
 func _spawn_rock(c: int, r: int) -> void:
+	_rock_count += 1
 	var rock: Node2D = ROCK_SCENE.instantiate()
+	rock.variant = rock_variant_for_order(_rock_count)
+	rock.blackout = _blackout
 	rock.position = Vector2(c * TILE, r * TILE)
 	add_child(rock)
 
 
 func _spawn_bat(c: int, r: int, variant: int) -> void:
 	var bat: Area2D = BAT_SCENE.instantiate()
+	bat.blackout = _blackout
 	bat.position = Vector2(c * TILE, r * TILE)
 	bat.variant = variant
 	if variant == 1:
@@ -639,12 +707,14 @@ func _spawn_bat(c: int, r: int, variant: int) -> void:
 func _spawn_totem(c: int, r: int, symbol: String) -> void:
 	_totem_count += 1
 	var totem: StaticBody2D = FIRE_TOTEM_SCRIPT.new()
+	totem.blackout = _blackout
 	totem.configure(c, r, 1 if symbol == ">" else -1, _totem_count)
 	add_child(totem)
 
 
 func _spawn_falling_block(c: int, r: int) -> void:
 	var block: StaticBody2D = FALLING_BLOCK_SCRIPT.new()
+	block.blackout = _blackout
 	block.configure(c, r)
 	add_child(block)
 
@@ -675,6 +745,7 @@ func _spawn_exits() -> void:
 
 func _spawn_frog() -> void:
 	_frog = FROG_SCENE.instantiate()
+	_frog.blackout = _blackout
 	_frog.position = _entry_position() if entry_side != "" else _start_position
 	add_child(_frog)
 	_frog.died.connect(_on_frog_died)
@@ -746,9 +817,9 @@ static func ground_spawn_position(rows: Array) -> Vector2:
 	var below: String = rows[ground_row + 1]
 	for c in range(row.length()):
 		var cell := row[c]
-		if cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T", "i"]:
+		if cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T"]:
 			continue
-		if c < below.length() and below[c] in ["#", "=", "o", "<", ">", "T", "i"]:
+		if c < below.length() and below[c] in ["#", "=", "o", "<", ">", "T"]:
 			return Vector2(float(c * TILE), float(ground_row * TILE))
 	return Vector2(0.0, float(ground_row * TILE))
 
@@ -863,11 +934,11 @@ func rows_at(r: int, c: int) -> String:
 
 
 func _is_free_cell(cell: String) -> bool:
-	return not (cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T", "i"])
+	return not (cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T"])
 
 
 func _is_support_cell(cell: String) -> bool:
-	return cell in ["#", "=", "o", "<", ">", "T", "i"]
+	return cell in ["#", "=", "o", "<", ">", "T"]
 
 
 var _gameplay_active := true
@@ -916,6 +987,7 @@ func _freeze_falling_objects(frozen: bool) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	_update_dark_overlay_frog()
 	# Con la salida del lado de entrada aún desarmada, si el sapo retrocede
 	# hacia ese borde (p. ej. se arrepiente nada más entrar) se vuelve a la
 	# pantalla anterior en vez de caminar fuera y caer al vacío.
@@ -983,4 +1055,5 @@ func _on_hazard_body_entered(body: Node2D) -> void:
 
 
 func _on_frog_died() -> void:
+	GameState.register_death()
 	player_died.emit()

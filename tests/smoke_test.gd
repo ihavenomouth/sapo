@@ -82,6 +82,27 @@ func _ready() -> void:
 	_check(main._current_id == "p0" and frog.alive, "empieza en P0 y el sapo aparece en su S (%.1f,%.1f)" % [p0_spawn.x, p0_spawn.y])
 	_check(not GameState.has_axe, "el inventario empieza sin hacha")
 
+	# El sapo ya no lleva halo aditivo: en salas iluminadas se ve normal y en
+	# las oscuras se aclara su paleta y el velo abre un hueco suave a su alrededor.
+	_check(_find_glow_child(frog) == null and not bool(frog.get("_dark_room")) and frog.self_modulate == Color.WHITE, "el sapo no lleva halo postizo y en salas iluminadas conserva su paleta y brillo normales")
+	var hud_pop_start: float = float(hud_control.call("pop_scale", 0.0))
+	var hud_pop_peak: float = float(hud_control.call("pop_scale", hud_control.INVENTORY_POP_DURATION * hud_control.INVENTORY_POP_ATTACK))
+	var hud_pop_end: float = float(hud_control.call("pop_scale", hud_control.INVENTORY_POP_DURATION))
+	var hud_pop_lift: float = float(hud_control.call("pop_lift", hud_control.INVENTORY_POP_DURATION * 0.5))
+	_check(hud_pop_start < 0.9 and hud_pop_peak > 1.25 and is_equal_approx(hud_pop_end, 1.0) and hud_pop_lift < 0.0, "la animación de recogida del HUD encoge el marco, lo hace rebotar y subir, y lo devuelve a su sitio")
+	var saved_juice_sfx: String = GameState.last_played_sfx
+	GameState.collect_axe()
+	_check(bool(hud_control.call("is_pop_animating", "axe")) and not bool(hud_control.call("is_pop_animating", "key")), "conseguir el hacha dispara la animación sólo en su marco del HUD")
+	GameState.collect_key()
+	_check(bool(hud_control.call("is_pop_animating", "key")), "conseguir la llave dispara la animación en su marco del HUD")
+	hud_control.call("_process", hud_control.INVENTORY_POP_DURATION + 0.01)
+	_check(not bool(hud_control.call("is_pop_animating", "axe")) and not bool(hud_control.call("is_pop_animating", "key")), "al terminar la animación los marcos del HUD vuelven a quedar quietos")
+	GameState.has_axe = false
+	GameState.has_key = false
+	GameState.last_played_sfx = saved_juice_sfx
+	GameState.inventory_changed.emit()
+	await get_tree().process_frame
+
 	# Los muros # de la fila 0 prolongan su colisión hacia arriba: no se
 	# pueden saltar ni salir por encima del nivel; los huecos siguen abiertos.
 	var ceiling_level := preload("res://scripts/level.gd")
@@ -999,6 +1020,12 @@ func _ready() -> void:
 	await _wait(1.8)
 	var respawned := _current_frog()
 	_check(main._current_id == "p0" and respawned != null and respawned != frog_death and respawned.alive and absf(respawned.position.x - p0_spawn.x) < 1.0 and absf(respawned.position.y - p0_spawn.y) < 1.0, "tras la muerte se funde a negro y se reinicia P0 en su S (%.1f,%.1f)" % [respawned.position.x if respawned != null else -1.0, respawned.position.y if respawned != null else -1.0])
+	_check(GameState.deaths == 1 and end_screen.death_text_for(3) == "MUERTES: 3" and end_screen.death_text_for(0) == "MUERTES: 0", "cada muerte del sapo suma 1 al contador y la pantalla de FIN lo muestra como MUERTES: N")
+	# Reiniciar partida (no resetear sala) pone el contador a cero.
+	var deaths_before_restart: int = GameState.deaths
+	GameState.reset_inventory()
+	_check(GameState.deaths == 0 and deaths_before_restart == 1, "empezar una partida nueva reinicia el contador de muertes")
+	GameState.deaths = 1
 
 	# Atajo T: pasa a la siguiente pantalla y aparece en su primera H.
 	main._skip_phase()
@@ -1435,7 +1462,7 @@ func _ready() -> void:
 	var candle_color: Color = lighting_script.light_color("i")
 	var firefly_color: Color = lighting_script.light_color("l")
 	_check(candle_color.r > candle_color.b + 0.4 and firefly_color.b >= firefly_color.r and firefly_color.g > 0.9, "la luz de la vela es cálida y la de la luciérnaga blanquecina/fría")
-	_check(fg_script.is_foreground_symbol("#") and fg_script.is_foreground_symbol("=") and fg_script.is_foreground_symbol("i") and not fg_script.is_foreground_symbol("^") and not fg_script.is_foreground_symbol("v") and not fg_script.is_foreground_symbol("H") and not fg_script.is_foreground_symbol("o"), "ante una cascada solo se redibujan por delante muros, plataformas y velas; pinchos, puertas y rocas quedan detrás")
+	_check(fg_script.is_foreground_symbol("#") and fg_script.is_foreground_symbol("=") and not fg_script.is_foreground_symbol("i") and not fg_script.is_foreground_symbol("^") and not fg_script.is_foreground_symbol("v") and not fg_script.is_foreground_symbol("H") and not fg_script.is_foreground_symbol("o"), "ante una cascada solo se redibujan por delante muros y plataformas; velas, pinchos, puertas y rocas quedan detrás")
 	var lock_probe: Node = preload("res://scenes/lock.tscn").instantiate()
 	var lock_area := lock_probe.get_node("Area/CollisionShape2D") as CollisionShape2D
 	var lock_box := lock_area.shape as RectangleShape2D
@@ -1460,7 +1487,7 @@ func _ready() -> void:
 			var l10_shader_mat := l10_overlay.material as ShaderMaterial
 			_check(int(l10_shader_mat.get_shader_parameter("candle_count")) == 2 and int(l10_shader_mat.get_shader_parameter("firefly_count")) == 2, "el velo oscuro recibe las 2 velas y las 2 luciérnagas de la sala")
 	_check(lighting_script.candle_cells(l10_rows) == [Vector2i(2, 7), Vector2i(14, 7)] and lighting_script.firefly_cells(l10_rows) == [Vector2i(4, 2), Vector2i(11, 2)], "el parser localiza las celdas i y l del mapa")
-	_check(not temp_l10._is_free_cell("i") and temp_l10._is_support_cell("i") and temp_l10._is_free_cell("l") and not temp_l10._is_support_cell("l"), "la vela i es sólida y la luciérnaga l es traspasable")
+	_check(temp_l10._is_free_cell("i") and not temp_l10._is_support_cell("i") and temp_l10._is_free_cell("l") and not temp_l10._is_support_cell("l"), "la vela i es decoración traspasable y la luciérnaga l también es traspasable")
 	var l10_fireflies: Array = []
 	for firefly_node in get_tree().get_nodes_in_group("fireflies"):
 		if temp_l10.is_ancestor_of(firefly_node):
@@ -1468,10 +1495,14 @@ func _ready() -> void:
 	_check(l10_fireflies.size() == 2 and l10_fireflies[0] is Node2D and not (l10_fireflies[0] is CollisionObject2D) and (l10_fireflies[0] as Node2D).z_index == firefly_script.FIREFLY_Z, "se crean dos luciérnagas sin colisión por encima de la cascada")
 	var l10_space: PhysicsDirectSpaceState2D = temp_l10.get_world_2d().direct_space_state
 	var l10_candle_probe := PhysicsRayQueryParameters2D.create(temp_l10.global_position + Vector2(60.0, 160.0), temp_l10.global_position + Vector2(60.0, 180.0), 1)
-	_check(not l10_space.intersect_ray(l10_candle_probe).is_empty(), "la vela i tiene colisión sólida en su tile")
+	_check(l10_space.intersect_ray(l10_candle_probe).is_empty(), "la vela i no tiene caja de impacto: es decoración de fondo")
 	if l10_fireflies.size() >= 1 and temp_l10._frog != null:
 		var l10_firefly: Node2D = l10_fireflies[0] as Node2D
 		var l10_frog: CharacterBody2D = temp_l10._frog
+		_check(_find_glow_child(l10_frog) == null and bool(l10_frog.get("_dark_room")) and bool(temp_l10._blackout) == false, "en una sala oscura normal el sapo usa su paleta clara y no lleva halo aditivo")
+		if l10_overlay != null and l10_overlay.material is ShaderMaterial:
+			var l10_frog_mat := l10_overlay.material as ShaderMaterial
+			_check(is_equal_approx(float(l10_frog_mat.get_shader_parameter("frog_active")), 1.0) and float(l10_frog_mat.get_shader_parameter("frog_reveal")) >= 0.8 and float(l10_frog_mat.get_shader_parameter("frog_outer_radius")) > float(l10_frog_mat.get_shader_parameter("frog_core_radius")), "el velo oscuro abre un hueco suave y neutro alrededor del sapo para que se vea más brillante y aclare un poco el fondo")
 		l10_frog.set_physics_process(false)
 		l10_frog.velocity = Vector2.ZERO
 		var l10_home: Vector2 = l10_firefly.position
@@ -1485,8 +1516,218 @@ func _ready() -> void:
 		l10_frog.position = Vector2(340.0, 168.0)
 		await _wait(1.0)
 		_check(not bool(l10_firefly.get("is_fleeing")) and l10_firefly.position.distance_to(l10_home) < 1.0, "la luciérnaga vuelve a su celda original cuando el sapo se aleja")
+	var parallax_script = preload("res://scripts/parallax_backdrop.gd")
+	var l10_backdrop: Node2D = temp_l10.get_node_or_null("ParallaxBackdrop") as Node2D
+	_check(l10_backdrop != null and l10_backdrop.is_in_group("parallax_backdrops") and l10_backdrop.z_index == parallax_script.BACKDROP_Z and l10_backdrop.z_index < 0, "cada sala añade un fondo de micro-parallax en z=-20, detrás de los tiles")
+	if l10_backdrop != null:
+		_check(parallax_script.DUST_COUNT >= 24 and parallax_script.LIGHT_DUST_ALPHA >= 0.25 and parallax_script.DARK_DUST_ALPHA >= 0.55, "el polvo flotante es más abundante y visible que antes (%d motas, alfa %.2f/%.2f)" % [parallax_script.DUST_COUNT, parallax_script.LIGHT_DUST_ALPHA, parallax_script.DARK_DUST_ALPHA])
+		_check(bool(l10_backdrop.call("is_dark_room")) and float(l10_backdrop.call("dust_alpha")) > float(parallax_script.LIGHT_DUST_ALPHA), "en una sala oscura el polvo flotante del fondo se ve más que en una iluminada")
+		var offsets_right: Array = parallax_script.target_offsets_for_point(Vector2(384.0, 108.0))
+		var offsets_left: Array = parallax_script.target_offsets_for_point(Vector2(0.0, 108.0))
+		_check((offsets_right[1] as Vector2).x < -2.0 and (offsets_left[1] as Vector2).x > 2.0 and absf((offsets_right[1] as Vector2).x) <= parallax_script.MAX_NEAR_OFFSET + 0.001 and absf((offsets_right[0] as Vector2).x) <= parallax_script.MAX_FAR_OFFSET + 0.001 and absf((offsets_right[0] as Vector2).x) < absf((offsets_right[1] as Vector2).x), "las dos capas de parallax se mueven como máximo 1,5 y 3 px en sentido contrario al sapo")
+		if temp_l10._frog != null:
+			temp_l10._frog.position = Vector2(360.0, 108.0)
+			l10_backdrop.call("_process", 1.0)
+			var actual_right: Array = l10_backdrop.call("layer_offsets")
+			temp_l10._frog.position = Vector2(24.0, 108.0)
+			l10_backdrop.call("_process", 1.0)
+			var actual_left: Array = l10_backdrop.call("layer_offsets")
+			_check((actual_right[1] as Vector2).x < -2.0 and (actual_left[1] as Vector2).x > 2.0, "el micro-parallax sigue la posición del sapo dentro de la sala (derecha %.2f px, izquierda %.2f px)" % [(actual_right[1] as Vector2).x, (actual_left[1] as Vector2).x])
 	temp_l10.queue_free()
 	await get_tree().physics_frame
+
+	# Resplandor dinámico de hacha, llave, burbuja y bola de fuego.
+	var glow_script = preload("res://scripts/glow_halo.gd")
+	var saved_has_axe := GameState.has_axe
+	var saved_has_key := GameState.has_key
+	GameState.has_axe = false
+	GameState.has_key = false
+	var juice_level: Node2D = preload("res://scenes/level.tscn").instantiate()
+	juice_level.level_id = "test_juice"
+	juice_level.position = Vector2(1300.0, 0.0)
+	juice_level.map_override = [
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#.A..K..O....S.#",
+		"################",
+	]
+	add_child(juice_level)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	var juice_axe: Node = null
+	for child in juice_level.get_children():
+		var child_script := child.get_script() as Script
+		if child_script != null and child_script.resource_path.ends_with("/axe_pickup.gd"):
+			juice_axe = child
+	var juice_key: Node = null
+	var juice_bubble: Node = null
+	for node in get_tree().get_nodes_in_group("keys"):
+		if juice_level.is_ancestor_of(node):
+			juice_key = node
+	for node in get_tree().get_nodes_in_group("bubbles"):
+		if juice_level.is_ancestor_of(node):
+			juice_bubble = node
+	var juice_ball: Area2D = preload("res://scripts/fireball.gd").new()
+	juice_ball.configure(1, 1)
+	juice_level.add_child(juice_ball)
+	juice_ball.position = Vector2(200.0, 120.0)
+	juice_ball.set_physics_process(false)
+	await get_tree().physics_frame
+	var juice_objects := [juice_axe, juice_key, juice_bubble, juice_ball]
+	var juice_names := ["hacha", "llave", "burbuja", "bola de fuego"]
+	var juice_glows: Array = []
+	var juice_all_ok := true
+	for i in range(juice_objects.size()):
+		var object: Node = juice_objects[i]
+		var glow := _find_glow_child(object) if object != null else null
+		juice_glows.append(glow)
+		if glow == null:
+			juice_all_ok = false
+			continue
+		if i == 3:
+			# El fuego ilumina por encima del velo oscuro (z=50).
+			if glow.z_as_relative or glow.z_index != glow_script.ABOVE_OVERLAY_Z or glow.z_index <= 50:
+				juice_all_ok = false
+		elif not glow.z_as_relative or glow.z_index >= 0:
+			juice_all_ok = false
+		var glow_mat = glow.material
+		if not (glow_mat is CanvasItemMaterial and glow_mat.blend_mode == CanvasItemMaterial.BLEND_MODE_ADD):
+			juice_all_ok = false
+		if not glow.is_in_group("dynamic_glows") or float(glow.get("radius")) < 10.0:
+			juice_all_ok = false
+	_check(juice_all_ok, "hacha, llave y burbuja tienen un halo aditivo detrás de su dibujo, y la bola de fuego lo tiene por encima del velo oscuro")
+	var axe_glow: Node2D = juice_glows[0] as Node2D if juice_glows.size() > 0 else null
+	var key_glow: Node2D = juice_glows[1] as Node2D if juice_glows.size() > 1 else null
+	var bubble_glow: Node2D = juice_glows[2] as Node2D if juice_glows.size() > 2 else null
+	var ball_glow: Node2D = juice_glows[3] as Node2D if juice_glows.size() > 3 else null
+	if axe_glow != null and key_glow != null and bubble_glow != null and ball_glow != null:
+		var axe_gc: Color = axe_glow.get("color")
+		var key_gc: Color = key_glow.get("color")
+		var bubble_gc: Color = bubble_glow.get("color")
+		var ball_gc: Color = ball_glow.get("color")
+		_check(axe_gc.r > axe_gc.b + 0.2 and key_gc.r > key_gc.b + 0.2 and ball_gc.r > ball_gc.g and ball_gc.g > ball_gc.b and bubble_gc.b > bubble_gc.r, "los halos tienen el color de cada objeto: dorado para hacha/llave, naranja para el fuego y azul frío para la burbuja")
+		_check(is_equal_approx(float(ball_glow.get("radius")), lighting_script.FIREFLY_RADIUS) and is_equal_approx(float(ball_glow.get("intensity")), 1.0) and float(ball_glow.call("current_radius")) < float(axe_glow.call("current_radius")), "el halo de la bola de fuego es pequeño como el de una luciérnaga (radio %.0f px, sin intensidad extra)" % float(ball_glow.get("radius")))
+		axe_glow.set("_time", 0.0)
+		var pulse_low: float = float(axe_glow.call("pulse_strength"))
+		axe_glow.set("_time", PI / (2.0 * float(axe_glow.get("pulse_speed"))))
+		var pulse_high: float = float(axe_glow.call("pulse_strength"))
+		_check(pulse_high > pulse_low + 0.05 and is_equal_approx(pulse_low, 1.0), "el resplandor late suavemente (intensidad %.2f → %.2f)" % [pulse_low, pulse_high])
+		if juice_bubble != null:
+			juice_bubble.set("_bounce_time", juice_bubble.BOUNCE_SHRINK_TIME + juice_bubble.BOUNCE_EXPAND_TIME)
+			juice_bubble.call("_process", 0.0)
+			var bounce_glow_scale: float = float(bubble_glow.get("base_scale"))
+			juice_bubble.set("_bounce_time", -1.0)
+			juice_bubble.call("_process", 0.0)
+			var idle_glow_scale: float = float(bubble_glow.get("base_scale"))
+			_check(bounce_glow_scale > 1.1 and absf(idle_glow_scale - 1.0) < 0.08, "el halo de la burbuja acompaña al rebote (escala %.2f frente a %.2f en reposo)" % [bounce_glow_scale, idle_glow_scale])
+	if juice_ball != null:
+		juice_ball.queue_free()
+	juice_level.queue_free()
+	await get_tree().physics_frame
+	GameState.has_axe = saved_has_axe
+	GameState.has_key = saved_has_key
+
+	# Rocas pares e impares: mismo físico, dibujo ligeramente distinto.
+	var rock_variant_script = preload("res://scripts/rock.gd")
+	var rock_variants_level: Node2D = preload("res://scenes/level.tscn").instantiate()
+	rock_variants_level.level_id = "test_rock_variants"
+	rock_variants_level.position = Vector2(1500.0, 0.0)
+	rock_variants_level.map_override = [
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..o...o....o..#",
+		"################",
+	]
+	add_child(rock_variants_level)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var variant_rocks: Array = []
+	for rock_node in get_tree().get_nodes_in_group("rocks"):
+		if rock_variants_level.is_ancestor_of(rock_node):
+			variant_rocks.append(rock_node)
+	var variant_ok: bool = variant_rocks.size() == 3
+	if variant_ok:
+		variant_ok = variant_rocks[0].get("variant") == 0 and variant_rocks[1].get("variant") == 1 and variant_rocks[2].get("variant") == 0
+	var odd_top: Color = rock_variant_script.top_color_for_variant(0)
+	var even_top: Color = rock_variant_script.top_color_for_variant(1)
+	_check(variant_ok and rock_variants_level.rock_variant_for_order(1) == 0 and rock_variants_level.rock_variant_for_order(2) == 1 and rock_variants_level.rock_variant_for_order(4) == 1 and odd_top != even_top, "en un mapa con varias rocas, las pares (2ª, 4ª...) usan una variante algo más cálida y con grieta, y las impares la original")
+	rock_variants_level.queue_free()
+	await get_tree().physics_frame
+
+	# Lote 11: mapas "_dark" en silueta negra y pinchos pixelados.
+	var blackout_script = preload("res://scripts/blackout_style.gd")
+	var tile_art_script = preload("res://scripts/tile_art.gd")
+	_check(bool(main._level.is_blackout_level("p17_dark")) and not bool(main._level.is_blackout_level("p17")) and blackout_script.color(Color(1.0, 0.5, 0.2, 0.7), true) == Color(0.0, 0.0, 0.0, 0.7), "un mapa cuyo nombre termina en _dark usa el estilo de silueta negra conservando el alfa")
+	var spikes_pixel_ok: bool = tile_art_script.SPIKE_STEPS.size() >= 4
+	for step in tile_art_script.SPIKE_STEPS:
+		if fmod(float(step[0]), 2.0) != 0.0 or fmod(float(step[1]), 2.0) != 0.0:
+			spikes_pixel_ok = false
+	var spike_rects_check: Array = tile_art_script.spike_rects(6.0, 8.0)
+	_check(spikes_pixel_ok and spike_rects_check.size() == tile_art_script.SPIKE_STEPS.size() and (spike_rects_check[0] as Rect2).size == Vector2(2.0, 2.0), "los pinchos se dibujan en escalones de 2 px con dos tonos planos, sin brillos ni polígonos suaves")
+	var saved_b11_axe := GameState.has_axe
+	var saved_b11_key := GameState.has_key
+	GameState.has_axe = false
+	GameState.has_key = false
+	var dark_level: Node2D = preload("res://scenes/level.tscn").instantiate()
+	dark_level.level_id = "p99_dark"
+	dark_level.position = Vector2(1700.0, 0.0)
+	dark_level.map_override = [
+		"#   b   ^  v   #",
+		"#  A   K   L   #",
+		"# i  l  O   o  #",
+		"#      ~       #",
+		"#   =     T    #",
+		"# ---          #",
+		"#   >          H",
+		"#  S           #",
+		"################",
+	]
+	add_child(dark_level)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_check(bool(dark_level._blackout) and dark_level.is_dark_map(dark_level._rows) and dark_level.get_node_or_null("DarkOverlay") == null and dark_level.get_node_or_null("LightingLayer") == null, "en un mapa _dark no se añaden velo oscuro ni luces de color: todo el nivel usa el estilo negro")
+	var dark_backdrop: Node2D = dark_level.get_node_or_null("ParallaxBackdrop") as Node2D
+	_check(dark_backdrop != null and bool(dark_backdrop.call("is_blackout")) and is_zero_approx(float(dark_backdrop.call("dust_alpha"))), "el fondo de un mapa _dark también es negro y sin polvo de color")
+	var dark_group_flags := true
+	for group_name in ["rocks", "bubbles", "bats", "totems", "falling_blocks", "ferns", "fireflies", "moving_platforms"]:
+		var found_in_group := false
+		for node in get_tree().get_nodes_in_group(group_name):
+			if dark_level.is_ancestor_of(node):
+				found_in_group = true
+				if not bool(node.get("blackout")):
+					dark_group_flags = false
+		if not found_in_group:
+			dark_group_flags = false
+	_check(dark_group_flags, "rocas, burbujas, murciélagos, tótems, bloques T, helechos, luciérnagas y plataformas móviles reciben el estilo negro en un mapa _dark")
+	_check(dark_level._frog.get("blackout") == true and _find_glow_child(dark_level._frog) == null and not bool(dark_level._frog.get("_dark_room")), "el sapo de un mapa _dark se dibuja negro (solo los ojos) y no lleva halo")
+	var dark_keys: Array = []
+	var dark_axes: Array = []
+	var dark_locks: Array = []
+	for key_node in get_tree().get_nodes_in_group("keys"):
+		if dark_level.is_ancestor_of(key_node):
+			dark_keys.append(key_node)
+	for child in dark_level.get_children():
+		var script_path: String = (child.get_script() as Script).resource_path if child.get_script() != null else ""
+		if script_path.ends_with("/axe_pickup.gd"):
+			dark_axes.append(child)
+		if child.is_in_group("locks"):
+			dark_locks.append(child)
+	_check(dark_keys.size() == 1 and dark_axes.size() == 1 and _find_glow_child(dark_keys[0]) == null and _find_glow_child(dark_axes[0]) == null and dark_locks.size() == 1, "las llaves, el hacha (solo la hoja de color) y las cancelas siguen presentes en un mapa _dark, sin halos de color")
+	dark_level.queue_free()
+	await get_tree().physics_frame
+	GameState.has_axe = saved_b11_axe
+	GameState.has_key = saved_b11_key
 
 	# Atajo U: muestra el identificador de la pantalla actual en el HUD.
 	_check(InputMap.has_action("show_map_name") and InputMap.action_get_events("show_map_name")[0].physical_keycode == KEY_U, "la tecla U está asignada a mostrar el nombre del mapa")
@@ -1501,6 +1742,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var l10_hud: Control = main.get_node("HUD/Hud") as Control
 	_check(l10_hud != null and String(l10_hud.call("displayed_map_name")) == main._current_id and bool(l10_hud.call("is_map_name_visible")), "la tecla U muestra temporalmente el nombre del mapa actual en el HUD")
+	var p0_backdrop: Node2D = main._level.get_node_or_null("ParallaxBackdrop") as Node2D
+	_check(p0_backdrop != null and not bool(p0_backdrop.call("is_dark_room")) and is_equal_approx(float(p0_backdrop.call("dust_alpha")), parallax_script.LIGHT_DUST_ALPHA), "las salas normales también tienen el fondo de parallax, con el polvo más tenue")
 
 	# Atajo Q: termina la demo y muestra la pantalla de FIN.
 	await get_tree().process_frame
@@ -1513,6 +1756,13 @@ func _ready() -> void:
 	_check(InputMap.has_action("debug_finish_game") and InputMap.action_get_events("debug_finish_game")[0].physical_keycode == KEY_Q, "la tecla Q está asignada a terminar la partida")
 
 	_finish()
+
+
+func _find_glow_child(node: Node) -> Node2D:
+	for child in node.get_children():
+		if child is Node2D and child.is_in_group("dynamic_glows"):
+			return child as Node2D
+	return null
 
 
 func _find_rock_stack() -> Array:

@@ -4,6 +4,7 @@ extends StaticBody2D
 
 const ScreenShake := preload("res://scripts/screen_shake.gd")
 const LeafParticles := preload("res://scripts/leaf_particles.gd")
+const Blackout := preload("res://scripts/blackout_style.gd")
 
 const TILE := 24.0
 const MAX_HITS := 2
@@ -14,6 +15,8 @@ const HIGHLIGHT := Color("#8fe07f")
 
 var height_px: float = TILE
 var health: int = MAX_HITS
+## En mapas "_dark" el helecho es una silueta negra.
+var blackout: bool = false
 
 var _variant: int = 0
 
@@ -46,12 +49,19 @@ func _spawn_leaf_particles() -> void:
 	# Las partículas cuelgan del nivel (no del helecho) para que sigan
 	# cayendo aunque el segundo hachazo elimine el helecho.
 	var burst: Node2D = LeafParticles.new()
+	burst.blackout = blackout
 	burst.position = position + Vector2(TILE * 0.5, TILE * 0.5)
 	get_parent().add_child(burst)
 
 
 func _draw() -> void:
 	var tiles := maxi(1, int(round(height_px / TILE)))
+	if blackout:
+		for i in range(tiles):
+			var tile_origin := Vector2(0.0, height_px - float(i + 1) * TILE)
+			draw_rect(Rect2(tile_origin + Vector2(3.0, 0.0), Vector2(18.0, 24.0)), Blackout.BLACK)
+			draw_rect(Rect2(tile_origin + Vector2(1.0, 4.0), Vector2(22.0, 16.0)), Blackout.BLACK)
+		return
 	for i in range(tiles):
 		_draw_tile(Vector2(0.0, height_px - float(i + 1) * TILE), (_variant + i) % 2, health <= 1)
 

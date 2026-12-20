@@ -8,6 +8,7 @@ const Icons := preload("res://scripts/icons.gd")
 const FrogArt := preload("res://scripts/frog_art.gd")
 const ScreenShake := preload("res://scripts/screen_shake.gd")
 const DustPuff := preload("res://scripts/dust_puff.gd")
+const Blackout := preload("res://scripts/blackout_style.gd")
 
 const SPEED := 160.0
 const JUMP_VELOCITY := -400.0
@@ -84,6 +85,11 @@ var _last_input_dir: int = 0
 var _death_velocity_y: float = 0.0
 var _death_time: float = 0.0
 var _death_emitted: bool = false
+## En mapas "_dark" el sapo es negro salvo los ojos.
+var blackout: bool = false
+## En salas oscuras normales usa una paleta más clara; el velo oscuro además
+## abre un hueco de luz suave a su alrededor para que se vea y aclare el fondo.
+var _dark_room: bool = false
 
 
 func _ready() -> void:
@@ -92,6 +98,14 @@ func _ready() -> void:
 	# Capa 1: sólidos. Capa 2: plataformas atravesables.
 	set_collision_mask_value(1, true)
 	set_collision_mask_value(2, true)
+
+
+## Activa la paleta clara del sapo en salas oscuras normales. En salas
+## iluminadas y en mapas "_dark" no cambia nada (en estos últimos manda el
+## estilo de silueta negra).
+func set_dark_room(dark: bool) -> void:
+	_dark_room = dark and not blackout
+	queue_redraw()
 
 
 func _physics_process(delta: float) -> void:
@@ -230,6 +244,7 @@ func _spawn_dust(bias_x: float, heavy: bool = false) -> void:
 	var dust: Node2D = DustPuff.new()
 	dust.bias_x = bias_x
 	dust.heavy = heavy
+	dust.blackout = blackout
 	dust.position = position + Vector2(12.0, 23.0)
 	get_parent().add_child(dust)
 
@@ -425,7 +440,7 @@ func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 	var body_scale := _visual_scale()
 	var body_origin := origin + Vector2(12.0 * (1.0 - body_scale.x), 24.0 * (1.0 - body_scale.y) - bob)
 	canvas.draw_set_transform(body_origin, 0.0, body_scale)
-	FrogArt.draw_frog(canvas, facing, not alive, _idle_head_drop(), _idle_eyes_closed(), _idle_puff())
+	FrogArt.draw_frog(canvas, facing, not alive, _idle_head_drop(), _idle_eyes_closed(), _idle_puff(), blackout, _dark_room)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	if _attack_timer > 0.0:
@@ -437,7 +452,7 @@ func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 		# Smear frame: los primeros fotogramas el arma se estira unos px.
 		var smear := _axe_smear_scale()
 		canvas.draw_set_transform(grip, PI * 0.25 * float(facing), Vector2(flip_x * smear, 1.0))
-		Icons.draw_axe(canvas, Vector2(-8.0, -10.0))
+		Icons.draw_axe(canvas, Vector2(-8.0, -10.0), blackout)
 		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

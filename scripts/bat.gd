@@ -2,6 +2,7 @@ extends Area2D
 ## Murciélago placeholder. Ignora plataformas y mata al tocarlo.
 
 const ScreenShake := preload("res://scripts/screen_shake.gd")
+const Blackout := preload("res://scripts/blackout_style.gd")
 
 const SCREEN_WIDTH := 384.0
 const TILE_SIZE := 24.0
@@ -47,6 +48,8 @@ const DEATH_SHRINK := 0.75
 const DEATH_KNOCKBACK_SPEED := 150.0
 
 var variant: int = 0
+## En mapas "_dark" sólo se conservan los ojos y los colmillos.
+var blackout: bool = false
 ## Orden de aparición entre los murciélagos morados `b` de la sala (1, 2...).
 var b_index: int = 1
 
@@ -200,6 +203,11 @@ func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 			body_color = Color("#7b4bb2")
 			dark = Color("#43276b")
 			wing_tip = Color("#a678d8")
+	if blackout:
+		# Cuerpo, alas y orejas en negro; ojos y colmillos conservan su color.
+		body_color = Blackout.BLACK
+		dark = Blackout.BLACK
+		wing_tip = Blackout.BLACK
 	# Aleteo en pasos de 1 px para conservar el pixel art gordo.
 	var flap := int(round(sin(_wing_phase * WING_FLAP_SPEED) * WING_FLAP_AMPLITUDE))
 	var local_origin := origin

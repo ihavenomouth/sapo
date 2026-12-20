@@ -6,6 +6,9 @@ const COUNT := 8
 const GRAVITY := 460.0
 const DRAG := 1.4
 
+## En mapas "_dark" las hojas también son negras.
+var blackout: bool = false
+
 var _particles: Array = []
 var _age := 0.0
 
@@ -61,6 +64,8 @@ func _draw() -> void:
 			continue
 		var t := age / life
 		var color: Color = p["color"]
+		if blackout:
+			color = Color(0.0, 0.0, 0.0, 1.0)
 		color.a = clampf(1.0 - t * t, 0.0, 1.0)
 		var size: float = p["size"]
 		var wobble := sin(_age * 12.0 + float(p["phase"])) * 1.5

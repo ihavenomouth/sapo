@@ -11,6 +11,7 @@ extends Node2D
 const TILE := 24.0
 const SCREEN_WIDTH := 384.0
 const SCREEN_HEIGHT := 216.0
+const Blackout := preload("res://scripts/blackout_style.gd")
 
 ## Opacidad alta (80-90 %) para intuir al sapo detrás sin ocultarlo del todo.
 const BASE_COLOR := Color(0.08, 0.38, 0.76, 0.76)
@@ -53,6 +54,7 @@ var _particles: Array = []
 var _emit_accum := 0.0
 var _rng := RandomNumberGenerator.new()
 var _silhouette_columns: Array = []
+var _blackout: bool = false
 
 
 static func waterfall_starts(rows: Array) -> Array:
@@ -92,8 +94,9 @@ static func splash_surfaces(rows: Array) -> Array:
 	return surfaces
 
 
-func setup(rows: Array) -> void:
+func setup(rows: Array, blackout: bool = false) -> void:
 	_rows = rows.duplicate()
+	_blackout = blackout
 	_starts = waterfall_starts(_rows)
 	_static_surfaces = splash_surfaces(_rows)
 	z_index = WATERFALL_Z
@@ -130,7 +133,7 @@ func _build_silhouette_columns() -> void:
 		column.layer = self
 		column.col = start.x
 		column.start_row = start.y
-		column.silhouette_color = SILHOUETTE_COLOR
+		column.silhouette_color = Blackout.BLACK if _blackout else SILHOUETTE_COLOR
 		add_child(column)
 		_silhouette_columns.append(column)
 
@@ -272,7 +275,7 @@ func _spawn_splash(point: Vector2) -> void:
 		"life": 0.0,
 		"max_life": 0.0,
 		"size": 2.0 if _rng.randf() < 0.35 else 1.0,
-		"color": SPLASH_LIGHT if _rng.randf() < 0.6 else SPLASH_WHITE,
+		"color": (Blackout.BLACK if _blackout else (SPLASH_LIGHT if _rng.randf() < 0.6 else SPLASH_WHITE)),
 	}
 	var max_life := _rng.randf_range(0.26, 0.44)
 	particle["life"] = max_life
@@ -298,12 +301,13 @@ func _draw_column(col: int, start_row: int) -> void:
 	var height := SCREEN_HEIGHT - y0
 	if height <= 0.0:
 		return
-	# Fondo azul de la cascada, de ancho completo del tile.
-	draw_rect(Rect2(x0, y0, TILE, height), BASE_COLOR)
-	# Banda central algo más clara y bordes más oscuros.
-	draw_rect(Rect2(x0 + 2.0, y0, TILE - 4.0, height), LIGHT_BAND)
-	draw_rect(Rect2(x0, y0, 1.0, height), EDGE_COLOR)
-	draw_rect(Rect2(x0 + TILE - 1.0, y0, 1.0, height), EDGE_COLOR)
+	# Fondo azul de la cascada, de ancho completo del tile (o silueta negra).
+	draw_rect(Rect2(x0, y0, TILE, height), Blackout.color(BASE_COLOR, _blackout))
+	if not _blackout:
+		# Banda central algo más clara y bordes más oscuros.
+		draw_rect(Rect2(x0 + 2.0, y0, TILE - 4.0, height), LIGHT_BAND)
+		draw_rect(Rect2(x0, y0, 1.0, height), EDGE_COLOR)
+		draw_rect(Rect2(x0 + TILE - 1.0, y0, 1.0, height), EDGE_COLOR)
 	# Líneas verticales blancas que bajan en bucle. Se usa la Y absoluta de
 	# pantalla para que dos tramos apilados queden perfectamente en fase.
 	for lane_value in LANES:
@@ -325,11 +329,11 @@ func _draw_column(col: int, start_row: int) -> void:
 			if bottom > top:
 				draw_rect(
 					Rect2(x0 + lane_x, top, lane_w, bottom - top),
-					Color(STREAK_COLOR.r, STREAK_COLOR.g, STREAK_COLOR.b, lane_alpha)
+					Blackout.color(Color(STREAK_COLOR.r, STREAK_COLOR.g, STREAK_COLOR.b, lane_alpha), _blackout)
 				)
 			dash_y += period
 	# Espuma clara justo en el borde superior del tile de inicio.
-	draw_rect(Rect2(x0, y0, TILE, 2.0), FOAM_TOP)
+	draw_rect(Rect2(x0, y0, TILE, 2.0), Blackout.color(FOAM_TOP, _blackout))
 
 
 ## Máscara de una columna de cascada: su única función es recortar a sus hijos

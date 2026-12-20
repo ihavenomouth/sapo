@@ -6,6 +6,7 @@ extends StaticBody2D
 ## la fase; los impares lo hacen a los 5 s. Después mantienen el ciclo de 5 s.
 
 const FIREBALL_SCRIPT := preload("res://scripts/fireball.gd")
+const Blackout := preload("res://scripts/blackout_style.gd")
 const TILE := 24.0
 const FIRE_INTERVAL := 5.0
 const EVEN_INITIAL_DELAY := 2.5
@@ -23,6 +24,8 @@ var direction: int = 1
 var totem_index: int = 1
 var grid_col: int = 0
 var grid_row: int = 0
+## En mapas "_dark" el tótem es una silueta negra (y sus bolas también).
+var blackout: bool = false
 
 var _cooldown: float = ODD_INITIAL_DELAY
 var _time: float = 0.0
@@ -77,6 +80,7 @@ func _physics_process(delta: float) -> void:
 
 func _fire() -> void:
 	var ball: Area2D = FIREBALL_SCRIPT.new()
+	ball.blackout = blackout
 	ball.configure(direction, totem_index)
 	ball.position = Vector2(
 		position.x + TILE * 0.5 + float(direction) * SPAWN_OFFSET,
@@ -115,6 +119,11 @@ func _draw() -> void:
 	draw_set_transform(Vector2(kick, 0.0), 0.0, Vector2.ONE)
 	var origin := Vector2.ZERO
 
+	if blackout:
+		for band in [[0, 6], [6, 10], [10, 14], [14, 18], [18, 24]]:
+			_draw_band(origin, int(band[0]), int(band[1]), Blackout.BLACK)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	var variant := (grid_col * 7 + grid_row * 13) % 3
 	var base := Color("#3a4054") if variant == 0 else (Color("#343a4c") if variant == 1 else Color("#3f465c"))
 	# Mismo bloque que `#`, recortado por bandas para dejar la muesca al aire.

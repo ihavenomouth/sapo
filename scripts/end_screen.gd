@@ -10,6 +10,7 @@ const Icons := preload("res://scripts/icons.gd")
 const PixelifyFont := preload("res://assets/font/PixelifySans-Regular.ttf")
 const SUBTITLE_SIZE := 14
 const NOTICE_SIZE := 12
+const DEATH_TEXT_Y := 188.0
 # El rótulo FIN sube y baja unos píxeles y el resplandor cálido pulsa.
 const LOGO_BOB_AMPLITUDE := 4.0
 const LOGO_BOB_SPEED := 2.4
@@ -65,8 +66,19 @@ func _draw() -> void:
 	_draw_frame(Vector2(frames_x, 144.0), GameState.has_axe, "axe")
 	_draw_frame(Vector2(frames_x + FRAME.x + 8.0, 144.0), GameState.has_key, "key")
 
+	draw_string(_font, Vector2(0.0, DEATH_TEXT_Y), death_text(), HORIZONTAL_ALIGNMENT_CENTER, W, NOTICE_SIZE, Color("#c7d2e4"))
+
 	if fmod(_time, 1.0) < 0.65:
 		draw_string(_font, Vector2(0.0, 202.0), "PULSA X PARA VOLVER AL TÍTULO", HORIZONTAL_ALIGNMENT_CENTER, W, NOTICE_SIZE, Color("#8fd36a"))
+
+
+## Texto del contador de muertes que se muestra en la pantalla final.
+static func death_text_for(count: int) -> String:
+	return "MUERTES: %d" % maxi(0, count)
+
+
+func death_text() -> String:
+	return death_text_for(GameState.deaths)
 
 
 func _draw_background() -> void:

@@ -175,12 +175,28 @@ Cómo se vería aproximadamente:
 
 - [x] FIX: Hacer el inventario traslúcido, ahora mismo si el sapo está en esas posiciones no se verá porque estará tapado por el inventario.
 
+## Extras visuales
+
+- [x] Los candelabros `i` son decoración de fondo: no tienen caja de impacto ni colisión.
+
+- [x] Resplandor dinámico en el hacha, la llave, las bolas de fuego y las burbujas.
+
+- [x] Micro-parallax de fondo con polvo flotante.
+
+- [x] Polvo en suspensión más abundante y visible (24 motas con halo tenue, más opacas en salas oscuras).
+
+- [x] Animación en el HUD al conseguir un objeto: el marco rebota, sube un poco y destella.
+
+- [x] Rocas pares con una variante visual ligeramente distinta (tono más cálido y grieta) para romper la monotonía.
+
+- [x] Brillo del sapo en salas oscuras sin halo postizo (paleta más clara y hueco suave en el velo).
+
 ## Lote 11
 
-- [ ] Si el nombre del mapa termina en "_dark" (como p17_dark), tienes que dibujar todos los elementos del mismo usando sólo el negro, salvo los ojos del sapo, la hoja del hacha, las llaves, cancelas y los ojos y colmillos de los murciélagos.
+- [x] Si el nombre del mapa termina en "_dark" (como p17_dark), tienes que dibujar todos los elementos del mismo usando sólo el negro, salvo los ojos del sapo, la hoja del hacha, las llaves, cancelas y los ojos y colmillos de los murciélagos.
 
-- [ ] Los pinchos tienen demasiada definición y deberían parecer más pixelados.
+- [x] Los pinchos tienen demasiada definición y deberían parecer más pixelados.
 
-- [ ] Debería contarse el número de muertes y mostrarla en la pantalla de fin.
+- [x] Debería contarse el número de muertes y mostrarla en la pantalla de fin.
 
 

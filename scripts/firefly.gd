@@ -5,6 +5,7 @@ extends Node2D
 ## original. Ilumina en un radio de medio tile (12 px) con luz blanquecina:
 ## esa luz la dibuja `LightingLayer` (z=60) a partir de la posición del nodo.
 
+const Blackout := preload("res://scripts/blackout_style.gd")
 const TILE := 24.0
 const SCREEN_WIDTH := 384.0
 const SCREEN_HEIGHT := 216.0
@@ -25,6 +26,8 @@ var home_position := Vector2.ZERO
 var is_fleeing: bool = false
 ## Fase estable por celda para que cada luciérnaga aletee a su ritmo.
 var phase: float = 0.0
+## En mapas "_dark" la luciérnaga es una silueta negra y no aporta luz.
+var blackout: bool = false
 
 var _time := 0.0
 var _configured := false
@@ -107,6 +110,11 @@ func _draw() -> void:
 	# Alas translúcidas que aletean arriba/abajo (2 px por ala).
 	var left_wing := Rect2(roundf(center.x - 5.0), roundf(center.y - 2.0 + flap), 3.0, 2.0)
 	var right_wing := Rect2(roundf(center.x + 2.0), roundf(center.y - 2.0 - flap * 0.7), 3.0, 2.0)
+	if blackout:
+		draw_rect(left_wing, Blackout.BLACK)
+		draw_rect(right_wing, Blackout.BLACK)
+		draw_rect(Rect2(roundf(center.x - 1.0), roundf(center.y - 3.0), 2.0, 6.0), Blackout.BLACK)
+		return
 	draw_rect(left_wing, WING_COLOR)
 	draw_rect(right_wing, WING_COLOR)
 	draw_rect(Rect2(left_wing.position + Vector2(0.0, 0.0), Vector2(3.0, 1.0)), WING_EDGE)

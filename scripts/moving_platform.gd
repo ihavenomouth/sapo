@@ -9,6 +9,7 @@ const SPEED := 48.0
 ## Altura del tablón (lo demás del tile es aire).
 const BOARD_HEIGHT := 11.0
 const WaterfallLayerScript := preload("res://scripts/waterfall_layer.gd")
+const Blackout := preload("res://scripts/blackout_style.gd")
 
 var start_col := 0
 var map_row := 0
@@ -17,6 +18,8 @@ var min_x := 0.0
 var max_x := 0.0
 var initial_x := 0.0
 var direction := 1
+## En mapas "_dark" el tablón es una silueta negra.
+var blackout: bool = false
 
 
 func setup(col: int, row: int, length: int) -> void:
@@ -97,6 +100,9 @@ func draw_waterfall_silhouette(canvas: CanvasItem, origin: Vector2) -> void:
 
 
 func _draw() -> void:
+	if blackout:
+		draw_rect(Rect2(0.0, 0.0, TILE, BOARD_HEIGHT), Blackout.BLACK)
+		return
 	# Mismo tablón que las plataformas `=` (coordenadas locales al tile).
 	draw_rect(Rect2(0.0, 0.0, TILE, 7.0), Color("#c58b4a"))
 	draw_rect(Rect2(0.0, 0.0, TILE, 2.0), Color("#e3b06a"))

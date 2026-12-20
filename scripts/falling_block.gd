@@ -4,6 +4,7 @@ extends StaticBody2D
 ## cayendo no tiene colisiones con ningún bloque (ni con el sapo): atraviesa
 ## todo hasta desaparecer por debajo de la pantalla.
 
+const Blackout := preload("res://scripts/blackout_style.gd")
 const TILE := 24.0
 const SHAKE_DURATION := 0.25
 const SHAKE_SPEED := 52.0
@@ -14,6 +15,8 @@ const OFFSCREEN_MARGIN := 32.0
 
 var grid_col: int = 0
 var grid_row: int = 0
+## En mapas "_dark" el bloque es una silueta negra.
+var blackout: bool = false
 
 var _triggered := false
 var _falling := false
@@ -114,6 +117,9 @@ func shake_offset() -> float:
 
 func _draw() -> void:
 	var origin := Vector2(shake_offset() if not _falling else 0.0, 0.0)
+	if blackout:
+		draw_rect(Rect2(origin, Vector2(TILE, TILE)), Blackout.BLACK)
+		return
 	var variant := (grid_col * 7 + grid_row * 13) % 3
 	var base := Color("#3a4054") if variant == 0 else (Color("#343a4c") if variant == 1 else Color("#3f465c"))
 	draw_rect(Rect2(origin, Vector2(TILE, TILE)), base)

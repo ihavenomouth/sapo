@@ -8,6 +8,23 @@ const AXE_HIT_MOVE := 8.0
 ## Tolerancia para considerar que dos rocas están fusionadas en la misma columna.
 const ALIGN_TOLERANCE := 0.5
 
+## Variante visual: 0 = impar (paleta original), 1 = par (piedra algo más
+## cálida y con una grieta diagonal). Sólo cambia el dibujo, no la colisión.
+var variant: int = 0
+## En mapas "_dark" la roca se dibuja como silueta negra.
+var blackout: bool = false
+
+const Blackout := preload("res://scripts/blackout_style.gd")
+const BASE_COLOR := Color("#6a6f80")
+const TOP_COLOR := Color("#9299ad")
+const SHADOW_COLOR := Color("#444958")
+const MARK_COLOR := Color("#4f5464")
+const EVEN_BASE_COLOR := Color("#74717f")
+const EVEN_TOP_COLOR := Color("#a29dac")
+const EVEN_SHADOW_COLOR := Color("#4b4756")
+const EVEN_MARK_COLOR := Color("#57515f")
+const EVEN_CRACK_COLOR := Color("#3c3846")
+
 var _push_cooldown: float = 0.0
 var _shape := RectangleShape2D.new()
 
@@ -121,11 +138,29 @@ func _draw() -> void:
 	# Roca minimalista de 24x24 que llena todo el tile (sin margen inferior),
 	# con esquinas redondeadas en chaflán de 3 px para que al apoyarse o
 	# apilarse no quede hueco negro entre rocas ni contra el suelo.
-	_draw_band(0, 24, Color("#6a6f80"))
-	_draw_band(0, 6, Color("#9299ad"))
-	_draw_band(19, 24, Color("#444958"))
-	draw_rect(Rect2(7.0, 10.0, 3.0, 6.0), Color("#4f5464"))
-	draw_rect(Rect2(14.0, 13.0, 4.0, 3.0), Color("#4f5464"))
+	var even := variant == 1
+	if blackout:
+		_draw_band(0, 24, Blackout.BLACK)
+		return
+	_draw_band(0, 24, EVEN_BASE_COLOR if even else BASE_COLOR)
+	_draw_band(0, 6, EVEN_TOP_COLOR if even else TOP_COLOR)
+	_draw_band(19, 24, EVEN_SHADOW_COLOR if even else SHADOW_COLOR)
+	var mark := EVEN_MARK_COLOR if even else MARK_COLOR
+	draw_rect(Rect2(7.0, 10.0, 3.0, 6.0), mark)
+	draw_rect(Rect2(14.0, 13.0, 4.0, 3.0), mark)
+	if even:
+		# Grieta diagonal y pequeña muesca: sólo un detalle para distinguir
+		# las rocas pares de las impares sin cambiar su silueta.
+		draw_rect(Rect2(4.0, 7.0, 2.0, 2.0), EVEN_CRACK_COLOR)
+		draw_rect(Rect2(6.0, 9.0, 2.0, 2.0), EVEN_CRACK_COLOR)
+		draw_rect(Rect2(8.0, 11.0, 2.0, 2.0), EVEN_CRACK_COLOR)
+		draw_rect(Rect2(10.0, 13.0, 2.0, 2.0), EVEN_CRACK_COLOR)
+		draw_rect(Rect2(18.0, 5.0, 2.0, 2.0), EVEN_TOP_COLOR)
+
+
+## Color de la banda superior de la roca según su variante (para pruebas).
+static func top_color_for_variant(rock_variant: int) -> Color:
+	return EVEN_TOP_COLOR if rock_variant == 1 else TOP_COLOR
 
 
 func _draw_band(y_from: int, y_to: int, color: Color) -> void:

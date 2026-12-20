@@ -6,6 +6,8 @@ signal inventory_changed
 
 var has_axe: bool = false
 var has_key: bool = false
+## Muertes del sapo en la partida actual (se muestra en la pantalla de FIN).
+var deaths: int = 0
 
 ## Celdas de cancelas ya abiertas durante la partida, indexadas por
 ## "nivel:col,fila". Persisten al cambiar de pantalla; se limpian al empezar
@@ -69,13 +71,14 @@ func _decorate_level_with_waterfall(level: Node) -> void:
 			var node2d := child as Node2D
 			if node2d != null:
 				node2d.z_index = WATERFALL_FOREGROUND_Z
+	var blackout: bool = bool(level.get("_blackout"))
 	var foreground: Node2D = TerrainForegroundScript.new()
 	foreground.name = "TerrainForeground"
-	foreground.setup(rows)
+	foreground.setup(rows, blackout)
 	level.add_child(foreground)
 	var waterfall: Node2D = WaterfallLayerScript.new()
 	waterfall.name = "WaterfallLayer"
-	waterfall.setup(rows)
+	waterfall.setup(rows, blackout)
 	level.add_child(waterfall)
 
 
@@ -145,9 +148,14 @@ func use_key() -> void:
 	play_sfx("collect")
 
 
+func register_death() -> void:
+	deaths += 1
+
+
 func reset_inventory() -> void:
 	has_axe = false
 	has_key = false
+	deaths = 0
 	opened_locks.clear()
 	last_played_sfx = ""
 	inventory_changed.emit()

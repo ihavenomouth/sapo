@@ -3,13 +3,20 @@ extends Area2D
 ## pasos de 6 px, como las rocas, hasta apoyarse en un sólido o plataforma.
 
 const Icons := preload("res://scripts/icons.gd")
+const GlowHalo := preload("res://scripts/glow_halo.gd")
 
 const TILE := 24.0
 const STEP := 6.0
 const SCREEN_HEIGHT := 216.0
 const FALL_SHAPE := Vector2(20.0, 20.0)
 const SUPPORT_WIDTH := 16.0
+const GLOW_RADIUS := 19.0
+const GLOW_COLOR := Color("#ffe08a")
+const GLOW_PULSE_SPEED := 2.8
+const GLOW_PULSE_AMOUNT := 0.13
 
+## En mapas "_dark" la llave conserva su color (es una de las excepciones).
+var blackout: bool = false
 var _shape := RectangleShape2D.new()
 
 
@@ -20,6 +27,15 @@ func _ready() -> void:
 		return
 	body_entered.connect(_on_body_entered)
 	_shape.size = FALL_SHAPE
+	if not blackout:
+		_add_glow()
+
+
+func _add_glow() -> void:
+	var glow: Node2D = GlowHalo.new()
+	glow.call("configure", GLOW_RADIUS, GLOW_COLOR, GLOW_PULSE_SPEED, GLOW_PULSE_AMOUNT)
+	glow.position = Vector2(12.0, 12.0)
+	add_child(glow)
 
 
 func _on_body_entered(body: Node2D) -> void:

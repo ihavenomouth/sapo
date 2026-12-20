@@ -7,8 +7,9 @@ const GOLD_SHADE := Color("#c79a2e")
 const HOLE := Color("#14121a")
 
 
-static func draw_axe(canvas: CanvasItem, origin: Vector2) -> void:
-	canvas.draw_rect(Rect2(origin + Vector2(6.0, 4.0), Vector2(4.0, 11.0)), Color("#8b5a2b"))
+static func draw_axe(canvas: CanvasItem, origin: Vector2, blackout: bool = false) -> void:
+	# En mapas "_dark" el mango se vuelve negro, pero la hoja conserva su color.
+	canvas.draw_rect(Rect2(origin + Vector2(6.0, 4.0), Vector2(4.0, 11.0)), Color(0.0, 0.0, 0.0) if blackout else Color("#8b5a2b"))
 	canvas.draw_rect(Rect2(origin + Vector2(3.0, 2.0), Vector2(10.0, 5.0)), Color("#c4cbd3"))
 	canvas.draw_rect(Rect2(origin + Vector2(3.0, 6.0), Vector2(3.0, 3.0)), Color("#7f8994"))
 

@@ -11,6 +11,9 @@ var bias_x: float = 0.0
 ## Las caídas fuertes sueltan una nube algo más grande.
 var heavy: bool = false
 
+## En mapas "_dark" el polvo también es negro.
+var blackout: bool = false
+
 var _particles: Array = []
 var _age := 0.0
 
@@ -72,6 +75,8 @@ func _draw() -> void:
 			continue
 		var t := age / life
 		var color: Color = p["color"]
+		if blackout:
+			color = Color(0.0, 0.0, 0.0, 1.0)
 		color.a = clampf(1.0 - t * t, 0.0, 1.0)
 		var size: float = p["size"]
 		var wobble := sin(_age * 10.0 + float(p["phase"])) * 1.0
@@ -79,6 +84,7 @@ func _draw() -> void:
 		var pos := Vector2(p["pos"]) + Vector2(wobble, 0.0)
 		draw_rect(Rect2(pos - Vector2(size, size * 0.5), Vector2(size * 2.0, size)), color)
 		draw_rect(Rect2(pos - Vector2(size * 0.5, size * 0.75), Vector2(size, size * 0.75)), color)
-		var light := Color("#fffaf0")
-		light.a = color.a * 0.45
-		draw_rect(Rect2(pos - Vector2(size * 0.5, size * 0.5), Vector2(size, maxf(1.0, size * 0.35))), light)
+		if not blackout:
+			var light := Color("#fffaf0")
+			light.a = color.a * 0.45
+			draw_rect(Rect2(pos - Vector2(size * 0.5, size * 0.5), Vector2(size, maxf(1.0, size * 0.35))), light)
