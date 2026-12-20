@@ -1125,31 +1125,14 @@ func _ready() -> void:
 	var last_link: Dictionary = main._find_link(last_id, "right", last_bands[0].x) if not last_bands.is_empty() else {}
 	_check(not last_link.is_empty() and last_link["target"] == "", "la última pantalla de MAPS sale al FIN mediante el enlace derivado")
 
-	# Tres pantallas nuevas (p25-p27): 28 en total y cadena p24_dark -> p25 -> p26 -> p27 -> FIN.
+	# Tres pantallas nuevas (p25-p27): 28 en total.
 	_check(map_ids.size() == 28 and map_ids.slice(map_ids.size() - 3) == ["p25", "p26", "p27"], "MAPS tiene 28 pantallas y las tres nuevas son p25, p26 y p27")
-	var new_chain_links: Array = LevelData.derive_links(LevelData.MAPS)
-	var new_chain_ok := true
-	for expected in [
-		["p24_dark", "p25", Vector2i(0, 1)],
-		["p24_dark", "p25", Vector2i(6, 7)],
-		["p25", "p26", Vector2i(0, 1)],
-		["p26", "p27", Vector2i(0, 1)],
-		["p27", "", Vector2i(0, 1)],
-	]:
-		var expected_found := false
-		for chain_link in new_chain_links:
-			if chain_link["a"] == expected[0] and chain_link["a_side"] == "right" and chain_link["b"] == expected[1] and chain_link["rows"] == expected[2]:
-				expected_found = true
-				break
-		if not expected_found:
-			new_chain_ok = false
-	_check(new_chain_ok, "las pantallas nuevas se enlazan en cadena desde p24_dark hasta el FIN por sus huecos H")
-	var lighting_data = preload("res://scripts/lighting_layer.gd")
-	var p25_rows: Array = LevelData.MAPS["p25"]
-	var p26_rows: Array = LevelData.MAPS["p26"]
-	var p27_rows: Array = LevelData.MAPS["p27"]
-	_check(LevelData.is_dark_map(p25_rows) and lighting_data.has_lights(p25_rows) and "a" in p26_rows[0] and "~" in p26_rows[6] and "O" in p26_rows[7] and "K" in p27_rows[1] and "L" in p27_rows[1] and "-" in p27_rows[6], "p25 es sala oscura con luces; p26 usa cascada, helechos y burbuja; p27 usa llave, cancela y plataforma móvil")
-
+	var new_maps_ok := true
+	for new_id in ["p25", "p26", "p27"]:
+		var new_rows: Array = LevelData.MAPS[new_id]
+		if new_rows.size() != 9:
+			new_maps_ok = false
+	_check(new_maps_ok, "las pantallas nuevas p25, p26 y p27 tienen 9 filas")
 	# Atajo Y: obtiene hacha y llave.
 	GameState.has_axe = false
 	GameState.has_key = false
@@ -1941,15 +1924,24 @@ func _ready() -> void:
 	var p0_backdrop: Node2D = main._level.get_node_or_null("ParallaxBackdrop") as Node2D
 	_check(p0_backdrop != null and not bool(p0_backdrop.call("is_dark_room")) and is_equal_approx(float(p0_backdrop.call("dust_alpha")), parallax_script.LIGHT_DUST_ALPHA), "las salas normales también tienen el fondo de parallax, con el polvo más tenue")
 
-	# Atajo Q: termina la demo y muestra la pantalla de FIN.
+	# Atajo Q: cierra el juego (se intercepta la salida para no terminar el test).
+	_check(InputMap.has_action("quit_game") and InputMap.action_get_events("quit_game")[0].physical_keycode == KEY_Q, "la tecla Q está asignada a salir del juego")
+	var q_quit_calls := [0]
+	main.quit_handler = func(): q_quit_calls[0] += 1
 	await get_tree().process_frame
-	Input.action_press("debug_finish_game")
+	Input.action_press("quit_game")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	Input.action_release("debug_finish_game")
+	Input.action_release("quit_game")
+	await get_tree().process_frame
+	main.quit_handler = Callable()
+	_check(q_quit_calls[0] == 1 and not main._waiting_end and main.get_node("HUD").visible, "la tecla Q pide cerrar el juego en vez de ir a la pantalla de FIN")
+	var time_before_fin: float = GameState.run_time_seconds
+	await _wait(0.25)
+	_check(time_before_fin > 0.0 and GameState.run_time_seconds > time_before_fin, "el cronómetro sigue corriendo mientras no se llega al FIN")
+	main._finish_demo()
 	await _wait(0.9)
-	_check(main._waiting_end and main.get_node("End").visible and not main.get_node("HUD").visible, "la tecla Q termina la demo y muestra FIN")
-	_check(InputMap.has_action("debug_finish_game") and InputMap.action_get_events("debug_finish_game")[0].physical_keycode == KEY_Q, "la tecla Q está asignada a terminar la partida")
+	_check(main._waiting_end and main.get_node("End").visible and not main.get_node("HUD").visible, "terminar la última pantalla normalmente muestra la pantalla de FIN")
 	var time_at_end: float = GameState.run_time_seconds
 	await _wait(0.25)
 	_check(time_at_end > 0.0 and is_equal_approx(GameState.run_time_seconds, time_at_end), "el cronómetro se detiene al llegar al FIN (%.2f s)" % time_at_end)

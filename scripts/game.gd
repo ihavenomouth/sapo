@@ -30,6 +30,8 @@ var _timer_running: bool = false
 ## al morir o resetear la habitación se restaura tal cual estaba entonces.
 var _room_snapshot: Dictionary = {}
 var _links: Array = []
+## Si está definido, sustituye a get_tree().quit() al pulsar Q (pruebas).
+var quit_handler: Callable = Callable()
 
 
 func _ready() -> void:
@@ -50,6 +52,10 @@ func _fade_in_title() -> void:
 
 
 func _process(_delta: float) -> void:
+	if Input.is_action_just_pressed("quit_game"):
+		_quit_game()
+		return
+
 	if _waiting_title:
 		if not _busy and (Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("attack")):
 			_start_game()
@@ -69,8 +75,6 @@ func _process(_delta: float) -> void:
 		_skip_phase()
 	if not _busy and Input.is_action_just_pressed("debug_give_items"):
 		_debug_give_items()
-	if not _busy and Input.is_action_just_pressed("debug_finish_game"):
-		_debug_finish_game()
 	if not _busy and Input.is_action_just_pressed("show_map_name"):
 		_show_map_name()
 
@@ -92,11 +96,12 @@ func _debug_give_items() -> void:
 	GameState.collect_key()
 
 
-func _debug_finish_game() -> void:
-	# Atajo de depuración (Q): termina la demo y muestra la pantalla de FIN.
-	if _waiting_title or _waiting_end:
+func _quit_game() -> void:
+	# Atajo de salida (Q): cierra el juego en cualquier pantalla.
+	if quit_handler.is_valid():
+		quit_handler.call()
 		return
-	_finish_demo()
+	get_tree().quit()
 
 
 func _skip_phase() -> void:

@@ -219,7 +219,7 @@ func _setup_input() -> void:
 	_add_action("toggle_sound", [KEY_S])
 	_add_action("skip_phase", [KEY_T])
 	_add_action("debug_give_items", [KEY_Y])
-	_add_action("debug_finish_game", [KEY_Q])
+	_add_action("quit_game", [KEY_Q])
 	_add_action("show_map_name", [KEY_U])
 
 
