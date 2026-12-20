@@ -47,9 +47,11 @@
       ]
     },
     {
-      title: 'Planificado (TODO)',
+      title: 'Ambiente y efectos',
       items: [
-        { ch: 'a', name: 'Cascada', badge: 'Lote 8' }
+        { ch: 'a', name: 'Cascada' },
+        { ch: 'i', name: 'Vela (luz 1,5)' },
+        { ch: 'l', name: 'Luciérnaga (0,5)' }
       ]
     }
   ];
@@ -75,7 +77,9 @@
     'b': 'Murciélago morado',
     '<': 'Tótem fuego izq.',
     '>': 'Tótem fuego der.',
-    'a': 'Cascada (TODO Lote 8)'
+    'a': 'Cascada de agua',
+    'i': 'Vela (luz cálida 1,5 tiles)',
+    'l': 'Luciérnaga (luz fría 0,5 tile)'
   };
 
   // Application state
@@ -87,6 +91,8 @@
     zoom: 'auto',
     showGrid: true,
     showDarkOverlay: true,
+    showEffects: true,
+    showBlackout: true,
     animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     showNeighbors: true,
     showExits: true,
@@ -126,6 +132,7 @@
 
     activeRoomLabel: document.getElementById('active-room-label'),
     btnToggleDark: document.getElementById('btn-toggle-dark'),
+    btnToggleBlackout: document.getElementById('btn-toggle-blackout'),
     btnUndo: document.getElementById('btn-undo'),
     btnRedo: document.getElementById('btn-redo'),
     btnFrameRoom: document.getElementById('btn-frame-room'),
@@ -144,6 +151,8 @@
     warningsBar: document.getElementById('warnings-bar'),
     chkGrid: document.getElementById('chk-grid'),
     chkDarkOverlay: document.getElementById('chk-dark-overlay'),
+    chkEffects: document.getElementById('chk-effects'),
+    chkBlackout: document.getElementById('chk-blackout'),
     chkAnimate: document.getElementById('chk-animate'),
     chkNeighbors: document.getElementById('chk-neighbors'),
     chkExits: document.getElementById('chk-exits'),
@@ -357,12 +366,15 @@
     const exitInfo = state.showExits
       ? P.getExitInfoForRoom(state.maps, state.activeIndex)
       : null;
+    const blackoutActive = state.showBlackout && P.isBlackoutLevel(room.id);
 
     R.renderRoom(mainCtx, room.rows, {
       time: animTime,
       animate: state.animate,
       showGrid: state.showGrid,
       showDarkOverlay: state.showDarkOverlay,
+      showEffects: state.showEffects,
+      blackout: blackoutActive,
       showExitMarkers: state.showExits,
       exitInfo
     });
@@ -430,24 +442,24 @@
     const next = state.maps[state.activeIndex + 1] || null;
 
     if (prev) {
-      R.renderEdgeStrip(leftCtx, prev.rows, 'right');
+      R.renderEdgeStrip(leftCtx, prev.rows, 'right', state.showBlackout && P.isBlackoutLevel(prev.id));
       els.neighborLeftLabel.textContent = prev.id;
       els.neighborLeftWrap.classList.remove('is-empty');
       els.neighborLeftWrap.title = `Ir a ${prev.id} (borde derecho)`;
     } else {
-      R.renderEdgeStrip(leftCtx, null, 'right');
+      R.renderEdgeStrip(leftCtx, null, 'right', false);
       els.neighborLeftLabel.textContent = 'inicio';
       els.neighborLeftWrap.classList.add('is-empty');
       els.neighborLeftWrap.title = 'Primera sala';
     }
 
     if (next) {
-      R.renderEdgeStrip(rightCtx, next.rows, 'left');
+      R.renderEdgeStrip(rightCtx, next.rows, 'left', state.showBlackout && P.isBlackoutLevel(next.id));
       els.neighborRightLabel.textContent = next.id;
       els.neighborRightWrap.classList.remove('is-empty');
       els.neighborRightWrap.title = `Ir a ${next.id} (borde izquierdo)`;
     } else {
-      R.renderEdgeStrip(rightCtx, null, 'left');
+      R.renderEdgeStrip(rightCtx, null, 'left', false);
       els.neighborRightLabel.textContent = 'FIN';
       els.neighborRightWrap.classList.add('is-empty');
       els.neighborRightWrap.title = 'Última sala (las salidas derechas van al final)';
@@ -480,6 +492,8 @@
       const tctx = thumb.getContext('2d');
       R.renderRoom(tctx, room.rows, {
         showDarkOverlay: state.showDarkOverlay,
+        showEffects: state.showEffects,
+        blackout: state.showBlackout && analysis.isBlackout,
         showGrid: false,
         animate: false
       });
@@ -493,7 +507,13 @@
 
       const tags = document.createElement('div');
       tags.className = 'room-tags';
-      if (analysis.isDark) {
+      if (analysis.isBlackout) {
+        const tag = document.createElement('span');
+        tag.className = 'room-tag blackout';
+        tag.textContent = '_dark';
+        tag.title = 'Estilo silueta negra';
+        tags.appendChild(tag);
+      } else if (analysis.isDark) {
         const tag = document.createElement('span');
         tag.className = 'room-tag dark';
         tag.textContent = 'oscura';
@@ -710,6 +730,7 @@
     els.btnRenameRoom.disabled = !hasRoom;
     els.btnDelRoom.disabled = state.maps.length <= 1;
     els.btnToggleDark.disabled = !hasRoom;
+    els.btnToggleBlackout.disabled = !hasRoom;
     els.btnFrameRoom.disabled = !hasRoom;
     els.btnClearRoom.disabled = !hasRoom;
     els.btnCopyRoom.disabled = !hasRoom;
@@ -718,6 +739,8 @@
       els.activeRoomLabel.textContent = '—';
       els.btnToggleDark.textContent = 'Sala normal';
       els.btnToggleDark.classList.remove('is-dark');
+      els.btnToggleBlackout.textContent = '_dark';
+      els.btnToggleBlackout.classList.remove('is-blackout');
       els.warningsBar.hidden = true;
       els.asciiPreview.textContent = '// Importa level.gd o crea una sala';
       updateUndoRedoButtons();
@@ -729,6 +752,8 @@
     const analysis = P.analyzeRoom(room.rows, state.activeIndex, state.maps);
     els.btnToggleDark.textContent = analysis.isDark ? 'Sala oscura' : 'Sala normal';
     els.btnToggleDark.classList.toggle('is-dark', analysis.isDark);
+    els.btnToggleBlackout.textContent = analysis.isBlackout ? '_dark ✓' : '_dark';
+    els.btnToggleBlackout.classList.toggle('is-blackout', analysis.isBlackout);
 
     if (analysis.warnings.length > 0) {
       els.warningsBar.hidden = false;
@@ -931,6 +956,30 @@
     renderPalette();
     afterRoomEdit();
     toast(makeDark ? 'Convertida a sala oscura (espacios)' : 'Convertida a sala normal (puntos)');
+  }
+
+  function toggleBlackoutSuffix() {
+    const room = currentRoom();
+    if (!room) return;
+    const oldId = room.id;
+    const isNow = P.isBlackoutLevel(oldId);
+    const newId = isNow ? oldId.slice(0, -5) : `${oldId}_dark`;
+    if (!newId) {
+      toast('El identificador no puede quedar vacío', true);
+      return;
+    }
+    const existingIdx = state.maps.findIndex(m => m.id === newId);
+    if (existingIdx !== -1 && existingIdx !== state.activeIndex) {
+      toast(`Ya existe una sala llamada "${newId}"`, true);
+      return;
+    }
+    room.id = newId;
+    if (state.history[oldId]) {
+      state.history[newId] = state.history[oldId];
+      delete state.history[oldId];
+    }
+    afterRoomEdit();
+    toast(isNow ? `Quitado _dark (${newId})` : `Activado modo _dark (${newId})`);
   }
 
   function frameRoom() {
@@ -1403,6 +1452,7 @@
 
     // Stage toolbar
     els.btnToggleDark.addEventListener('click', toggleDarkMode);
+    els.btnToggleBlackout.addEventListener('click', toggleBlackoutSuffix);
     els.btnUndo.addEventListener('click', undo);
     els.btnRedo.addEventListener('click', redo);
     els.btnFrameRoom.addEventListener('click', frameRoom);
@@ -1429,6 +1479,17 @@
       state.showDarkOverlay = els.chkDarkOverlay.checked;
       renderMainCanvas();
       renderRoomList();
+    });
+    els.chkEffects.addEventListener('change', () => {
+      state.showEffects = els.chkEffects.checked;
+      renderMainCanvas();
+      renderRoomList();
+    });
+    els.chkBlackout.addEventListener('change', () => {
+      state.showBlackout = els.chkBlackout.checked;
+      renderMainCanvas();
+      renderRoomList();
+      renderNeighbors();
     });
     els.chkAnimate.checked = state.animate;
     els.chkAnimate.addEventListener('change', () => {

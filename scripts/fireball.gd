@@ -11,7 +11,6 @@ const LIFETIME := 8.0
 const SCREEN_WIDTH := 384.0
 const DESPAWN_MARGIN := 20.0
 const GlowHalo := preload("res://scripts/glow_halo.gd")
-const Blackout := preload("res://scripts/blackout_style.gd")
 ## Halo pequeño y cálido, del tamaño del de una luciérnaga pero naranja/amarillo.
 const GLOW_RADIUS := 12.0
 const GLOW_COLOR := Color("#ffab3a")
@@ -23,7 +22,9 @@ const GLOW_INTENSITY := 1.0
 var direction: int = 1
 ## Índice del tótem que la disparó (1, 2, 3...), útil para las pruebas.
 var source_index: int = 1
-## En mapas "_dark" la bola es una silueta negra sin halo.
+## Se conserva para que el tótem lo asigne en mapas "_dark", pero la bola de
+## fuego es una excepción: siempre mantiene su color y su halo para que el
+## peligro se vea también en esas salas.
 var blackout: bool = false
 
 var _time: float = 0.0
@@ -48,8 +49,7 @@ func _ready() -> void:
 	collision.shape = circle
 	add_child(collision)
 	body_entered.connect(_on_body_entered)
-	if not blackout:
-		_add_glow()
+	_add_glow()
 	queue_redraw()
 
 
@@ -89,11 +89,6 @@ func _draw() -> void:
 ## `origin`. Lo comparte la silueta azul oscuro de cuando queda detrás de una
 ## cascada `a`.
 func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
-	if blackout:
-		# Silueta negra completa (cuerpo, cola y estela), sin núcleo de color.
-		for rect in [Rect2(-4.0, -4.0, 8.0, 8.0), Rect2(-5.0, -2.0, 10.0, 4.0), Rect2(-2.0, -5.0, 4.0, 10.0), Rect2(-2.0, -2.0, 4.0, 4.0)]:
-			canvas.draw_rect(Rect2(origin + rect.position, rect.size), Blackout.BLACK)
-		return
 	var back := -float(direction)
 	# Estela de chispas que queda atrás.
 	for i in range(3):

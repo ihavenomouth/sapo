@@ -308,7 +308,28 @@ const MAPS := {
 		"# O       O    #",
 		"#   O O        #",
 	],
-
+	"p23_dark": [
+		"# b       b  b <",
+		"#    #===#     <",
+		"H   O#   #==== #",
+		"######      ===#",
+		"#>             #",
+		"#    OOOOOO#OOO#",
+		"# OOO        BO#",
+		">               ",
+		"#####=====O===##",
+	],
+	"p24_dark": [
+		"# ---------- l  ",
+		"#    l       ==<",
+		"#o        l    #",
+		"# --------     # ",
+		">O    l        #",
+		"#            l #",
+		"#       l    ~ #",
+		"H l   ~    ~o~ <",
+		"#=====#===O====#",
+	],
 }
 
 @export var level_id: String = "p1"
@@ -323,6 +344,8 @@ var exit_zones: Array = []
 
 var _frog: CharacterBody2D
 var _start_position := Vector2.ZERO
+## True si el mapa trae el marcador S (posición inicial explícita).
+var _has_start_marker: bool = false
 ## Contador de murciélagos morados `b` de esta pantalla (para alternar
 ## comportamiento entre impares y pares).
 var _purple_bat_count: int = 0
@@ -415,6 +438,7 @@ func _draw_door(c: int, r: int) -> void:
 
 
 func _draw_candle(c: int, r: int) -> void:
+	# En mapas "_dark" el candelabro se dibuja como silueta negra.
 	TileArt.draw_candle(self, c, r, _blackout)
 
 
@@ -428,6 +452,7 @@ func _build() -> void:
 	_rows = rows
 	_blackout = is_blackout_level(level_id)
 	_has_lighting = LIGHTING_LAYER_SCRIPT.has_lights(rows)
+	_has_start_marker = false
 	_rock_count = 0
 
 	var solids := StaticBody2D.new()
@@ -469,6 +494,7 @@ func _build() -> void:
 					_spawn_bubble(c, r)
 				"S":
 					_start_position = Vector2(c * TILE, r * TILE)
+					_has_start_marker = true
 				"A":
 					_spawn_axe(c, r)
 				"K":
@@ -537,6 +563,7 @@ func _spawn_fireflies(rows: Array) -> void:
 
 
 func _spawn_firefly(c: int, r: int) -> void:
+	# En mapas "_dark" la luciérnaga se ve como silueta negra y sin luz.
 	var firefly: Node2D = FIREFLY_SCRIPT.new()
 	firefly.blackout = _blackout
 	firefly.configure(c, r)
@@ -554,6 +581,7 @@ func _spawn_moving_platforms(rows: Array) -> void:
 func _spawn_bubble(c: int, r: int) -> void:
 	var bubble: Area2D = BUBBLE_TILE_SCRIPT.new()
 	bubble.blackout = _blackout
+	bubble.dark_room = is_dark_map(_rows) and not _blackout
 	bubble.position = Vector2(c * TILE, r * TILE)
 	add_child(bubble)
 
@@ -746,7 +774,14 @@ func _spawn_exits() -> void:
 func _spawn_frog() -> void:
 	_frog = FROG_SCENE.instantiate()
 	_frog.blackout = _blackout
-	_frog.position = _entry_position() if entry_side != "" else _start_position
+	if entry_side != "":
+		_frog.position = _entry_position()
+	elif _has_start_marker:
+		_frog.position = _start_position
+	else:
+		# Arranque directo (START_LEVEL) en un mapa sin S: posición por defecto
+		# junto a la primera puerta H.
+		_frog.position = default_start_position(_rows)
 	add_child(_frog)
 	_frog.died.connect(_on_frog_died)
 	frog_spawned.emit(_frog)
@@ -805,6 +840,46 @@ static func first_h_entry(rows: Array) -> Dictionary:
 				finish += 1
 			return {"side": "left" if col == 0 else "right", "rows": Vector2i(start, finish)}
 	return {"side": "ground", "rows": Vector2i(-1, -1)}
+
+
+## True si la casilla (c, r) es un sitio válido para aparecer: libre y con
+## suelo justo debajo.
+static func _spawn_cell_ok(rows: Array, c: int, r: int) -> bool:
+	if r < 0 or r >= rows.size() or c < 0 or c >= 16:
+		return false
+	var row: String = rows[r]
+	var cell: String = row[c] if c < row.length() else "#"
+	if cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T"]:
+		return false
+	if r + 1 >= rows.size():
+		return false
+	var below_row: String = rows[r + 1]
+	var below: String = below_row[c] if c < below_row.length() else "#"
+	return below in ["#", "=", "o", "<", ">", "T"]
+
+
+## Posición inicial por defecto cuando el mapa no tiene marcador S (por
+## ejemplo al arrancar directamente en START_LEVEL): la primera columna en
+## el primer hueco H, en su fila baja (pisando el umbral). Si esa casilla
+## estuviera ocupada, se usa la misma fila en la siguiente columna hacia
+## dentro. Si no hay puertas H visibles, la primera casilla libre a ras de suelo.
+static func default_start_position(rows: Array) -> Vector2:
+	if rows.is_empty():
+		return Vector2.ZERO
+	var info: Dictionary = first_h_entry(rows)
+	var side: String = info["side"]
+	var band: Vector2i = info["rows"]
+	if side == "ground":
+		return ground_spawn_position(rows)
+	var col := 0 if side == "left" else 15
+	var step := 1 if side == "left" else -1
+	# Primero la fila baja del hueco H; si no, la alta.
+	for rr in [band.y, band.x]:
+		for offset in range(0, 16):
+			var c := col + step * offset
+			if _spawn_cell_ok(rows, c, rr):
+				return Vector2(float(c * TILE), float(rr * TILE))
+	return ground_spawn_position(rows)
 
 
 static func ground_spawn_position(rows: Array) -> Vector2:

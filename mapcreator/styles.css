@@ -211,6 +211,18 @@ canvas {
   color: #c7d5ff;
 }
 
+.btn-toggle.is-blackout {
+  background: #0a0c12;
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.room-tag.blackout {
+  background: #07080d;
+  color: var(--accent-gold);
+  border-color: rgba(242, 201, 76, 0.45);
+}
+
 .btn-icon {
   width: 28px;
   height: 28px;

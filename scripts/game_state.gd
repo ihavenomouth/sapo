@@ -8,6 +8,9 @@ var has_axe: bool = false
 var has_key: bool = false
 ## Muertes del sapo en la partida actual (se muestra en la pantalla de FIN).
 var deaths: int = 0
+## Tiempo total de la partida en segundos, desde que empieza el primer mapa
+## hasta que se llega al FIN (se muestra en la pantalla final).
+var run_time_seconds: float = 0.0
 
 ## Celdas de cancelas ya abiertas durante la partida, indexadas por
 ## "nivel:col,fila". Persisten al cambiar de pantalla; se limpian al empezar
@@ -152,10 +155,19 @@ func register_death() -> void:
 	deaths += 1
 
 
+func add_run_time(delta: float) -> void:
+	run_time_seconds += maxf(delta, 0.0)
+
+
+func reset_run_timer() -> void:
+	run_time_seconds = 0.0
+
+
 func reset_inventory() -> void:
 	has_axe = false
 	has_key = false
 	deaths = 0
+	run_time_seconds = 0.0
 	opened_locks.clear()
 	last_played_sfx = ""
 	inventory_changed.emit()

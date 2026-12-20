@@ -11,8 +11,72 @@
 
   const KNOWN_CHARS = new Set([
     '#', '~', '.', ' ', 'H', 'A', 'S', '=', '-', 'O', 'o',
-    '^', 'v', 'K', 'L', 'B', 'b', '<', '>', 'T', 'a'
+    '^', 'v', 'K', 'L', 'B', 'b', '<', '>', 'T', 'a', 'i', 'l'
   ]);
+
+  // scripts/blackout_style.gd :: is_blackout_level
+  function isBlackoutLevel(id) {
+    return typeof id === 'string' && id.endsWith('_dark');
+  }
+
+  // scripts/waterfall_layer.gd :: waterfall_starts
+  function waterfallStarts(rows) {
+    const starts = [];
+    for (let c = 0; c < COLS; c++) {
+      for (let r = 0; r < rows.length; r++) {
+        const row = rows[r] || '';
+        if (c < row.length && row[c] === 'a') {
+          starts.push({ c, r });
+          break;
+        }
+      }
+    }
+    return starts;
+  }
+
+  // scripts/waterfall_layer.gd :: splash_surfaces
+  function waterfallSplashSurfaces(rows) {
+    const surfaces = [];
+    const starts = waterfallStarts(rows);
+    for (let i = 0; i < starts.length; i++) {
+      const { c, r: startR } = starts[i];
+      for (let r = startR + 1; r < rows.length; r++) {
+        const row = rows[r] || '';
+        if (c >= row.length) continue;
+        const cell = row[c];
+        if (cell !== '#' && cell !== '=') continue;
+        const aboveRow = rows[r - 1] || '';
+        const above = c < aboveRow.length ? aboveRow[c] : '';
+        if (above !== '#' && above !== '=') {
+          surfaces.push({ c, r });
+        }
+      }
+    }
+    return surfaces;
+  }
+
+  // scripts/lighting_layer.gd :: candle_cells / firefly_cells
+  function candleCells(rows) {
+    const cells = [];
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r] || '';
+      for (let c = 0; c < row.length; c++) {
+        if (row[c] === 'i') cells.push({ c, r });
+      }
+    }
+    return cells;
+  }
+
+  function fireflyCells(rows) {
+    const cells = [];
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r] || '';
+      for (let c = 0; c < row.length; c++) {
+        if (row[c] === 'l') cells.push({ c, r });
+      }
+    }
+    return cells;
+  }
 
   function normalizeRow(row, fillChar) {
     const pad = fillChar !== undefined ? fillChar : '.';
@@ -206,6 +270,8 @@
   }
 
   function analyzeRoom(rows, roomIndex, mapsList) {
+    const roomObj = mapsList && roomIndex >= 0 ? mapsList[roomIndex] : null;
+    const isBlackout = roomObj ? isBlackoutLevel(roomObj.id) : false;
     const warnings = [];
     let hasSpace = false;
     let hasDot = false;
@@ -217,6 +283,9 @@
     let keys = 0;
     let locks = 0;
     let axes = 0;
+    let candles = 0;
+    let fireflies = 0;
+    let waterfalls = 0;
     const unknown = new Set();
 
     for (let r = 0; r < rows.length; r++) {
@@ -236,6 +305,9 @@
         else if (ch === 'K') keys++;
         else if (ch === 'L') locks++;
         else if (ch === 'A') axes++;
+        else if (ch === 'i') candles++;
+        else if (ch === 'l') fireflies++;
+        else if (ch === 'a') waterfalls++;
         if (!KNOWN_CHARS.has(ch)) unknown.add(ch);
       }
     }
@@ -243,11 +315,14 @@
     if (hasSpace && hasDot) {
       warnings.push('Mezcla de puntos (.) y espacios ( ). En el juego NO se oscurecerá.');
     }
+    if (isBlackout && (candles > 0 || fireflies > 0)) {
+      warnings.push('En salas _dark las velas (i) y luciérnagas (l) se ocultan y no iluminan.');
+    }
     if (starts > 1) {
       warnings.push(`Hay ${starts} posiciones iniciales (S); solo se usará la última.`);
     }
     if (unknown.size > 0) {
-      warnings.push(`Símbolos no reconocidos: ${Array.from(unknown).join(', ')}`);
+      warnings.push(`Símbolos sin implementar en el juego: ${Array.from(unknown).join(', ')}`);
     }
 
     const exitInfo = mapsList ? getExitInfoForRoom(mapsList, roomIndex) : null;
@@ -261,8 +336,9 @@
 
     return {
       isDark: hasSpace && !hasDot,
+      isBlackout,
       mixedEmpty: hasSpace && hasDot,
-      stats: { starts, batsRed, batsPurple, totems, rocks, keys, locks, axes },
+      stats: { starts, batsRed, batsPurple, totems, rocks, keys, locks, axes, candles, fireflies, waterfalls },
       warnings,
       exitInfo
     };
@@ -414,8 +490,13 @@
     normalizeRows,
     createEmptyRoom,
     isDarkMap,
+    isBlackoutLevel,
     setRoomDark,
     platformRuns,
+    waterfallStarts,
+    waterfallSplashSurfaces,
+    candleCells,
+    fireflyCells,
     edgeOpenings,
     matchEdgeOpenings,
     deriveLinks,

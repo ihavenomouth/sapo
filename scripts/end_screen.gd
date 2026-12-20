@@ -66,7 +66,7 @@ func _draw() -> void:
 	_draw_frame(Vector2(frames_x, 144.0), GameState.has_axe, "axe")
 	_draw_frame(Vector2(frames_x + FRAME.x + 8.0, 144.0), GameState.has_key, "key")
 
-	draw_string(_font, Vector2(0.0, DEATH_TEXT_Y), death_text(), HORIZONTAL_ALIGNMENT_CENTER, W, NOTICE_SIZE, Color("#c7d2e4"))
+	draw_string(_font, Vector2(0.0, DEATH_TEXT_Y), stats_text(), HORIZONTAL_ALIGNMENT_CENTER, W, NOTICE_SIZE, Color("#c7d2e4"))
 
 	if fmod(_time, 1.0) < 0.65:
 		draw_string(_font, Vector2(0.0, 202.0), "PULSA X PARA VOLVER AL TÍTULO", HORIZONTAL_ALIGNMENT_CENTER, W, NOTICE_SIZE, Color("#8fd36a"))
@@ -79,6 +79,25 @@ static func death_text_for(count: int) -> String:
 
 func death_text() -> String:
 	return death_text_for(GameState.deaths)
+
+
+## Texto del tiempo total de partida en formato mm:ss (minutos totales).
+static func time_text_for(seconds: float) -> String:
+	var total := maxi(0, int(floor(seconds)))
+	return "TIEMPO: %02d:%02d" % [total / 60, total % 60]
+
+
+func time_text() -> String:
+	return time_text_for(GameState.run_time_seconds)
+
+
+## Línea de estadísticas bajo el inventario: tiempo total y muertes.
+static func stats_text_for(seconds: float, count: int) -> String:
+	return "%s    %s" % [time_text_for(seconds), death_text_for(count)]
+
+
+func stats_text() -> String:
+	return stats_text_for(GameState.run_time_seconds, GameState.deaths)
 
 
 func _draw_background() -> void:

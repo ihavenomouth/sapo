@@ -79,6 +79,10 @@ var _freeze_timer: float = 0.0
 var _max_fall_speed: float = 0.0
 var _recoil_timer: float = 0.0
 var _recoil_direction: int = 0
+## Impulso vertical de la primera burbuja tocada en el frame de física; las
+## demás burbujas del mismo frame no lo suman. Se aplica en el siguiente
+## _physics_process.
+var _bubble_impulse_pending: float = 0.0
 ## Última dirección de movimiento pedida por el jugador (-1, 0, 1), para
 ## detectar arranques, frenazos y cambios bruscos de dirección y soltar polvo.
 var _last_input_dir: int = 0
@@ -98,6 +102,10 @@ func _ready() -> void:
 	# Capa 1: sólidos. Capa 2: plataformas atravesables.
 	set_collision_mask_value(1, true)
 	set_collision_mask_value(2, true)
+	# El salto es siempre fijo (400 px/s): al saltar desde una roca que rebota
+	# o una plataforma móvil no se hereda su velocidad vertical, que disparaba
+	# el salto a casi el doble cuando la roca subía.
+	platform_on_leave = CharacterBody2D.PLATFORM_ON_LEAVE_DO_NOTHING
 
 
 ## Activa la paleta clara del sapo en salas oscuras normales. En salas
@@ -113,6 +121,7 @@ func _physics_process(delta: float) -> void:
 		_update_death(delta)
 		return
 
+	_apply_pending_bubble_impulse()
 	_idle_bob_clock = fmod(_idle_bob_clock + delta, IDLE_BOB_INTERVAL)
 	_idle_blink_clock = fmod(_idle_blink_clock + delta, IDLE_BLINK_INTERVAL)
 	_idle_puff_clock = fmod(_idle_puff_clock + delta, IDLE_PUFF_INTERVAL)
@@ -253,7 +262,19 @@ func bounce_from_bubble(from_below: bool) -> void:
 	if not alive or not active:
 		return
 	# Desde arriba impulsa como un salto normal; desde abajo, con más fuerza.
-	velocity.y = -(BUBBLE_BOUNCE_BELOW if from_below else BUBBLE_BOUNCE_ABOVE)
+	# Si en el mismo frame se tocan varias burbujas, sólo cuenta una (la de
+	# mayor impulso): no se acumulan. Así caer sobre dos burbujas contiguas
+	# salta igual que caer sobre una.
+	var impulse := BUBBLE_BOUNCE_BELOW if from_below else BUBBLE_BOUNCE_ABOVE
+	_bubble_impulse_pending = maxf(_bubble_impulse_pending, impulse)
+
+
+func _apply_pending_bubble_impulse() -> void:
+	if is_zero_approx(_bubble_impulse_pending):
+		return
+	var total := _bubble_impulse_pending
+	_bubble_impulse_pending = 0.0
+	velocity.y = -total
 	_jump_stretch_timer = JUMP_STRETCH_TIME
 	_jump_buffer = 0.0
 	_coyote = 0.0
@@ -345,6 +366,7 @@ func die() -> void:
 	_death_velocity_y = DEATH_JUMP_VELOCITY
 	_death_time = 0.0
 	_death_emitted = false
+	_bubble_impulse_pending = 0.0
 	# Fuera del grupo y sin colisión: ya no activa salidas ni peligros.
 	remove_from_group("player")
 	collision_layer = 0

@@ -1,9 +1,9 @@
 extends Area2D
 ## Burbuja `O`: tile traspasable que hace saltar al sapo automáticamente.
 ## Si cae sobre ella desde arriba, rebota con la potencia de un salto normal;
-## si llega desde abajo, el impulso es mayor. Sólo visual y física para el
-## sapo: no bloquea ni afecta a enemigos. Permanece fija en su tile (Area2D
-## sin gravedad); su animación es sólo visual.
+## si llega desde abajo, el impulso es mayor. Las rocas también rebotan al
+## caer encima (lo gestiona scripts/rock.gd). No bloquea ni afecta a enemigos.
+## Permanece fija en su tile (Area2D sin gravedad); su animación es visual.
 
 const TILE := 24.0
 const BOUNCE_FROM_ABOVE := 400.0
@@ -33,6 +33,9 @@ const BOUNCE_EXPAND_SCALE := 1.28
 
 ## En mapas "_dark" la burbuja es una silueta negra sin halo de color.
 var blackout: bool = false
+## En salas oscuras normales el halo se dibuja por encima del velo (z=55),
+## igual que el de la bola de fuego, para que no quede apagado.
+var dark_room: bool = false
 var _time := 0.0
 var _bounce_time := -1.0
 var _glow: Node2D
@@ -58,7 +61,7 @@ func _ready() -> void:
 
 func _add_glow() -> void:
 	_glow = GlowHalo.new()
-	_glow.call("configure", GLOW_RADIUS, GLOW_COLOR, GLOW_PULSE_SPEED, GLOW_PULSE_AMOUNT)
+	_glow.call("configure", GLOW_RADIUS, GLOW_COLOR, GLOW_PULSE_SPEED, GLOW_PULSE_AMOUNT, 0.0, 1.0, dark_room)
 	_glow.position = Vector2(TILE * 0.5, TILE * 0.5)
 	add_child(_glow)
 
@@ -81,9 +84,14 @@ func _on_body_entered(body: Node2D) -> void:
 	if character == null:
 		return
 	# Rebote visual de la burbuja al ser pisada/tocada.
-	_bounce_time = 0.0
+	play_bounce()
 	var rising: bool = character.velocity.y < -1.0
 	character.bounce_from_bubble(rising)
+
+
+## Dispara la animación de encogerse/expandirse (también al rebotar rocas).
+func play_bounce() -> void:
+	_bounce_time = 0.0
 
 
 ## Giro actual de la burbuja (radianes): vaivén suave alrededor de 0.

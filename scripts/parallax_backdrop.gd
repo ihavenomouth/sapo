@@ -10,8 +10,11 @@ extends Node2D
 ##
 ## También dibuja motas de polvo a la deriva; en las salas oscuras (mapas con
 ## espacios en vez de puntos) son algo más visibles, como polvo iluminado
-## por las velas y luciérnagas.
+## por las velas y luciérnagas. En los mapas "_dark" no se dibujan los arcos
+## ni los pilares del fondo (podrían confundirse con terreno), pero sí las
+## motas de polvo, en negro como el resto de la sala.
 
+const Blackout := preload("res://scripts/blackout_style.gd")
 const SCREEN_SIZE := Vector2(384.0, 216.0)
 const BACKDROP_Z := -20
 const BASE_COLOR := Color("#0a0d16")
@@ -26,8 +29,7 @@ const DUST_COLOR := Color("#c9dcff")
 const DUST_COUNT := 24
 const DARK_DUST_ALPHA := 0.62
 const LIGHT_DUST_ALPHA := 0.28
-
-const Blackout := preload("res://scripts/blackout_style.gd")
+const BLACKOUT_DUST_ALPHA := 0.85
 
 var _is_dark: bool = false
 var _blackout: bool = false
@@ -103,7 +105,7 @@ func is_dark_room() -> bool:
 
 func dust_alpha() -> float:
 	if _blackout:
-		return 0.0
+		return BLACKOUT_DUST_ALPHA
 	return DARK_DUST_ALPHA if _is_dark else LIGHT_DUST_ALPHA
 
 
@@ -111,47 +113,49 @@ func is_blackout() -> bool:
 	return _blackout
 
 
+## En mapas "_dark" no se dibujan arcos ni pilares: son adornos que podrían
+## confundirse con muros o plataformas. El polvo sí se mantiene.
+func shows_decorations() -> bool:
+	return not _blackout
+
+
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, SCREEN_SIZE), BASE_COLOR)
 	if _blackout:
-		# Fondo de sala _dark: sólo siluetas negras, sin polvo ni color.
-		_draw_far_layer(_offsets[0], true)
-		_draw_near_layer(_offsets[1], true)
+		_draw_dust()
 		return
 	_draw_far_layer(_offsets[0])
 	_draw_near_layer(_offsets[1])
 	_draw_dust()
 
 
-func _draw_far_layer(offset: Vector2, blackout: bool = false) -> void:
+func _draw_far_layer(offset: Vector2) -> void:
 	# Arcos y columnas lejanas, apenas unos tonos por encima del fondo.
-	var color := Blackout.BLACK if blackout else FAR_SILHOUETTE_COLOR
-	var accent := Blackout.BLACK if blackout else Color("#0c111c")
 	for i in range(-1, 6):
 		var x := float(i) * 96.0 + offset.x
-		draw_rect(Rect2(x, 0.0, 18.0, SCREEN_SIZE.y), color)
-		draw_rect(Rect2(x - 10.0, 0.0, 38.0, 10.0), color)
-		draw_rect(Rect2(x - 5.0, 10.0, 28.0, 6.0), color)
-		draw_rect(Rect2(x + 18.0, 16.0, 3.0, SCREEN_SIZE.y - 16.0), accent)
+		draw_rect(Rect2(x, 0.0, 18.0, SCREEN_SIZE.y), FAR_SILHOUETTE_COLOR)
+		draw_rect(Rect2(x - 10.0, 0.0, 38.0, 10.0), FAR_SILHOUETTE_COLOR)
+		draw_rect(Rect2(x - 5.0, 10.0, 28.0, 6.0), FAR_SILHOUETTE_COLOR)
+		draw_rect(Rect2(x + 18.0, 16.0, 3.0, SCREEN_SIZE.y - 16.0), Color("#0c111c"))
 
 
-func _draw_near_layer(offset: Vector2, blackout: bool = false) -> void:
+func _draw_near_layer(offset: Vector2) -> void:
 	# Pilares cercanos más estrechos y algo más marcados; su desplazamiento
 	# es mayor que el de los arcos para que se note la separación de planos.
-	var color := Blackout.BLACK if blackout else NEAR_SILHOUETTE_COLOR
-	var joint := Blackout.BLACK if blackout else Color("#0c131f")
 	for i in range(-1, 4):
 		var x := 36.0 + float(i) * 144.0 + offset.x
-		draw_rect(Rect2(x, 0.0, 10.0, SCREEN_SIZE.y), color)
-		draw_rect(Rect2(x - 3.0, 0.0, 16.0, 8.0), color)
-		draw_rect(Rect2(x - 3.0, SCREEN_SIZE.y - 14.0, 16.0, 14.0), color)
+		draw_rect(Rect2(x, 0.0, 10.0, SCREEN_SIZE.y), NEAR_SILHOUETTE_COLOR)
+		draw_rect(Rect2(x - 3.0, 0.0, 16.0, 8.0), NEAR_SILHOUETTE_COLOR)
+		draw_rect(Rect2(x - 3.0, SCREEN_SIZE.y - 14.0, 16.0, 14.0), NEAR_SILHOUETTE_COLOR)
 		# Juntas de los bloques del pilar.
 		for row in range(24, 200, 24):
-			draw_rect(Rect2(x, float(row) + offset.y * 0.5, 10.0, 1.0), joint)
+			draw_rect(Rect2(x, float(row) + offset.y * 0.5, 10.0, 1.0), Color("#0c131f"))
 
 
 func _draw_dust() -> void:
 	var alpha := dust_alpha()
+	var dust_color := Blackout.BLACK if _blackout else DUST_COLOR
+	var halo_factor := 0.40 if _blackout else 0.24
 	for i in range(DUST_COUNT):
 		var speed := 3.0 + float(i % 5) * 1.1
 		var seed_x := fmod(float(i) * 97.0 + 31.0, SCREEN_SIZE.x)
@@ -166,5 +170,5 @@ func _draw_dust() -> void:
 		var px := roundf(x)
 		var py := roundf(y)
 		var mote_alpha := minf(1.0, alpha * twinkle)
-		draw_rect(Rect2(px - 1.0, py - 1.0, size + 2.0, size + 2.0), Color(DUST_COLOR.r, DUST_COLOR.g, DUST_COLOR.b, mote_alpha * 0.24))
-		draw_rect(Rect2(px, py, size, size), Color(DUST_COLOR.r, DUST_COLOR.g, DUST_COLOR.b, mote_alpha))
+		draw_rect(Rect2(px - 1.0, py - 1.0, size + 2.0, size + 2.0), Color(dust_color.r, dust_color.g, dust_color.b, mote_alpha * halo_factor))
+		draw_rect(Rect2(px, py, size, size), Color(dust_color.r, dust_color.g, dust_color.b, mote_alpha))

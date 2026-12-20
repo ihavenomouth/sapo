@@ -182,6 +182,11 @@ Cómo se vería aproximadamente:
 - [x] Resplandor dinámico en el hacha, la llave, las bolas de fuego y las burbujas.
 
 - [x] Micro-parallax de fondo con polvo flotante.
+- [x] Halos de burbujas visibles también en salas oscuras (por encima del velo).
+- [x] En mapas `_dark`: bola de fuego visible con color/halo y adornos de fondo ocultos.
+- [x] Arranque directo en mapas sin S: primera columna en el primer hueco H (o siguiente columna si está ocupada).
+- [x] Las rocas rebotan al caer sobre una burbuja (arco de 3 tiles, con animación de la burbuja).
+- [x] FIX: caer sobre dos burbujas a la vez no duplica el impulso vertical (salta como con una sola).
 
 - [x] Polvo en suspensión más abundante y visible (24 motas con halo tenue, más opacas en salas oscuras).
 
@@ -198,5 +203,8 @@ Cómo se vería aproximadamente:
 - [x] Los pinchos tienen demasiada definición y deberían parecer más pixelados.
 
 - [x] Debería contarse el número de muertes y mostrarla en la pantalla de fin.
+- [x] Mostrar en la pantalla de fin el tiempo total de la partida (TIEMPO: mm:ss) desde el primer mapa hasta el FIN.
+- [x] En mapas `_dark`: velas y luciérnagas visibles en silueta negra; el polvo flotante también se ve (en negro); los helechos `~` se dibujan sin la base verde oscura para parecerse más a un helecho.
+- [x] FIX: saltar desde una roca que rebota sobre una burbuja ya no hereda su velocidad vertical ni dispara el salto.
 
 

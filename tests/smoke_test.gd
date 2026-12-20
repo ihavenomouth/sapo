@@ -1021,10 +1021,12 @@ func _ready() -> void:
 	var respawned := _current_frog()
 	_check(main._current_id == "p0" and respawned != null and respawned != frog_death and respawned.alive and absf(respawned.position.x - p0_spawn.x) < 1.0 and absf(respawned.position.y - p0_spawn.y) < 1.0, "tras la muerte se funde a negro y se reinicia P0 en su S (%.1f,%.1f)" % [respawned.position.x if respawned != null else -1.0, respawned.position.y if respawned != null else -1.0])
 	_check(GameState.deaths == 1 and end_screen.death_text_for(3) == "MUERTES: 3" and end_screen.death_text_for(0) == "MUERTES: 0", "cada muerte del sapo suma 1 al contador y la pantalla de FIN lo muestra como MUERTES: N")
+	_check(GameState.run_time_seconds > 0.0 and end_screen.time_text_for(923.9) == "TIEMPO: 15:23" and end_screen.time_text_for(0.0) == "TIEMPO: 00:00" and end_screen.stats_text_for(923.0, 3) == "TIEMPO: 15:23    MUERTES: 3", "el cronómetro de la partida corre desde el primer mapa y se formatea como TIEMPO: mm:ss (15:23)")
 	# Reiniciar partida (no resetear sala) pone el contador a cero.
 	var deaths_before_restart: int = GameState.deaths
+	GameState.run_time_seconds = 42.0
 	GameState.reset_inventory()
-	_check(GameState.deaths == 0 and deaths_before_restart == 1, "empezar una partida nueva reinicia el contador de muertes")
+	_check(GameState.deaths == 0 and deaths_before_restart == 1 and is_zero_approx(GameState.run_time_seconds), "empezar una partida nueva reinicia el contador de muertes y el cronómetro")
 	GameState.deaths = 1
 
 	# Atajo T: pasa a la siguiente pantalla y aparece en su primera H.
@@ -1067,6 +1069,24 @@ func _ready() -> void:
 	var info_hidden: Dictionary = LevelData.first_h_entry(hidden_both)
 	var ground_pos: Vector2 = LevelData.ground_spawn_position(hidden_both)
 	_check(info_hidden["side"] == "ground" and absf(ground_pos.x - 24.0) < 0.5 and absf(ground_pos.y - 168.0) < 0.5, "con ambas puertas ocultas T aparece en la primera casilla libre a ras de suelo (%.1f,%.1f)" % [ground_pos.x, ground_pos.y])
+	# Arranque directo en mapas sin S (START_LEVEL = p4 / p8): primera columna,
+	# primer hueco H; si la casilla está ocupada, misma fila en la siguiente columna.
+	var default_p4: Vector2 = LevelData.default_start_position(LevelData.MAPS["p4"])
+	var default_p8: Vector2 = LevelData.default_start_position(LevelData.MAPS["p8"])
+	_check(default_p4 == Vector2(0.0, 168.0) and default_p8 == Vector2(0.0, 168.0), "sin marcador S el sapo aparece en la primera columna, en el primer hueco H (p4 y p8: %.0f,%.0f)" % [default_p4.x, default_p4.y])
+	var occupied_h_rows := [
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"H..............#",
+		"^#.............#",
+		"################",
+	]
+	var fallback_start: Vector2 = LevelData.default_start_position(occupied_h_rows)
+	_check(fallback_start == Vector2(24.0, 144.0), "si la casilla del primer H está ocupada, el sapo aparece en esa misma fila pero en la siguiente columna (%.0f,%.0f)" % [fallback_start.x, fallback_start.y])
 
 	# Conexiones automáticas: sin LINKS, se derivan del orden de MAPS y de los
 	# huecos no-muro en los bordes (H visibles y ~ ocultos cuentan igual).
@@ -1154,7 +1174,9 @@ func _ready() -> void:
 		var idle_scale_b: float = bubble_node.visual_scale()
 		_check(bubble_node.position.is_equal_approx(fixed_bubble_pos) and bubble_node is Area2D, "la burbuja permanece fija en su tile (Area2D sin gravedad)")
 		_check(absf(idle_rot_b - idle_rot_a) > 0.001 and absf(idle_rot_b) <= bubble_node.IDLE_ROTATION_AMPLITUDE + 0.001 and idle_scale_b >= 0.95 and idle_scale_b <= 1.05 and absf(idle_scale_b - idle_scale_a) > 0.001, "la burbuja tiene animación idle de giro y escala sin salirse de su tile")
-		_check(bubble_node.collision_mask == 4 and bubble_node.collision_layer == 0 and temp_level.get_node("Solids").get_child_count() == 34, "la burbuja sólo detecta al sapo y no añade colisión sólida")
+		_check(bubble_node.collision_mask == 4 and bubble_node.collision_layer == 0 and temp_level.get_node("Solids").get_child_count() == 34, "la burbuja sólo detecta al sapo en su Area2D y no añade colisión sólida (a las rocas las hace rebotar rock.gd)")
+		var dark_bubble_glow := _find_glow_child(bubble_node)
+		_check(dark_bubble_glow != null and bool(dark_bubble_glow.get("above_overlay")) and not dark_bubble_glow.z_as_relative and dark_bubble_glow.z_index == preload("res://scripts/glow_halo.gd").ABOVE_OVERLAY_Z, "en una sala oscura el halo de la burbuja se dibuja por encima del velo (z=55) para que se vea como con luz")
 	var temp_frog: CharacterBody2D = temp_level._frog
 	# Caída desde arriba sobre la burbuja: rebote automático.
 	temp_frog.position = Vector2(72.0, -60.0)
@@ -1197,6 +1219,139 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	_check(not temp_frog.alive, "los pinchos v hacia abajo matan al sapo al tocarlos")
 	temp_level.queue_free()
+	await get_tree().physics_frame
+
+	# Dos burbujas a la vez: el impulso no se duplica (salta como con una).
+	var double_bubble_level: Node2D = preload("res://scenes/level.tscn").instantiate()
+	double_bubble_level.level_id = "test_double_bubble"
+	double_bubble_level.position = Vector2(1400.0, 0.0)
+	double_bubble_level.map_override = [
+		"#..............#",
+		"#..............#",
+		"#..OO..........#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#S.............#",
+		"################",
+	]
+	add_child(double_bubble_level)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var double_frog: CharacterBody2D = double_bubble_level._frog
+	double_frog.position = Vector2(84.0, -60.0)
+	double_frog.velocity = Vector2(0.0, 120.0)
+	var double_vel := 0.0
+	for i in range(120):
+		await get_tree().physics_frame
+		if double_frog.velocity.y < -350.0:
+			double_vel = double_frog.velocity.y
+			break
+	var double_bubbles: Array = []
+	for bubble_node2 in get_tree().get_nodes_in_group("bubbles"):
+		if double_bubble_level.is_ancestor_of(bubble_node2):
+			double_bubbles.append(bubble_node2)
+	var both_bounced := double_bubbles.size() == 2
+	for bubble_node2 in double_bubbles:
+		if float(bubble_node2.get("_bounce_time")) < 0.0:
+			both_bounced = false
+	_check(double_vel < -350.0 and double_vel > -480.0 and both_bounced, "caer sobre dos burbujas a la vez impulsa como una sola, sin duplicar el salto (vy=%.1f)" % double_vel)
+	double_bubble_level.queue_free()
+	await get_tree().physics_frame
+
+	# Rocas en burbujas: una roca que cae sobre una burbuja rebota hacia arriba
+	# y vuelve a caer; la burbuja hace su animación de rebote.
+	var rock_bounce_level: Node2D = preload("res://scenes/level.tscn").instantiate()
+	rock_bounce_level.level_id = "test_rock_bubble"
+	rock_bounce_level.position = Vector2(1600.0, 0.0)
+	rock_bounce_level.map_override = [
+		"#..............#",
+		"#..............#",
+		"#....o.........#",
+		"#..............#",
+		"#..............#",
+		"#....O.........#",
+		"#..............#",
+		"#..............#",
+		"################",
+	]
+	add_child(rock_bounce_level)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if rock_bounce_level._frog != null:
+		rock_bounce_level._frog.set_physics_process(false)
+	var bounce_rock: Node2D = null
+	var bounce_bubble: Node2D = null
+	for rock_node in get_tree().get_nodes_in_group("rocks"):
+		if rock_bounce_level.is_ancestor_of(rock_node):
+			bounce_rock = rock_node
+	for bubble_node in get_tree().get_nodes_in_group("bubbles"):
+		if rock_bounce_level.is_ancestor_of(bubble_node):
+			bounce_bubble = bubble_node
+	var bounce_min_y := 9999.0
+	var saw_bouncing := false
+	var saw_bubble_bounce := false
+	for i in range(90):
+		await get_tree().physics_frame
+		if bounce_rock == null or not is_instance_valid(bounce_rock):
+			break
+		bounce_min_y = minf(bounce_min_y, bounce_rock.position.y)
+		if bool(bounce_rock.call("is_bouncing")):
+			saw_bouncing = true
+		if bounce_bubble != null and float(bounce_bubble.get("_bounce_time")) >= 0.0:
+			saw_bubble_bounce = true
+	_check(bounce_rock != null and bounce_bubble != null and saw_bouncing and bounce_min_y <= 96.0 - 72.0 and saw_bubble_bounce, "una roca que cae sobre una burbuja rebota hacia arriba (altura %.0f px, al menos 3 tiles) y la burbuja reacciona" % (96.0 - bounce_min_y))
+	rock_bounce_level.queue_free()
+	await get_tree().physics_frame
+
+	# Saltar desde una roca que rebota no hereda su velocidad: el salto es fijo.
+	var rock_jump_level: Node2D = preload("res://scenes/level.tscn").instantiate()
+	rock_jump_level.level_id = "test_rock_jump"
+	rock_jump_level.position = Vector2(1650.0, 0.0)
+	rock_jump_level.map_override = [
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#....o.........#",
+		"#....O.........#",
+		"################",
+	]
+	add_child(rock_jump_level)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var jump_frog: CharacterBody2D = rock_jump_level._frog
+	var jump_rock: Node2D = null
+	for rock_node in get_tree().get_nodes_in_group("rocks"):
+		if rock_jump_level.is_ancestor_of(rock_node):
+			jump_rock = rock_node
+	if jump_frog != null and jump_rock != null:
+		jump_frog.set_physics_process(false)
+		jump_frog.position = Vector2(jump_rock.position.x, jump_rock.position.y - 24.0)
+		jump_frog.velocity = Vector2.ZERO
+		jump_frog.set_physics_process(true)
+		var jumping_from_rising_rock := false
+		for i in range(180):
+			await get_tree().physics_frame
+			if jump_frog.is_on_floor() and jump_frog.get_platform_velocity().y < -100.0:
+				jumping_from_rising_rock = true
+				break
+		var jump_start_y := jump_frog.position.y
+		var min_jump_vy := 0.0
+		var highest_jump_y := jump_start_y
+		Input.action_press("jump")
+		for i in range(30):
+			await get_tree().physics_frame
+			if i == 0:
+				Input.action_release("jump")
+			min_jump_vy = minf(min_jump_vy, jump_frog.velocity.y)
+			highest_jump_y = minf(highest_jump_y, jump_frog.position.y)
+		var jump_climb := jump_start_y - highest_jump_y
+		_check(jumping_from_rising_rock and jump_frog.platform_on_leave == CharacterBody2D.PLATFORM_ON_LEAVE_DO_NOTHING and min_jump_vy > -490.0 and jump_climb < 85.0, "saltar desde una roca que rebota sobre una burbuja da un salto normal (vy=%.0f, altura=%.0f px)" % [min_jump_vy, jump_climb])
+	rock_jump_level.queue_free()
 	await get_tree().physics_frame
 
 	# Lote 7: tótems < > que escupen bolas de fuego y bloques frágiles T.
@@ -1698,9 +1853,14 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	_check(bool(dark_level._blackout) and dark_level.is_dark_map(dark_level._rows) and dark_level.get_node_or_null("DarkOverlay") == null and dark_level.get_node_or_null("LightingLayer") == null, "en un mapa _dark no se añaden velo oscuro ni luces de color: todo el nivel usa el estilo negro")
 	var dark_backdrop: Node2D = dark_level.get_node_or_null("ParallaxBackdrop") as Node2D
-	_check(dark_backdrop != null and bool(dark_backdrop.call("is_blackout")) and is_zero_approx(float(dark_backdrop.call("dust_alpha"))), "el fondo de un mapa _dark también es negro y sin polvo de color")
+	_check(dark_backdrop != null and bool(dark_backdrop.call("is_blackout")) and float(dark_backdrop.call("dust_alpha")) > 0.0 and not bool(dark_backdrop.call("shows_decorations")), "en un mapa _dark no se dibujan arcos ni pilares, pero sí el polvo flotante en negro")
+	var dark_fireflies: Array = []
+	for firefly_node in get_tree().get_nodes_in_group("fireflies"):
+		if dark_level.is_ancestor_of(firefly_node):
+			dark_fireflies.append(firefly_node)
+	_check(dark_fireflies.size() == 1 and bool(dark_fireflies[0].get("blackout")), "en un mapa _dark las luciérnagas se ven como silueta negra, igual que los candelabros")
 	var dark_group_flags := true
-	for group_name in ["rocks", "bubbles", "bats", "totems", "falling_blocks", "ferns", "fireflies", "moving_platforms"]:
+	for group_name in ["rocks", "bubbles", "bats", "totems", "falling_blocks", "ferns", "moving_platforms"]:
 		var found_in_group := false
 		for node in get_tree().get_nodes_in_group(group_name):
 			if dark_level.is_ancestor_of(node):
@@ -1709,7 +1869,18 @@ func _ready() -> void:
 					dark_group_flags = false
 		if not found_in_group:
 			dark_group_flags = false
-	_check(dark_group_flags, "rocas, burbujas, murciélagos, tótems, bloques T, helechos, luciérnagas y plataformas móviles reciben el estilo negro en un mapa _dark")
+	_check(dark_group_flags, "rocas, burbujas, murciélagos, tótems, bloques T, helechos y plataformas móviles reciben el estilo negro en un mapa _dark")
+	var dark_fireball: Area2D = preload("res://scripts/fireball.gd").new()
+	dark_fireball.blackout = true
+	dark_fireball.configure(1, 1)
+	dark_fireball.set_physics_process(false)
+	dark_fireball.position = Vector2(120.0, 96.0)
+	dark_level.add_child(dark_fireball)
+	await get_tree().physics_frame
+	var dark_fireball_glow := _find_glow_child(dark_fireball)
+	_check(dark_fireball_glow != null and bool(dark_fireball_glow.get("above_overlay")) and bool(dark_fireball.get("blackout")), "en un mapa _dark la bola de fuego conserva su color y su halo para que el peligro se vea")
+	dark_fireball.queue_free()
+	await get_tree().physics_frame
 	_check(dark_level._frog.get("blackout") == true and _find_glow_child(dark_level._frog) == null and not bool(dark_level._frog.get("_dark_room")), "el sapo de un mapa _dark se dibuja negro (solo los ojos) y no lleva halo")
 	var dark_keys: Array = []
 	var dark_axes: Array = []
@@ -1754,6 +1925,9 @@ func _ready() -> void:
 	await _wait(0.9)
 	_check(main._waiting_end and main.get_node("End").visible and not main.get_node("HUD").visible, "la tecla Q termina la demo y muestra FIN")
 	_check(InputMap.has_action("debug_finish_game") and InputMap.action_get_events("debug_finish_game")[0].physical_keycode == KEY_Q, "la tecla Q está asignada a terminar la partida")
+	var time_at_end: float = GameState.run_time_seconds
+	await _wait(0.25)
+	_check(time_at_end > 0.0 and is_equal_approx(GameState.run_time_seconds, time_at_end), "el cronómetro se detiene al llegar al FIN (%.2f s)" % time_at_end)
 
 	_finish()
 

@@ -5,7 +5,7 @@ const LEVEL_SCENE := preload("res://scenes/level.tscn")
 const LevelData := preload("res://scripts/level.gd")
 
 ## Pantalla inicial de la partida (y a la que se vuelve desde el final).
-const START_LEVEL := "p7"
+const START_LEVEL := "p23_dark"
 
 ## Conexiones derivadas automáticamente de los mapas (ver derive_links en
 ## level.gd): orden de MAPS + huecos coincidentes en los bordes derecho e
@@ -24,6 +24,8 @@ var _entry_rows := Vector2i(-1, -1)
 var _busy: bool = false
 var _waiting_title: bool = true
 var _waiting_end: bool = false
+## True mientras corre el cronómetro de la partida (del primer mapa al FIN).
+var _timer_running: bool = false
 ## Estado (inventario y cancelas abiertas) al entrar en la pantalla actual:
 ## al morir o resetear la habitación se restaura tal cual estaba entonces.
 var _room_snapshot: Dictionary = {}
@@ -57,6 +59,9 @@ func _process(_delta: float) -> void:
 		if not _busy and (Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("reset_room")):
 			_restart_game()
 		return
+
+	if _timer_running:
+		GameState.add_run_time(_delta)
 
 	if not _busy and Input.is_action_just_pressed("reset_room"):
 		_reset_room()
@@ -121,11 +126,15 @@ func _start_game() -> void:
 	_title.visible = false
 	GameState.reset_inventory()
 	_hud.visible = true
+	_timer_running = false
 	_load_level(START_LEVEL, "", Vector2i(-1, -1))
 
 	var fade_in := create_tween()
 	fade_in.tween_property(_fade, "color:a", 0.0, 0.25)
 	await fade_in.finished
+	# El cronómetro empieza cuando el primer mapa ya está visible.
+	GameState.reset_run_timer()
+	_timer_running = true
 	_busy = false
 
 
@@ -260,6 +269,8 @@ func _finish_demo() -> void:
 	if _busy:
 		return
 	_busy = true
+	# El tiempo se congela al terminar el último mapa, antes del fundido a FIN.
+	_timer_running = false
 	if is_instance_valid(_level):
 		_level.set_player_active(false)
 
@@ -283,6 +294,7 @@ func _restart_game() -> void:
 		return
 	_busy = true
 	_waiting_end = false
+	_timer_running = false
 
 	var fade_out := create_tween()
 	fade_out.tween_property(_fade, "color:a", 1.0, 0.20)

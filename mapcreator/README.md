@@ -8,11 +8,15 @@ Abre directamente [`index.html`](index.html) en tu navegador (doble clic o `xdg-
 
 ## Qué incluye
 
-- **Gráficos procedurales 1:1**: reproduce el dibujo por código de `level.gd`, `fern.gd`, `rock.gd`, `lock.gd`, `icons.gd`, `bat.gd` (incluyendo la variante distinta de murciélagos morados pares), `moving_platform.gd`, `bubble_tile.gd`, `fire_totem.gd`, `fireball.gd`, `falling_block.gd` y `frog_art.gd`. También muestra una vista previa para el tile planificado `a` (cascada, Lote 8).
+- **Gráficos procedurales 1:1**: reproduce el dibujo por código de `tile_art.gd` (incluidos los pinchos pixelados escalonados y las velas `i`), `parallax_backdrop.gd`, `waterfall_layer.gd`, `terrain_foreground.gd`, `firefly.gd`, `lighting_layer.gd`, `glow_halo.gd`, `blackout_style.gd`, `fern.gd`, `rock.gd` (variantes pares/impares), `lock.gd`, `icons.gd`, `bat.gd` (murciélagos morados pares/impares), `moving_platform.gd`, `bubble_tile.gd`, `fire_totem.gd`, `fireball.gd`, `falling_block.gd` y `frog_art.gd`.
+- **Nuevos elementos**: cascada `a` (con líneas sincronizadas, salpicaduras, siluetas azul oscuro de entidades/plataformas móviles y muros `#`/`=` delante), vela `i` (luz cálida en 3 zonas de 1,5 tiles) y luciérnaga `l` (luz fría en 3 zonas de 0,5 tile).
+- **Salas oscuras y modo `_dark`**:
+  - Botón **Sala normal / Sala oscura** que alterna los vacíos entre `.` y `' '` y muestra el velo oscuro (`DARK_OVERLAY_ALPHA = 0.80`) con los recortes de luz de velas, luciérnagas y sapo.
+  - Botón **`_dark`** que añade o quita el sufijo `_dark` al nombre de la sala y activa la vista de silueta negra (manteniendo color solo en ojos del sapo, hoja del hacha, llave, cancela, ojos/colmillos de murciélagos y bolas de fuego).
+  - Casillas **Luz y fondo** y **Silueta `_dark`** abajo para alternar fácilmente entre la vista real del juego y una vista cómoda para editar.
 - **Edición con ratón**: pincel (`P`), borrador (`E`), línea (`L`), rectángulo relleno (`R`), relleno por zonas (`G`) y gotero (`I` o `Alt+clic`). Clic derecho siempre borra. `Shift` con el pincel bloquea líneas rectas.
 - **Gestión de salas**: crear, duplicar, renombrar, eliminar y reordenar arrastrando o con las flechas `▲` / `▼`. Cada sala tiene historial independiente de deshacer/rehacer (`Ctrl+Z` / `Ctrl+Y`).
 - **Conexiones automáticas**: implementa exactamente `edge_openings`, `match_edge_openings` y `derive_links` de `level.gd`. Muestra franjas con los bordes de la sala anterior y siguiente y avisa si hay salidas desalineadas.
-- **Salas oscuras**: botón **Sala normal / Sala oscura** que convierte todos los vacíos entre `.` y `' '` y previsualiza el velo oscuro (`DARK_OVERLAY_ALPHA = 0.80`).
 - **Importar y exportar**:
   - Empieza siempre vacío (y no restaura copias antiguas de `localStorage`) para trabajar siempre sobre la versión actual de `scripts/level.gd`.
   - Puedes importar `scripts/level.gd` usando **Importar level.gd**, **Pegar código** o arrastrando el fichero sobre la ventana.

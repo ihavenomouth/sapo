@@ -56,47 +56,50 @@ func _spawn_leaf_particles() -> void:
 
 func _draw() -> void:
 	var tiles := maxi(1, int(round(height_px / TILE)))
-	if blackout:
-		for i in range(tiles):
-			var tile_origin := Vector2(0.0, height_px - float(i + 1) * TILE)
-			draw_rect(Rect2(tile_origin + Vector2(3.0, 0.0), Vector2(18.0, 24.0)), Blackout.BLACK)
-			draw_rect(Rect2(tile_origin + Vector2(1.0, 4.0), Vector2(22.0, 16.0)), Blackout.BLACK)
-		return
 	for i in range(tiles):
 		_draw_tile(Vector2(0.0, height_px - float(i + 1) * TILE), (_variant + i) % 2, health <= 1)
 
 
 func _draw_tile(origin: Vector2, index: int, weakened: bool) -> void:
+	# En mapas "_dark" se omite la base verde más oscura (DARK) y las frondas
+	# y el tallo se pintan en negro: queda una silueta de helecho de verdad,
+	# con huecos entre frondas, en vez de un bloque macizo.
+	var base_color := Blackout.BLACK if blackout else DARK
+	var mid_color := Blackout.BLACK if blackout else MID
+	var light_color := Blackout.BLACK if blackout else LIGHT
+	var highlight_color := Blackout.BLACK if blackout else HIGHLIGHT
 	if weakened:
 		# Aspecto debilitado: silueta más estrecha, frondas cortas y rama rota.
-		draw_rect(Rect2(origin + Vector2(4.0, 1.0), Vector2(16.0, 23.0)), DARK)
-		draw_rect(Rect2(origin + Vector2(2.0, 6.0), Vector2(20.0, 12.0)), DARK)
-		_draw_frond(origin, -1.0, Vector2(12.0, 22.0), 3, [MID, MID, LIGHT])
-		_draw_frond(origin, 1.0, Vector2(12.0, 22.0), 3, [MID, LIGHT, LIGHT])
+		if not blackout:
+			draw_rect(Rect2(origin + Vector2(4.0, 1.0), Vector2(16.0, 23.0)), base_color)
+			draw_rect(Rect2(origin + Vector2(2.0, 6.0), Vector2(20.0, 12.0)), base_color)
+		_draw_frond(origin, -1.0, Vector2(12.0, 22.0), 3, [mid_color, mid_color, light_color])
+		_draw_frond(origin, 1.0, Vector2(12.0, 22.0), 3, [mid_color, light_color, light_color])
 		if index % 2 == 0:
-			_draw_frond(origin, -1.0, Vector2(12.0, 12.0), 2, [MID, LIGHT])
+			_draw_frond(origin, -1.0, Vector2(12.0, 12.0), 2, [mid_color, light_color])
 		else:
-			_draw_frond(origin, 1.0, Vector2(12.0, 12.0), 2, [MID, LIGHT])
+			_draw_frond(origin, 1.0, Vector2(12.0, 12.0), 2, [mid_color, light_color])
 		# Tallo partido: muñón arriba y tramo inferior.
-		draw_rect(Rect2(origin + Vector2(11.0, 0.0), Vector2(2.0, 3.0)), MID)
-		draw_rect(Rect2(origin + Vector2(11.0, 7.0), Vector2(2.0, 17.0)), MID)
-		draw_rect(Rect2(origin + Vector2(11.0, 7.0), Vector2(1.0, 17.0)), LIGHT)
+		draw_rect(Rect2(origin + Vector2(11.0, 0.0), Vector2(2.0, 3.0)), mid_color)
+		draw_rect(Rect2(origin + Vector2(11.0, 7.0), Vector2(2.0, 17.0)), mid_color)
+		draw_rect(Rect2(origin + Vector2(11.0, 7.0), Vector2(1.0, 17.0)), light_color)
 		return
 
-	# Silueta de follaje con los bordes festoneados (píxeles gordos).
-	draw_rect(Rect2(origin + Vector2(3.0, 0.0), Vector2(18.0, 24.0)), DARK)
-	draw_rect(Rect2(origin + Vector2(1.0, 4.0), Vector2(22.0, 16.0)), DARK)
+	if not blackout:
+		# Silueta de follaje con los bordes festoneados (píxeles gordos).
+		draw_rect(Rect2(origin + Vector2(3.0, 0.0), Vector2(18.0, 24.0)), base_color)
+		draw_rect(Rect2(origin + Vector2(1.0, 4.0), Vector2(22.0, 16.0)), base_color)
 
 	# Frondas inferiores y superiores, en bloques de 3x3 px.
-	_draw_frond(origin, -1.0, Vector2(12.0, 23.0), 5, [MID, MID, LIGHT, LIGHT, HIGHLIGHT])
-	_draw_frond(origin, 1.0, Vector2(12.0, 23.0), 5, [MID, MID, LIGHT, LIGHT, HIGHLIGHT])
+	_draw_frond(origin, -1.0, Vector2(12.0, 23.0), 5, [mid_color, mid_color, light_color, light_color, highlight_color])
+	_draw_frond(origin, 1.0, Vector2(12.0, 23.0), 5, [mid_color, mid_color, light_color, light_color, highlight_color])
 	var upper_shift := 0.0 if index % 2 == 0 else 1.0
-	_draw_frond(origin, -1.0, Vector2(12.0, 12.0 - upper_shift), 3, [MID, LIGHT, HIGHLIGHT])
-	_draw_frond(origin, 1.0, Vector2(12.0, 12.0 - upper_shift), 3, [MID, LIGHT, HIGHLIGHT])
+	_draw_frond(origin, -1.0, Vector2(12.0, 12.0 - upper_shift), 3, [mid_color, light_color, highlight_color])
+	_draw_frond(origin, 1.0, Vector2(12.0, 12.0 - upper_shift), 3, [mid_color, light_color, highlight_color])
 
 	# Tallo central con nervio claro.
-	draw_rect(Rect2(origin + Vector2(11.0, 0.0), Vector2(2.0, 24.0)), MID)
-	draw_rect(Rect2(origin + Vector2(11.0, 0.0), Vector2(1.0, 24.0)), LIGHT)
+	draw_rect(Rect2(origin + Vector2(11.0, 0.0), Vector2(2.0, 24.0)), mid_color)
+	draw_rect(Rect2(origin + Vector2(11.0, 0.0), Vector2(1.0, 24.0)), light_color)
 
 
 func _draw_frond(origin: Vector2, dir: float, base: Vector2, steps: int, palette: Array) -> void:

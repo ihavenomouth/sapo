@@ -7,6 +7,10 @@ const PUSH_COOLDOWN := 0.0375
 const AXE_HIT_MOVE := 8.0
 ## Tolerancia para considerar que dos rocas están fusionadas en la misma columna.
 const ALIGN_TOLERANCE := 0.5
+## Rebote de la roca al caer sobre una burbuja `O`: mismo arco gravitatorio
+## que el sapo, pero algo más potente para que pueda alcanzar repisas de 3 tiles.
+const BUBBLE_BOUNCE_SPEED := 480.0
+const BOUNCE_GRAVITY := 1333.0
 
 ## Variante visual: 0 = impar (paleta original), 1 = par (piedra algo más
 ## cálida y con una grieta diagonal). Sólo cambia el dibujo, no la colisión.
@@ -27,6 +31,11 @@ const EVEN_CRACK_COLOR := Color("#3c3846")
 
 var _push_cooldown: float = 0.0
 var _shape := RectangleShape2D.new()
+## Estado del rebote en burbuja: velocidad vertical (px/s), resto de paso
+## acumulado para avanzar en tramos de 6 px y si está rebotando.
+var _bouncing: bool = false
+var _bounce_velocity_y: float = 0.0
+var _bounce_step_debt: float = 0.0
 
 
 func _ready() -> void:
@@ -92,13 +101,95 @@ func _connected_stack() -> Array:
 func _physics_process(delta: float) -> void:
 	_push_cooldown = maxf(_push_cooldown - delta, 0.0)
 
+	if _bouncing:
+		_update_bounce(delta)
+		return
+
 	if _has_support():
+		return
+
+	# Si el siguiente paso de caída entra en una burbuja, rebota antes de
+	# atravesarla. Sólo si hay hueco encima; si está encajonada, se deja caer.
+	var below_bubble := _bubble_for_step(Vector2(0.0, STEP))
+	if below_bubble != null and _can_move(Vector2(0.0, -STEP)):
+		_start_bubble_bounce(below_bubble)
 		return
 
 	if _can_move(Vector2(0.0, STEP)):
 		position.y += STEP
 	if position.y > 216.0:
 		queue_free()
+
+
+## True si la roca está en pleno rebote sobre una burbuja.
+func is_bouncing() -> bool:
+	return _bouncing
+
+
+func _start_bubble_bounce(bubble: Node2D) -> void:
+	_bouncing = true
+	_bounce_velocity_y = -BUBBLE_BOUNCE_SPEED
+	_bounce_step_debt = 0.0
+	if bubble != null and bubble.has_method("play_bounce"):
+		bubble.call("play_bounce")
+
+
+func _update_bounce(delta: float) -> void:
+	_bounce_velocity_y += BOUNCE_GRAVITY * delta
+	_bounce_step_debt += _bounce_velocity_y * delta
+	# Se avanza en tramos de 6 px (igual que la caída normal) para conservar
+	# la alineación de la rejilla y de las pilas de rocas.
+	var guard := 0
+	while absf(_bounce_step_debt) >= STEP and guard < 8:
+		guard += 1
+		var dir := 1.0 if _bounce_step_debt > 0.0 else -1.0
+		var offset := Vector2(0.0, STEP * dir)
+		if dir > 0.0:
+			var bubble := _bubble_for_step(offset)
+			if bubble != null:
+				_start_bubble_bounce(bubble)
+				return
+			if not _can_move(offset):
+				# Ya apoyada en sólido, plataforma u otra roca: termina el rebote.
+				_bouncing = false
+				_bounce_velocity_y = 0.0
+				_bounce_step_debt = 0.0
+				return
+			position.y += STEP
+			_bounce_step_debt -= STEP
+		else:
+			if not _can_move(offset):
+				# Techo u obstáculo por encima: se corta el ascenso y empieza a caer.
+				_bouncing = false
+				_bounce_velocity_y = 0.0
+				_bounce_step_debt = 0.0
+				return
+			position.y -= STEP
+			_bounce_step_debt += STEP
+	if position.y > 216.0:
+		queue_free()
+
+
+## Burbuja cuyo tile ocuparía la roca tras dar el paso indicado (sin contar
+## el roce exacto de bordes), o null si no hay ninguna.
+func _bubble_for_step(offset: Vector2) -> Node2D:
+	var next_pos := position + offset
+	var left := next_pos.x
+	var right := next_pos.x + 24.0
+	var top := next_pos.y
+	var bottom := next_pos.y + 24.0
+	for bubble_node in get_tree().get_nodes_in_group("bubbles"):
+		var bubble := bubble_node as Node2D
+		if bubble == null or not is_instance_valid(bubble):
+			continue
+		# Sólo burbujas de esta misma pantalla.
+		if bubble.get_parent() != get_parent():
+			continue
+		var bx := bubble.position.x
+		var by := bubble.position.y
+		if left < bx + 24.0 and right > bx and top < by + 24.0 and bottom > by:
+			return bubble
+	return null
 
 
 func _has_support() -> bool:
