@@ -1125,6 +1125,31 @@ func _ready() -> void:
 	var last_link: Dictionary = main._find_link(last_id, "right", last_bands[0].x) if not last_bands.is_empty() else {}
 	_check(not last_link.is_empty() and last_link["target"] == "", "la última pantalla de MAPS sale al FIN mediante el enlace derivado")
 
+	# Tres pantallas nuevas (p25-p27): 28 en total y cadena p24_dark -> p25 -> p26 -> p27 -> FIN.
+	_check(map_ids.size() == 28 and map_ids.slice(map_ids.size() - 3) == ["p25", "p26", "p27"], "MAPS tiene 28 pantallas y las tres nuevas son p25, p26 y p27")
+	var new_chain_links: Array = LevelData.derive_links(LevelData.MAPS)
+	var new_chain_ok := true
+	for expected in [
+		["p24_dark", "p25", Vector2i(0, 1)],
+		["p24_dark", "p25", Vector2i(6, 7)],
+		["p25", "p26", Vector2i(0, 1)],
+		["p26", "p27", Vector2i(0, 1)],
+		["p27", "", Vector2i(0, 1)],
+	]:
+		var expected_found := false
+		for chain_link in new_chain_links:
+			if chain_link["a"] == expected[0] and chain_link["a_side"] == "right" and chain_link["b"] == expected[1] and chain_link["rows"] == expected[2]:
+				expected_found = true
+				break
+		if not expected_found:
+			new_chain_ok = false
+	_check(new_chain_ok, "las pantallas nuevas se enlazan en cadena desde p24_dark hasta el FIN por sus huecos H")
+	var lighting_data = preload("res://scripts/lighting_layer.gd")
+	var p25_rows: Array = LevelData.MAPS["p25"]
+	var p26_rows: Array = LevelData.MAPS["p26"]
+	var p27_rows: Array = LevelData.MAPS["p27"]
+	_check(LevelData.is_dark_map(p25_rows) and lighting_data.has_lights(p25_rows) and "a" in p26_rows[0] and "~" in p26_rows[6] and "O" in p26_rows[7] and "K" in p27_rows[1] and "L" in p27_rows[1] and "-" in p27_rows[6], "p25 es sala oscura con luces; p26 usa cascada, helechos y burbuja; p27 usa llave, cancela y plataforma móvil")
+
 	# Atajo Y: obtiene hacha y llave.
 	GameState.has_axe = false
 	GameState.has_key = false

@@ -6,8 +6,8 @@ Convención: `[SUPUESTO]` = decisión tomada para poder avanzar, pendiente de co
 
 ## 1. Objetivo y alcance
 
-- Una mazmorra, cinco pantallas fijas (P1–P5), sin scroll.
-- Objetivo: escapar. La salida está al final de P5.
+- Una mazmorra de 28 pantallas fijas (`p0`–`p27`), sin scroll.
+- Objetivo: escapar. La salida está al final de la última pantalla (`p27`).
 - Pantalla de título y pantalla de fin.
 - La pantalla inicial se define con `START_LEVEL` en `scripts/game.gd` (actualmente `p20`); desde el final se vuelve a empezar por ella.
 - Duración objetivo: no prioritaria; se ajustará al pulir la dificultad.
@@ -232,6 +232,12 @@ Reglas de diseño que salen de ahí:
 - **Pinchos pixelados:** `TileArt.draw_pit()` y `TileArt.draw_ceiling_pit()` dibujan cada pincho como seis escalones de 2 px de alto (`SPIKE_STEPS` en `scripts/tile_art.gd`), con sólo dos tonos planos (`SPIKE_BODY_COLOR` y `SPIKE_SHADOW_COLOR`) y una base metálica de dos bloques, sin brillos, degradados ni remates suaves. El resultado son pinchos de bloques gruesos, coherentes con el pixel-art de 24×24.
 - **Contador de muertes:** `GameState.deaths` es persistente durante la partida y empieza en 0. Cada muerte del sapo suma 1 (`GameState.register_death()`, llamado desde `Level._on_frog_died()`). La pantalla de fin muestra `MUERTES: N` bajo los marcos del inventario (`EndScreen.death_text_for()` / `death_text()`).
 - **Cronómetro de partida:** `GameState.run_time_seconds` acumula el tiempo transcurrido desde que aparece el primer mapa (`START_LEVEL`) hasta que se termina el último (antes del fundido a FIN). `Game._process()` llama a `GameState.add_run_time(delta)` mientras `_timer_running` está activo; el cronómetro arranca al terminar el fundido de entrada del primer mapa y se detiene al entrar en `_finish_demo()`, así que incluye muertes, reseteos y transiciones. En la pantalla de fin se muestra junto a las muertes en la misma línea (`TIEMPO: mm:ss    MUERTES: N`, minutos totales) mediante `EndScreen.time_text_for()` / `stats_text_for()` (`DEATH_TEXT_Y` en `scripts/end_screen.gd`). Empezar una partida nueva reinicia muertes y cronómetro (`GameState.reset_inventory()`).
+
+### 2.26 Niveles nuevos p25–p27
+
+- **p25 — Jardín de luciérnagas:** sala oscura (espacios en vez de puntos) iluminada por velas `i` y luciérnagas `l`, con una cascada `a` y una burbuja `O`. Se entra por la izquierda desde `p24_dark` (filas 0–1 y 6–7) y se sale por la derecha arriba (filas 0–1) subiendo por plataformas `=` de dos en dos tiles. Sin enemigos ni pinchos.
+- **p26 — La cascada del helecho:** sala iluminada con cascada `a`, hacha `A` al lado de la entrada alta, dos helechos `~` que se pueden cortar o saltar, una burbuja `O` que impulsa hasta la primera plataforma `=` y una segunda plataforma hasta la salida superior derecha. Enlaza con `p25` y `p27` por las filas 0–1.
+- **p27 — El mirador:** sala con llave `K` junto a la entrada, cancela `L` de dos tiles antes de la salida superior derecha, plataforma móvil `-`, burbuja `O`, una roca `o` empujable y luces `i`/`l`. La salida derecha (filas 0–1) es el FIN de la demo.
 
 
 

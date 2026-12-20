@@ -207,4 +207,10 @@ Cómo se vería aproximadamente:
 - [x] En mapas `_dark`: velas y luciérnagas visibles en silueta negra; el polvo flotante también se ve (en negro); los helechos `~` se dibujan sin la base verde oscura para parecerse más a un helecho.
 - [x] FIX: saltar desde una roca que rebota sobre una burbuja ya no hereda su velocidad vertical ni dispara el salto.
 
+## Niveles nuevos (28 en total)
+
+- [x] p25 «Jardín de luciérnagas»: sala oscura con velas, luciérnagas, cascada, burbuja y plataformas `=`; sin enemigos ni pinchos.
+- [x] p26 «La cascada del helecho»: cascada, hacha, helechos cortables o saltables, burbuja y plataformas hasta la salida alta.
+- [x] p27 «El mirador»: llave y cancela, plataforma móvil, burbuja, roca empujable y luces; salida final al FIN.
+
 
