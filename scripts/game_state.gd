@@ -82,7 +82,9 @@ func _decorate_level_with_waterfall(level: Node) -> void:
 func _is_foreground_map_object(node: Node) -> bool:
 	if not (node is Node2D):
 		return false
-	for group_name in ["moving_platforms", "bubbles", "ferns", "locks", "rocks", "totems", "falling_blocks", "keys"]:
+	# Rocas, pinchos y puertas quedan detrás de la cascada; las burbujas,
+	# plataformas móviles y demás objetos del mapa, por delante.
+	for group_name in ["moving_platforms", "bubbles", "ferns", "locks", "totems", "falling_blocks", "keys"]:
 		if node.is_in_group(group_name):
 			return true
 	var node_script := node.get_script() as Script
@@ -198,6 +200,7 @@ func _setup_input() -> void:
 	_add_action("skip_phase", [KEY_T])
 	_add_action("debug_give_items", [KEY_Y])
 	_add_action("debug_finish_game", [KEY_Q])
+	_add_action("show_map_name", [KEY_U])
 
 
 func _add_action(action: StringName, keys: Array) -> void:

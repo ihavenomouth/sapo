@@ -6,7 +6,7 @@
 size = Vector2(24, 24)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_lock_area"]
-size = Vector2(64, 24)
+size = Vector2(26, 24)
 
 [node name="Lock" type="Node2D"]
 script = ExtResource("1_lock")
@@ -24,5 +24,5 @@ collision_layer = 0
 collision_mask = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Area"]
-position = Vector2(-8, 12)
+position = Vector2(12, 12)
 shape = SubResource("RectangleShape2D_lock_area")

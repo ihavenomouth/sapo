@@ -1,6 +1,8 @@
 extends Node2D
 ## Cancelín andaluz: reja de hierro que bloquea el paso hasta tocarla con la
-## llave. Si ocupa la fila superior del mapa, su colisión se prolonga hacia
+## llave. El área que la abre es sólo el propio tile (con 1 px de margen a cada
+## lado), no un pasillo entero: hay que llegar hasta la reja para abrirla.
+## Si ocupa la fila superior del mapa, su colisión se prolonga hacia
 ## arriba para que el sapo no pueda saltarla por encima de la pantalla.
 ## Dibujo muy simple, a bloques gordos, como el resto de la mazmorra.
 

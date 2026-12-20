@@ -156,24 +156,24 @@ Cómo se vería aproximadamente:
 
 ## Lote 10
 
-- [ ] Con la tecla u debería indicar el nombre del mapa, sería útil para depurarlos.
+- [x] Con la tecla u debería indicar el nombre del mapa, sería útil para depurarlos.
 
-- [ ] FIX: Las cancelas se abren con muchísima distancia.
+- [x] FIX: Las cancelas se abren con muchísima distancia.
 
-- [ ] FIX: En p9 cuando sapo entra en la sala se queda detrás del color de la H. Lo mismo en la salida. Parece ocurrir en algunas salas donde hay cataratas.
+- [x] FIX: En p9 cuando sapo entra en la sala se queda detrás del color de la H. Lo mismo en la salida. Parece ocurrir en algunas salas donde hay cataratas.
 
-- [ ] FIX: En p9 la catarata no pasa por delante de los pinchos (se interrumpe en ellos). Tampoco queda por encima de la piedra. No quiero que quede la catarata encima de las burbujas (como está ahora mismo está bien).
+- [x] FIX: En p9 la catarata no pasa por delante de los pinchos (se interrumpe en ellos). Tampoco queda por encima de la piedra. No quiero que quede la catarata encima de las burbujas (como está ahora mismo está bien).
 
-- [ ] FIX: Tampoco queda (en otro nivel) encima de las plataformas móviles, sin embargo en P20 sí queda por encima de la plataforma móvil de abajo, pero no como el sapo que sólo se dibuja oscuro la parte que realmente queda detrás, sino que se dibuja TODA la plataforma (parece que al cargar el mapa se decide si estará oculta o no y esa decisión se mantiene en todo el nivel a pesar de que por el movimiento de la plataforma ya no estará detrás).
+- [x] FIX: Tampoco queda (en otro nivel) encima de las plataformas móviles, sin embargo en P20 sí queda por encima de la plataforma móvil de abajo, pero no como el sapo que sólo se dibuja oscuro la parte que realmente queda detrás, sino que se dibuja TODA la plataforma (parece que al cargar el mapa se decide si estará oculta o no y esa decisión se mantiene en todo el nivel a pesar de que por el movimiento de la plataforma ya no estará detrás).
 
-- [ ] Añade un símbolo nuevo para los mapas, un "i" que será una vela o candelabro que iluminará lo que tenga alrededor en un radio de un tile y medio. Evidentemente crea varias zonas de iluminación, la primera a medio tile estará más iluminada, la segunda a un tile estará menos iluminada y la última estará levemente iluminada. La luz es de una vela, así que será cálida.
+- [x] Añade un símbolo nuevo para los mapas, un "i" que será una vela o candelabro que iluminará lo que tenga alrededor en un radio de un tile y medio. Evidentemente crea varias zonas de iluminación, la primera a medio tile estará más iluminada, la segunda a un tile estará menos iluminada y la última estará levemente iluminada. La luz es de una vela, así que será cálida.
 
-- [ ] Crea un nuevo tipo de tile que será una luciérnaga "l". Esta luciérnaga huirá del sapo si se acerca a él por miedo. Cuando se aleje de ellas, volverán a su posición. También iluminarán como el "i", pero en un radio de medio tile únicamente. Esta luz o será tan cálida, sino más blanquecina.
+- [x] Crea un nuevo tipo de tile que será una luciérnaga "l". Esta luciérnaga huirá del sapo si se acerca a él por miedo. Cuando se aleje de ellas, volverán a su posición. También iluminarán como el "i", pero en un radio de medio tile únicamente. Esta luz o será tan cálida, sino más blanquecina.
 
 
-- [ ] Cuando el sapo, un enemigo, plataforma o proyectil esté detrás de una cascada dibuja en azul muy oscuro sus formas.
+- [x] Cuando el sapo, un enemigo, plataforma o proyectil esté detrás de una cascada dibuja en azul muy oscuro sus formas.
 
-- [ ] FIX: Hacer el inventario traslúcido, ahora mismo si el sapo está en esas posiciones no se verá porque estará tapado por el inventario.
+- [x] FIX: Hacer el inventario traslúcido, ahora mismo si el sapo está en esas posiciones no se verá porque estará tapado por el inventario.
 
 ## Lote 11
 

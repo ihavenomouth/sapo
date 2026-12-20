@@ -42,8 +42,57 @@ const FLICKER_AMOUNT := 0.06
 const FIREFLY_PULSE_SPEED := 4.2
 const FIREFLY_PULSE_AMOUNT := 0.12
 
+## El velo oscuro (DarkOverlay, z=50) usa este shader cuando la sala tiene
+## luces: abre huecos en la oscuridad siguiendo las mismas zonas que la luz
+## aditiva, para que la vela ilumine de verdad los muros, el suelo y al sapo.
+const MAX_CANDLES := 16
+const MAX_FIREFLIES := 8
+const DARK_OVERLAY_SHADER := """
+shader_type canvas_item;
+
+uniform vec4 overlay_color : source_color = vec4(0.01, 0.01, 0.04, 1.0);
+uniform float base_alpha = 0.80;
+uniform int candle_count = 0;
+uniform vec4 candles[16];
+uniform int firefly_count = 0;
+uniform vec4 fireflies[8];
+
+void fragment() {
+	vec2 p = UV * vec2(384.0, 216.0);
+	float reveal = 0.0;
+	for (int i = 0; i < 16; i++) {
+		if (i >= candle_count) {
+			break;
+		}
+		float d = distance(p, candles[i].xy);
+		if (d <= 12.0) {
+			reveal = max(reveal, 0.88);
+		} else if (d <= 24.0) {
+			reveal = max(reveal, 0.60);
+		} else if (d <= 36.0) {
+			reveal = max(reveal, 0.30);
+		}
+	}
+	for (int i = 0; i < 8; i++) {
+		if (i >= firefly_count) {
+			break;
+		}
+		float d = distance(p, fireflies[i].xy);
+		if (d <= 4.0) {
+			reveal = max(reveal, 0.80);
+		} else if (d <= 8.0) {
+			reveal = max(reveal, 0.50);
+		} else if (d <= 12.0) {
+			reveal = max(reveal, 0.22);
+		}
+	}
+	COLOR = vec4(overlay_color.rgb, base_alpha * (1.0 - reveal));
+}
+"""
+
 var _candle_cells: Array = []
 var _time := 0.0
+var _overlay_material: ShaderMaterial
 
 
 ## Celdas `i` (velas) del mapa, como Vector2i(columna, fila).
@@ -100,6 +149,18 @@ static func light_color(symbol: String) -> Color:
 	return Color.WHITE
 
 
+## Material del velo oscuro con huecos de luz (lo usa Level._add_dark_overlay).
+static func make_dark_overlay_material(alpha: float) -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = DARK_OVERLAY_SHADER
+	var shader_material := ShaderMaterial.new()
+	shader_material.shader = shader
+	shader_material.set_shader_parameter("base_alpha", alpha)
+	shader_material.set_shader_parameter("candle_count", 0)
+	shader_material.set_shader_parameter("firefly_count", 0)
+	return shader_material
+
+
 func setup(rows: Array) -> void:
 	_candle_cells = candle_cells(rows)
 	z_index = LIGHTING_Z
@@ -113,12 +174,48 @@ func _ready() -> void:
 	var additive := CanvasItemMaterial.new()
 	additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	material = additive
+	var parent := get_parent()
+	if parent != null:
+		var overlay := parent.get_node_or_null("DarkOverlay") as ColorRect
+		if overlay != null and overlay.material is ShaderMaterial:
+			_overlay_material = overlay.material as ShaderMaterial
+	_update_overlay_lights()
 
 
 func _process(delta: float) -> void:
 	_time += delta
+	_update_overlay_lights()
 	# La llama parpadea y las luciérnagas se mueven: hay que redibujar.
 	queue_redraw()
+
+
+func _update_overlay_lights() -> void:
+	if _overlay_material == null:
+		return
+	var candles := PackedVector4Array()
+	candles.resize(MAX_CANDLES)
+	var candle_total := mini(_candle_cells.size(), MAX_CANDLES)
+	for i in range(candle_total):
+		var cell: Vector2i = _candle_cells[i]
+		candles[i] = Vector4(float(cell.x) * TILE + TILE * 0.5, float(cell.y) * TILE + TILE * 0.5, 0.0, 0.0)
+	_overlay_material.set_shader_parameter("candles", candles)
+	_overlay_material.set_shader_parameter("candle_count", candle_total)
+
+	var fireflies := PackedVector4Array()
+	fireflies.resize(MAX_FIREFLIES)
+	var firefly_total := 0
+	var parent := get_parent()
+	if parent != null and is_inside_tree():
+		for node in get_tree().get_nodes_in_group("fireflies"):
+			if firefly_total >= MAX_FIREFLIES:
+				break
+			var firefly := node as Node2D
+			if firefly == null or not parent.is_ancestor_of(firefly):
+				continue
+			fireflies[firefly_total] = Vector4(firefly.position.x + TILE * 0.5, firefly.position.y + TILE * 0.5, 0.0, 0.0)
+			firefly_total += 1
+	_overlay_material.set_shader_parameter("fireflies", fireflies)
+	_overlay_material.set_shader_parameter("firefly_count", firefly_total)
 
 
 func _draw() -> void:

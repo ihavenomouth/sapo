@@ -61,6 +61,8 @@ func _ready() -> void:
 	await get_tree().physics_frame
 
 	_check(main.get_node("HUD").visible, "el HUD aparece al empezar la partida")
+	var hud_control: Control = main.get_node("HUD/Hud") as Control
+	_check(hud_control != null and hud_control.modulate.a < 0.8 and is_equal_approx(hud_control.modulate.a, hud_control.INVENTORY_ALPHA), "el inventario del HUD es traslúcido para no tapar al sapo")
 	var frog := get_tree().get_first_node_in_group("player") as CharacterBody2D
 	_check(frog != null, "el sapo existe")
 	if frog == null:
@@ -952,7 +954,7 @@ func _ready() -> void:
 	# hasta llegar al FIN, sin depender de cuántas pantallas haya ahora mismo.
 	var finish_guard := 0
 	var level_data = preload("res://scripts/level.gd")
-	while not main._waiting_end and finish_guard < 12:
+	while not main._waiting_end and finish_guard < 40:
 		var current_id: String = main._current_id
 		var exit_bands: Array = level_data.edge_openings(level_data.MAPS[current_id], "right")
 		if exit_bands.is_empty():
@@ -1341,7 +1343,11 @@ func _ready() -> void:
 			if point.is_equal_approx(Vector2(252.0, 96.0)) or point.is_equal_approx(Vector2(108.0, 192.0)):
 				static_hit = true
 		_check(l8_points.size() == 4 and moving_hit and static_hit, "la cascada salpica en = y # estáticos y en la plataforma móvil - que tiene debajo")
-		_check(not (waterfall is CollisionObject2D) and waterfall.get_child_count() == 0, "la cascada a es traspasable y no añade colisiones")
+		var l10_only_silhouettes := true
+		for waterfall_child in waterfall.get_children():
+			if not waterfall_child.has_meta("waterfall_silhouette"):
+				l10_only_silhouettes = false
+		_check(not (waterfall is CollisionObject2D) and l10_only_silhouettes, "la cascada a es traspasable y no añade colisiones (sólo tiene columnas de silueta)")
 		var l8_frog: CharacterBody2D = temp_l8._frog
 		l8_frog.position = Vector2(96.0, 168.0)
 		l8_frog.velocity = Vector2.ZERO
@@ -1354,8 +1360,147 @@ func _ready() -> void:
 		var l8_time_after: float = float(waterfall.get("_time"))
 		var l8_particles: Array = waterfall.get("_particles")
 		_check(l8_time_after > l8_time_before + 0.25 and l8_particles.size() > 0, "la cascada anima sus líneas y emite partículas de salpicadura")
+
+		# Lote 10: siluetas azules de lo que queda detrás de la cascada.
+		var l10_sil_color: Color = waterfall_script.SILHOUETTE_COLOR
+		_check(waterfall_script.SILHOUETTE_Z == 25 and l10_sil_color.r < 0.1 and l10_sil_color.g < 0.2 and l10_sil_color.b < 0.35 and l10_sil_color.b > l10_sil_color.g and l10_sil_color.g > l10_sil_color.r, "la silueta de lo que queda tras la cascada es de un azul muy oscuro y va en z=25")
+		var l10_columns: Array = waterfall.call("silhouette_columns")
+		var l10_clip_ok := l10_columns.size() == 2
+		for column_value in l10_columns:
+			var column_node := column_value as Node2D
+			if column_node == null or column_node.z_index != 25 or column_node.clip_children != CanvasItem.CLIP_CHILDREN_ONLY or column_node.get_child_count() != 1:
+				l10_clip_ok = false
+				continue
+			var column_canvas: Node2D = column_node.get_child(0) as Node2D
+			var column_mat := column_canvas.material as ShaderMaterial if column_canvas != null else null
+			if column_mat == null or column_mat.get_shader_parameter("silhouette_color") != l10_sil_color:
+				l10_clip_ok = false
+		_check(l10_clip_ok, "cada columna de cascada recorta (clip_children) un lienzo de siluetas teñido de azul oscuro")
+		l8_frog.position = Vector2(96.0, 168.0)
+		l8_frog.velocity = Vector2.ZERO
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var l10_frog_behind: Array = waterfall.call("behind_entities")
+		_check(l10_frog_behind.has(l8_frog) and waterfall.call("entities_behind_column", 4, 1).has(l8_frog) and not waterfall.call("entities_behind_column", 10, 1).has(l8_frog), "el sapo dentro de la cascada izquierda se detecta como entidad detrás del agua")
+		_check(waterfall_script.rect_behind_starts(l8_starts, Rect2(96.0, 168.0, 24.0, 24.0)) and not waterfall_script.rect_behind_starts(l8_starts, Rect2(144.0, 168.0, 24.0, 24.0)), "la detección de detrás de la cascada es espacial, no por toda la columna")
+		var l10_bat: Area2D = preload("res://scripts/bat.gd").new()
+		temp_l8.add_child(l10_bat)
+		l10_bat.position = Vector2(240.0, 72.0)
+		l10_bat.set_physics_process(false)
+		l10_bat.monitoring = false
+		await get_tree().physics_frame
+		var l10_ball: Area2D = preload("res://scripts/fireball.gd").new()
+		l10_ball.configure(1, 1)
+		temp_l8.add_child(l10_ball)
+		l10_ball.position = Vector2(252.0, 120.0)
+		l10_ball.set_physics_process(false)
+		l10_ball.monitoring = false
+		await get_tree().physics_frame
+		var l10_behind: Array = waterfall.call("behind_entities")
+		_check(l10_behind.has(l8_frog) and l10_behind.has(l10_bat) and l10_behind.has(l10_ball) and l10_behind.has(l8_platform), "sapo, murciélago, bola de fuego y plataforma móvil se detectan como detrás de la cascada")
+		_check(waterfall.call("entities_behind_column", 10, 1).has(l10_bat) and waterfall.call("entities_behind_column", 10, 1).has(l10_ball), "las siluetas de murciélago y proyectil se dibujan en la columna de agua que los tapa")
+		l8_platform.set_physics_process(false)
+		l8_platform.sync_to_physics = false
+		l8_platform.position = Vector2(96.0, 96.0)
+		var l10_overlap_in: Array = l8_platform.call("waterfall_overlap_rects")
+		l8_platform.position = Vector2(120.0, 96.0)
+		var l10_overlap_out: Array = l8_platform.call("waterfall_overlap_rects")
+		l8_platform.position = Vector2(96.0, 96.0)
+		l8_platform.queue_redraw()
+		_check(l10_overlap_in.size() == 1 and (l10_overlap_in[0] as Rect2).size.x > 23.0 and l10_overlap_out.is_empty(), "la plataforma móvil siluetea sólo el tramo que queda detrás de la cascada y lo recalcula al moverse")
+		l10_bat.queue_free()
+		l10_ball.queue_free()
+		await get_tree().physics_frame
 	temp_l8.queue_free()
 	await get_tree().physics_frame
+
+	# Lote 10: velas i, luciérnagas l, cancelas de precisión y atajo U.
+	var lighting_script = preload("res://scripts/lighting_layer.gd")
+	var firefly_script = preload("res://scripts/firefly.gd")
+	var fg_script = preload("res://scripts/terrain_foreground.gd")
+	var l10_rows := [
+		"#              #",
+		"#              #",
+		"#   l      l   #",
+		"#              #",
+		"#              #",
+		"#              #",
+		"#              #",
+		"# i      S    i#",
+		"################",
+	]
+	_check(lighting_script.has_lights(l10_rows) and not lighting_script.has_lights(["#....#", "######"]), "la iluminación se activa solo con velas i o luciérnagas l")
+	_check(is_equal_approx(lighting_script.light_radius("i"), 36.0) and lighting_script.zone_radii("i") == [36.0, 24.0, 12.0], "la vela i ilumina 1,5 tiles (36 px) en tres zonas: 0,5, 1 y 1,5 tiles")
+	_check(is_equal_approx(lighting_script.light_radius("l"), 12.0) and lighting_script.zone_radii("l") == [12.0, 8.0, 4.0], "la luciérnaga l ilumina medio tile (12 px)")
+	var candle_color: Color = lighting_script.light_color("i")
+	var firefly_color: Color = lighting_script.light_color("l")
+	_check(candle_color.r > candle_color.b + 0.4 and firefly_color.b >= firefly_color.r and firefly_color.g > 0.9, "la luz de la vela es cálida y la de la luciérnaga blanquecina/fría")
+	_check(fg_script.is_foreground_symbol("#") and fg_script.is_foreground_symbol("=") and fg_script.is_foreground_symbol("i") and not fg_script.is_foreground_symbol("^") and not fg_script.is_foreground_symbol("v") and not fg_script.is_foreground_symbol("H") and not fg_script.is_foreground_symbol("o"), "ante una cascada solo se redibujan por delante muros, plataformas y velas; pinchos, puertas y rocas quedan detrás")
+	var lock_probe: Node = preload("res://scenes/lock.tscn").instantiate()
+	var lock_area := lock_probe.get_node("Area/CollisionShape2D") as CollisionShape2D
+	var lock_box := lock_area.shape as RectangleShape2D
+	_check(lock_box != null and lock_box.size.x <= 26.0 and lock_box.size.y <= 24.0 and absf(lock_area.position.x - 12.0) < 0.5, "la cancela sólo se abre al tocarla: su área ocupa prácticamente su tile (%.0f px, no 64)" % (lock_box.size.x if lock_box != null else 0.0))
+	lock_probe.free()
+	var temp_l10: Node2D = preload("res://scenes/level.tscn").instantiate()
+	temp_l10.level_id = "test_lote10"
+	temp_l10.position = Vector2(1000.0, 0.0)
+	temp_l10.map_override = l10_rows
+	add_child(temp_l10)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	var l10_layer: Node2D = temp_l10.get_node_or_null("LightingLayer") as Node2D
+	var l10_overlay: ColorRect = temp_l10.get_node_or_null("DarkOverlay") as ColorRect
+	_check(l10_layer != null and l10_layer.is_in_group("lighting_layers") and l10_layer.z_index == lighting_script.LIGHTING_Z and l10_layer.z_index > 50, "una sala con i/l recibe la capa de luz por encima del velo oscuro (z=60 > 50)")
+	_check(l10_overlay != null and is_equal_approx(l10_overlay.color.a, temp_l10.DARK_OVERLAY_ALPHA) and l10_overlay.material is ShaderMaterial, "el velo oscuro de una sala con luces mantiene su opacidad y abre huecos en las zonas iluminadas")
+	if l10_layer != null:
+		var l10_mat = l10_layer.material
+		_check(l10_mat is CanvasItemMaterial and l10_mat.blend_mode == CanvasItemMaterial.BLEND_MODE_ADD, "la capa de luz usa mezcla aditiva")
+		if l10_overlay != null and l10_overlay.material is ShaderMaterial:
+			var l10_shader_mat := l10_overlay.material as ShaderMaterial
+			_check(int(l10_shader_mat.get_shader_parameter("candle_count")) == 2 and int(l10_shader_mat.get_shader_parameter("firefly_count")) == 2, "el velo oscuro recibe las 2 velas y las 2 luciérnagas de la sala")
+	_check(lighting_script.candle_cells(l10_rows) == [Vector2i(2, 7), Vector2i(14, 7)] and lighting_script.firefly_cells(l10_rows) == [Vector2i(4, 2), Vector2i(11, 2)], "el parser localiza las celdas i y l del mapa")
+	_check(not temp_l10._is_free_cell("i") and temp_l10._is_support_cell("i") and temp_l10._is_free_cell("l") and not temp_l10._is_support_cell("l"), "la vela i es sólida y la luciérnaga l es traspasable")
+	var l10_fireflies: Array = []
+	for firefly_node in get_tree().get_nodes_in_group("fireflies"):
+		if temp_l10.is_ancestor_of(firefly_node):
+			l10_fireflies.append(firefly_node)
+	_check(l10_fireflies.size() == 2 and l10_fireflies[0] is Node2D and not (l10_fireflies[0] is CollisionObject2D) and (l10_fireflies[0] as Node2D).z_index == firefly_script.FIREFLY_Z, "se crean dos luciérnagas sin colisión por encima de la cascada")
+	var l10_space: PhysicsDirectSpaceState2D = temp_l10.get_world_2d().direct_space_state
+	var l10_candle_probe := PhysicsRayQueryParameters2D.create(temp_l10.global_position + Vector2(60.0, 160.0), temp_l10.global_position + Vector2(60.0, 180.0), 1)
+	_check(not l10_space.intersect_ray(l10_candle_probe).is_empty(), "la vela i tiene colisión sólida en su tile")
+	if l10_fireflies.size() >= 1 and temp_l10._frog != null:
+		var l10_firefly: Node2D = l10_fireflies[0] as Node2D
+		var l10_frog: CharacterBody2D = temp_l10._frog
+		l10_frog.set_physics_process(false)
+		l10_frog.velocity = Vector2.ZERO
+		var l10_home: Vector2 = l10_firefly.position
+		l10_frog.position = l10_home
+		await _wait(0.30)
+		var l10_fled_distance: float = float(l10_firefly.call("distance_from_home"))
+		_check(bool(l10_firefly.get("is_fleeing")) and l10_fled_distance > 8.0, "la luciérnaga huye si el sapo se acerca (se alejó %.1f px)" % l10_fled_distance)
+		if l10_overlay != null and l10_overlay.material is ShaderMaterial:
+			var l10_ffs: Array = (l10_overlay.material as ShaderMaterial).get_shader_parameter("fireflies")
+			_check(l10_ffs is Array and l10_ffs.size() > 0 and not is_equal_approx((l10_ffs[0] as Vector4).x, l10_home.x + 12.0), "la luz de la luciérnaga sigue su posición al huir")
+		l10_frog.position = Vector2(340.0, 168.0)
+		await _wait(1.0)
+		_check(not bool(l10_firefly.get("is_fleeing")) and l10_firefly.position.distance_to(l10_home) < 1.0, "la luciérnaga vuelve a su celda original cuando el sapo se aleja")
+	temp_l10.queue_free()
+	await get_tree().physics_frame
+
+	# Atajo U: muestra el identificador de la pantalla actual en el HUD.
+	_check(InputMap.has_action("show_map_name") and InputMap.action_get_events("show_map_name")[0].physical_keycode == KEY_U, "la tecla U está asignada a mostrar el nombre del mapa")
+	main._load_level("p0", "", Vector2i(-1, -1))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	Input.action_press("show_map_name")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Input.action_release("show_map_name")
+	await get_tree().process_frame
+	var l10_hud: Control = main.get_node("HUD/Hud") as Control
+	_check(l10_hud != null and String(l10_hud.call("displayed_map_name")) == main._current_id and bool(l10_hud.call("is_map_name_visible")), "la tecla U muestra temporalmente el nombre del mapa actual en el HUD")
 
 	# Atajo Q: termina la demo y muestra la pantalla de FIN.
 	await get_tree().process_frame

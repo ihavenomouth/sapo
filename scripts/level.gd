@@ -24,6 +24,9 @@ const MOVING_PLATFORM_SCRIPT := preload("res://scripts/moving_platform.gd")
 const BUBBLE_TILE_SCRIPT := preload("res://scripts/bubble_tile.gd")
 const FIRE_TOTEM_SCRIPT := preload("res://scripts/fire_totem.gd")
 const FALLING_BLOCK_SCRIPT := preload("res://scripts/falling_block.gd")
+const LIGHTING_LAYER_SCRIPT := preload("res://scripts/lighting_layer.gd")
+const FIREFLY_SCRIPT := preload("res://scripts/firefly.gd")
+const TileArt := preload("res://scripts/tile_art.gd")
 
 # # muro
 # ~ helecho (fern)
@@ -45,6 +48,8 @@ const FALLING_BLOCK_SCRIPT := preload("res://scripts/falling_block.gd")
 # < tótem escupefuego que mira/dispara a la izquierda
 # > tótem escupefuego que mira/dispara a la derecha
 # T bloque frágil: vibra al pisarlo y cae atravesando bloques
+# i vela / candelabro sólido: ilumina en radio de 1,5 tiles con luz cálida
+# l luciérnaga traspasable: huye del sapo y vuelve a su celda; luz fría de 0,5 tile
 
 const MAPS := {
 
@@ -321,6 +326,8 @@ var _start_position := Vector2.ZERO
 var _purple_bat_count: int = 0
 ## Contador de tótems `<` / `>` de esta pantalla (los pares disparan antes).
 var _totem_count: int = 0
+## True si el mapa tiene velas `i` o luciérnagas `l`: añade la capa de luz.
+var _has_lighting: bool = false
 var _rows: Array = []
 ## Mapa alternativo para pruebas aisladas: si no está vacío, sustituye a
 ## MAPS[level_id] sin tocar los mapas del juego.
@@ -344,6 +351,8 @@ func _ready() -> void:
 	_build()
 	if is_dark_map(_rows):
 		_add_dark_overlay()
+	if _has_lighting:
+		_add_lighting_layer()
 	queue_redraw()
 
 
@@ -367,95 +376,32 @@ func _draw() -> void:
 					_draw_ceiling_pit(c, r)
 				"H":
 					_draw_door(c, r)
+				"i":
+					_draw_candle(c, r)
 
 
 func _draw_block(c: int, r: int) -> void:
-	var pos := Vector2(c * TILE, r * TILE)
-	var variant := (c * 7 + r * 13) % 3
-	var base := Color("#3a4054") if variant == 0 else (Color("#343a4c") if variant == 1 else Color("#3f465c"))
-	draw_rect(Rect2(pos, Vector2(TILE, TILE)), base)
-	draw_rect(Rect2(pos, Vector2(TILE, 3.0)), Color("#5b6480"))
-	draw_rect(Rect2(pos + Vector2(0.0, TILE - 3.0), Vector2(TILE, 3.0)), Color("#222736"))
-	draw_rect(Rect2(pos + Vector2(0.0, 11.0), Vector2(TILE, 2.0)), Color("#2a2f3f"))
-	draw_rect(Rect2(pos + Vector2(8.0, 0.0), Vector2(2.0, 11.0)), Color("#2a2f3f"))
-	draw_rect(Rect2(pos + Vector2(16.0, 13.0), Vector2(2.0, 11.0)), Color("#2a2f3f"))
+	TileArt.draw_block(self, c, r)
 
 
 func _draw_platform(c: int, r: int) -> void:
-	var pos := Vector2(c * TILE, r * TILE)
-	draw_rect(Rect2(pos, Vector2(TILE, 7.0)), Color("#c58b4a"))
-	draw_rect(Rect2(pos, Vector2(TILE, 2.0)), Color("#e3b06a"))
-	draw_rect(Rect2(pos + Vector2(0.0, 7.0), Vector2(TILE, 4.0)), Color("#6b4326"))
-	draw_rect(Rect2(pos + Vector2(11.0, 0.0), Vector2(2.0, 7.0)), Color("#9a6735"))
+	TileArt.draw_platform(self, c, r)
 
 
 func _draw_pit(c: int, r: int) -> void:
-	var pos := Vector2(c * TILE, r * TILE)
-	# Fondo de la mazmorra (no negro): el foso se lee como un hueco del suelo.
-	draw_rect(Rect2(pos, Vector2(TILE, TILE)), Color("#0a0d16"))
-	# Base metálica donde van montados los pinchos.
-	draw_rect(Rect2(pos + Vector2(0.0, 19.0), Vector2(TILE, 5.0)), Color("#262b3b"))
-	draw_rect(Rect2(pos + Vector2(0.0, 19.0), Vector2(TILE, 1.0)), Color("#454c66"))
-	draw_rect(Rect2(pos + Vector2(0.0, 23.0), Vector2(TILE, 1.0)), Color("#151925"))
-	# Tres pinchos con luz y sombra para darles volumen.
-	for i in range(3):
-		var cx := pos.x + 6.0 + float(i) * 6.0
-		var tip_y := pos.y + 8.0
-		var base_y := pos.y + 20.0
-		var half := 3.5
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(cx - half, base_y),
-			Vector2(cx, tip_y),
-			Vector2(cx + half, base_y),
-		]), Color("#c04a5c"))
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(cx, tip_y),
-			Vector2(cx + half, base_y),
-			Vector2(cx + 1.0, base_y),
-		]), Color("#8a3042"))
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(cx - half + 1.0, base_y),
-			Vector2(cx, tip_y + 1.0),
-			Vector2(cx - 1.5, base_y),
-		]), Color("#e07a88"))
-		draw_rect(Rect2(cx - 1.0, tip_y + 1.0, 2.0, 2.0), Color("#ffe1e6"))
+	TileArt.draw_pit(self, c, r)
 
 
 func _draw_ceiling_pit(c: int, r: int) -> void:
-	# Pinchos `v` colgando del techo: mismo dibujo que `^` invertido.
-	var pos := Vector2(c * TILE, r * TILE)
-	draw_rect(Rect2(pos, Vector2(TILE, TILE)), Color("#0a0d16"))
-	draw_rect(Rect2(pos, Vector2(TILE, 5.0)), Color("#262b3b"))
-	draw_rect(Rect2(pos, Vector2(TILE, 1.0)), Color("#454c66"))
-	draw_rect(Rect2(pos + Vector2(0.0, 5.0), Vector2(TILE, 1.0)), Color("#151925"))
-	for i in range(3):
-		var cx := pos.x + 6.0 + float(i) * 6.0
-		var base_y := pos.y + 4.0
-		var tip_y := pos.y + 16.0
-		var half := 3.5
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(cx - half, base_y),
-			Vector2(cx, tip_y),
-			Vector2(cx + half, base_y),
-		]), Color("#c04a5c"))
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(cx, tip_y),
-			Vector2(cx + half, base_y),
-			Vector2(cx + 1.0, base_y),
-		]), Color("#8a3042"))
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(cx - half + 1.0, base_y),
-			Vector2(cx, tip_y),
-			Vector2(cx - 1.5, base_y),
-		]), Color("#e07a88"))
-		draw_rect(Rect2(cx - 1.0, tip_y - 3.0, 2.0, 2.0), Color("#ffe1e6"))
+	TileArt.draw_ceiling_pit(self, c, r)
 
 
 func _draw_door(c: int, r: int) -> void:
-	var pos := Vector2(c * TILE, r * TILE)
-	draw_rect(Rect2(pos, Vector2(TILE, TILE)), Color("#171b28"))
-	draw_rect(Rect2(pos + Vector2(0.0, 0.0), Vector2(3.0, TILE)), Color("#f2c94c"))
-	draw_rect(Rect2(pos + Vector2(3.0, 0.0), Vector2(2.0, TILE)), Color("#7a6420"))
+	TileArt.draw_door(self, c, r)
+
+
+func _draw_candle(c: int, r: int) -> void:
+	TileArt.draw_candle(self, c, r)
 
 
 func _build() -> void:
@@ -466,6 +412,7 @@ func _build() -> void:
 		push_error("Mapa no encontrado: %s" % level_id)
 		return
 	_rows = rows
+	_has_lighting = LIGHTING_LAYER_SCRIPT.has_lights(rows)
 
 	var solids := StaticBody2D.new()
 	solids.name = "Solids"
@@ -522,6 +469,10 @@ func _build() -> void:
 					_spawn_totem(c, r, row[c])
 				"T":
 					_spawn_falling_block(c, r)
+				"i":
+					_add_box(solids, c, r)
+				"l":
+					_spawn_firefly(c, r)
 				"~":
 					pass
 
@@ -561,6 +512,12 @@ static func extends_ceiling(rows: Array, c: int) -> bool:
 	return c >= 0 and c < top_row.length() and top_row[c] == "#"
 
 
+func _spawn_firefly(c: int, r: int) -> void:
+	var firefly: Node2D = FIREFLY_SCRIPT.new()
+	firefly.configure(c, r)
+	add_child(firefly)
+
+
 func _spawn_moving_platforms(rows: Array) -> void:
 	for run in platform_runs(rows):
 		var platform: AnimatableBody2D = MOVING_PLATFORM_SCRIPT.new()
@@ -588,6 +545,15 @@ static func is_dark_map(rows: Array) -> bool:
 	return has_space and not has_dot
 
 
+func _add_lighting_layer() -> void:
+	# La luz va en z=60, por encima de tiles, entidades y velo oscuro (z=50),
+	# pero por debajo del HUD y los fundidos (CanvasLayer).
+	var layer: Node2D = LIGHTING_LAYER_SCRIPT.new()
+	layer.name = "LightingLayer"
+	layer.setup(_rows)
+	add_child(layer)
+
+
 func _add_dark_overlay() -> void:
 	# Velo oscuro semitransparente por encima de todo el nivel (pero por debajo
 	# del HUD y los fundidos, que van en CanvasLayer): se intuye la sala.
@@ -598,6 +564,10 @@ func _add_dark_overlay() -> void:
 	overlay.color = Color(0.01, 0.01, 0.04, DARK_OVERLAY_ALPHA)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.z_index = 50
+	# Si la sala tiene velas o luciérnagas, el propio velo abre huecos en sus
+	# zonas de luz (mismas medidas que LightingLayer) para dejar ver la sala.
+	if _has_lighting:
+		overlay.material = LIGHTING_LAYER_SCRIPT.make_dark_overlay_material(DARK_OVERLAY_ALPHA)
 	add_child(overlay)
 
 
@@ -776,9 +746,9 @@ static func ground_spawn_position(rows: Array) -> Vector2:
 	var below: String = rows[ground_row + 1]
 	for c in range(row.length()):
 		var cell := row[c]
-		if cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T"]:
+		if cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T", "i"]:
 			continue
-		if c < below.length() and below[c] in ["#", "=", "o", "<", ">", "T"]:
+		if c < below.length() and below[c] in ["#", "=", "o", "<", ">", "T", "i"]:
 			return Vector2(float(c * TILE), float(ground_row * TILE))
 	return Vector2(0.0, float(ground_row * TILE))
 
@@ -893,11 +863,11 @@ func rows_at(r: int, c: int) -> String:
 
 
 func _is_free_cell(cell: String) -> bool:
-	return not (cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T"])
+	return not (cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T", "i"])
 
 
 func _is_support_cell(cell: String) -> bool:
-	return cell in ["#", "=", "o", "<", ">", "T"]
+	return cell in ["#", "=", "o", "<", ">", "T", "i"]
 
 
 var _gameplay_active := true

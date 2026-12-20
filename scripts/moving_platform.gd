@@ -45,6 +45,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if max_x - min_x <= 0.001:
+		queue_redraw()
 		return
 	var next_x := position.x + float(direction) * SPEED * delta
 	if next_x >= max_x:
@@ -55,6 +56,10 @@ func _physics_process(delta: float) -> void:
 		direction = 1
 	else:
 		position.x = next_x
+	# La silueta azul de la parte del tablón que queda detrás de una cascada
+	# depende de la posición actual: hay que redibujar al moverse (si no, se
+	# quedaría congelada la zona calculada al cargar el nivel).
+	queue_redraw()
 
 
 ## Tramos del tablón que en este instante quedan dentro de una columna de
@@ -80,6 +85,15 @@ func waterfall_overlap_rects() -> Array:
 		if overlap.size.x > 0.0 and overlap.size.y > 0.0:
 			result.append(Rect2(overlap.position.x - position.x, overlap.position.y - position.y, overlap.size.x, overlap.size.y))
 	return result
+
+
+## Silueta de la parte del tablón que queda detrás de la cascada. La usa
+## WaterfallLayer.behind_entities() para detectar también las plataformas
+## (aunque su dibujo real va en z=30 y pinta su propio recorte).
+func draw_waterfall_silhouette(canvas: CanvasItem, origin: Vector2) -> void:
+	for overlap_value in waterfall_overlap_rects():
+		var overlap: Rect2 = overlap_value
+		canvas.draw_rect(Rect2(origin + overlap.position, overlap.size), WaterfallLayerScript.SILHOUETTE_COLOR)
 
 
 func _draw() -> void:

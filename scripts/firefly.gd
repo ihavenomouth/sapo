@@ -47,7 +47,17 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_time += delta
 	var tome := Vector2(TILE * 0.5, TILE * 0.5)
-	var frog := get_tree().get_first_node_in_group("player") as Node2D
+	# Sólo reacciona al sapo de su misma pantalla (durante el deslizamiento
+	# entre salas conviven dos niveles y dos sapos).
+	var frog: Node2D = null
+	var parent := get_parent()
+	for node in get_tree().get_nodes_in_group("player"):
+		var candidate := node as Node2D
+		if candidate == null:
+			continue
+		if parent == null or parent.is_ancestor_of(candidate):
+			frog = candidate
+			break
 	var frog_center := Vector2.INF
 	var frog_near_firefly := false
 	var frog_near_home := false
@@ -55,7 +65,11 @@ func _physics_process(delta: float) -> void:
 		frog_center = frog.global_position + tome
 		var own_center := global_position + tome
 		frog_near_firefly = own_center.distance_to(frog_center) <= FLEE_DISTANCE
-		var home_center := home_position + tome
+		# El hogar está en coordenadas locales del nivel: hay que pasarlo a
+		# globales para compararlo con el sapo (el nivel puede estar desplazado).
+		var parent_2d := parent as Node2D
+		var home_global := parent_2d.to_global(home_position) if parent_2d != null else home_position
+		var home_center := home_global + tome
 		frog_near_home = home_center.distance_to(frog_center) < RETURN_DISTANCE
 	if frog_near_firefly:
 		is_fleeing = true

@@ -66,6 +66,19 @@ func _process(_delta: float) -> void:
 		_debug_give_items()
 	if not _busy and Input.is_action_just_pressed("debug_finish_game"):
 		_debug_finish_game()
+	if not _busy and Input.is_action_just_pressed("show_map_name"):
+		_show_map_name()
+
+
+## Atajo de depuración (U): muestra el identificador de la pantalla actual en
+## el HUD (arriba a la derecha) durante unos segundos y lo imprime en consola.
+func _show_map_name() -> void:
+	if _waiting_title or _waiting_end:
+		return
+	print("Mapa actual: ", _current_id)
+	var hud_control := _hud.get_node_or_null("Hud")
+	if hud_control != null and hud_control.has_method("show_map_name"):
+		hud_control.show_map_name(_current_id)
 
 
 func _debug_give_items() -> void:
