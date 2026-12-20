@@ -43,6 +43,15 @@ func _ready() -> void:
 	_check(is_zero_approx(end_off_0) and is_equal_approx(end_off_max, end_screen.LOGO_BOB_AMPLITUDE) and end_off_max >= 2.0, "el rótulo FIN también sube y baja unos píxeles en bucle")
 	_check(is_equal_approx(end_glow_mid_lo, 0.5) and is_equal_approx(end_glow_max, 1.0) and is_equal_approx(end_glow_min, 0.0), "el resplandor de la pantalla final pulsa suavemente")
 
+	# Lote 12: tipografía nítida sin antialias/subpíxel y título ambientado.
+	_check(title_screen._font.antialiasing == TextServer.FONT_ANTIALIASING_NONE and title_screen._font.hinting == TextServer.HINTING_NONE and title_screen._font.subpixel_positioning == TextServer.SUBPIXEL_POSITIONING_DISABLED and end_screen._font.antialiasing == TextServer.FONT_ANTIALIASING_NONE, "PixelifySans se importa sin antialias, sin hinting y sin subpíxel para que se lea nítida")
+	var title_flicker := float(title_screen.call("torch_flicker", 0.0))
+	var title_glow_saved: float = title_screen._time
+	title_screen._time = PI / (2.0 * title_screen.GLOW_PULSE_SPEED)
+	var title_glow_max: float = float(title_screen.call("glow_pulse"))
+	title_screen._time = title_glow_saved
+	_check(title_screen.has_method("_draw_torches") and title_screen.has_method("_draw_corner_web") and title_flicker >= 0.25 and title_flicker <= 1.0 and title_glow_max > 0.9, "la pantalla de título añade antorchas con parpadeo, telarañas, polvo y resplandor animado")
+
 	# Sonido: silenciado por defecto y la tecla S lo alterna (también en título).
 	_check(not GameState.sound_enabled, "el sonido empieza desactivado")
 	_check(InputMap.has_action("toggle_sound") and InputMap.action_get_events("toggle_sound")[0].physical_keycode == KEY_S, "la tecla S está asignada al sonido")
@@ -1903,6 +1912,7 @@ func _ready() -> void:
 		if child.is_in_group("locks"):
 			dark_locks.append(child)
 	_check(dark_keys.size() == 1 and dark_axes.size() == 1 and _find_glow_child(dark_keys[0]) == null and _find_glow_child(dark_axes[0]) == null and dark_locks.size() == 1, "las llaves, el hacha (solo la hoja de color) y las cancelas siguen presentes en un mapa _dark, sin halos de color")
+	_check(dark_level.get_node_or_null("AmbientDecor") == null, "en un mapa _dark no se añaden adornos ambientales de color (gotas, telarañas, bichillos ni haces)")
 	dark_level.queue_free()
 	await get_tree().physics_frame
 	GameState.has_axe = saved_b11_axe
@@ -1923,6 +1933,68 @@ func _ready() -> void:
 	_check(l10_hud != null and String(l10_hud.call("displayed_map_name")) == main._current_id and bool(l10_hud.call("is_map_name_visible")), "la tecla U muestra temporalmente el nombre del mapa actual en el HUD")
 	var p0_backdrop: Node2D = main._level.get_node_or_null("ParallaxBackdrop") as Node2D
 	_check(p0_backdrop != null and not bool(p0_backdrop.call("is_dark_room")) and is_equal_approx(float(p0_backdrop.call("dust_alpha")), parallax_script.LIGHT_DUST_ALPHA), "las salas normales también tienen el fondo de parallax, con el polvo más tenue")
+
+	# Lote 12: adornos ambientales sin colisión.
+	var ambient := preload("res://scripts/ambient_decor.gd")
+	var p0_decor: Node2D = main._level.get_node_or_null("AmbientDecor") as Node2D
+	_check(p0_decor != null and bool(p0_decor.call("has_light_shafts")) and int(p0_decor.call("bug_count")) >= 1, "P0 recibe adornos ambientales con haz de luz diagonal y al menos un bichillo")
+	var drip_test_rows := [
+		"####............",
+		"................",
+		"################",
+	]
+	var drip_cells: Array = ambient.drip_cells(drip_test_rows)
+	var drip_specs: Array = ambient.drip_specs(drip_test_rows)
+	var drip_ok := drip_cells.size() == 4 and not drip_specs.is_empty()
+	for drip_spec in drip_specs:
+		if float(drip_spec["fall"]) > 18.0 or float(drip_spec["y"]) < 24.0:
+			drip_ok = false
+	_check(drip_ok, "las gotas sólo nacen bajo bloques # con hueco debajo y caen pocos píxeles antes de desvanecerse")
+	var cobweb_test_rows := [
+		"###.............",
+		"#...............",
+		"#...............",
+		"################",
+	]
+	var cobweb_candidates: Array = ambient.cobweb_candidates(cobweb_test_rows)
+	var has_top_left_web := false
+	for candidate in cobweb_candidates:
+		if candidate["anchor"] == Vector2(24.0, 24.0) and float(candidate["sx"]) == 1.0 and float(candidate["sy"]) == 1.0:
+			has_top_left_web = true
+	var cobweb_specs: Array = ambient.cobweb_specs(cobweb_test_rows)
+	_check(has_top_left_web and cobweb_specs.size() <= ambient.COBWEB_MAX, "las telarañas se detectan en esquinas interiores de bloques # y se limitan por mapa")
+	var bug_test_rows := [
+		"................",
+		"................",
+		"..####..........",
+		"................",
+		"################",
+	]
+	var bug_surfaces: Array = ambient.bug_surfaces(bug_test_rows)
+	var bug_rows_found := []
+	for surface in bug_surfaces:
+		bug_rows_found.append(int(surface["row"]))
+	var bug_decor: Node2D = ambient.new()
+	add_child(bug_decor)
+	bug_decor.call("setup", bug_test_rows, 0, false, false)
+	var bug_before: Array = bug_decor.call("bug_positions")
+	bug_decor.call("_process", 0.5)
+	var bug_after: Array = bug_decor.call("bug_positions")
+	_check(bug_rows_found.has(2) and bug_rows_found.has(4) and bug_before.size() >= 1 and bug_before != bug_after, "los bichillos pasean por superficies de bloques # (flotantes y suelo) y se mueven con el tiempo")
+	bug_decor.queue_free()
+	await get_tree().process_frame
+	var roof_rows := [
+		"################",
+		"#..............#",
+		"################",
+	]
+	var open_rows := [
+		"................",
+		"................",
+		"################",
+	]
+	var shaft_rules_ok := ambient.should_show_light_shafts(open_rows, 0) and not ambient.should_show_light_shafts(open_rows, 1) and not ambient.should_show_light_shafts(open_rows, 2) and ambient.should_show_light_shafts(open_rows, 3) and not ambient.should_show_light_shafts(open_rows, 0, true, false) and not ambient.should_show_light_shafts(roof_rows, 0)
+	_check(shaft_rules_ok, "los haces de luz aparecen uno de cada tres mapas, sólo si no hay techo y nunca en salas oscuras o _dark")
 
 	# Atajo Q: cierra el juego (se intercepta la salida para no terminar el test).
 	_check(InputMap.has_action("quit_game") and InputMap.action_get_events("quit_game")[0].physical_keycode == KEY_Q, "la tecla Q está asignada a salir del juego")

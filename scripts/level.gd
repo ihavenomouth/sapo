@@ -27,6 +27,7 @@ const FALLING_BLOCK_SCRIPT := preload("res://scripts/falling_block.gd")
 const LIGHTING_LAYER_SCRIPT := preload("res://scripts/lighting_layer.gd")
 const FIREFLY_SCRIPT := preload("res://scripts/firefly.gd")
 const PARALLAX_BACKDROP_SCRIPT := preload("res://scripts/parallax_backdrop.gd")
+const AMBIENT_DECOR_SCRIPT := preload("res://scripts/ambient_decor.gd")
 const Blackout := preload("res://scripts/blackout_style.gd")
 const TileArt := preload("res://scripts/tile_art.gd")
 
@@ -100,8 +101,8 @@ const MAPS := {
 		"################",
 	],
 	"p4": [
-		"#....B..b.....LH",
-		"#.............LH",
+		"#....B..b...L..H",
+		"#...........L..H",
 		"#===..~.=..#####",
 		"##...~~........#",
 		"######~........#",
@@ -111,12 +112,12 @@ const MAPS := {
 		"##^^#####^^#####",
 	],
 	"p5": [
-		"H.~~#=.........#",
+		"H.~~#..........#",
 		"H.~.#..........H",
 		"##........B....H",
 		"#.............##",
 		"#............###",
-		"#..........#####",
+		"#...........####",
 		"#....~......#..H",
 		"#..o~~~.....#K.H",
 		"#^##############",
@@ -149,7 +150,7 @@ const MAPS := {
 		"#....~===#.~#K.H",
 		"#--------#.~####",
 		"#........#.~...#",
-		"#......^##===..#",
+		"#.......##===..#",
 		"H....^##...====#",
 		"H..^##>..==..~.H",
 		"########^^^#####",
@@ -179,12 +180,12 @@ const MAPS := {
 	"p11": [
 		"#..............#",
 		"#-----===----..H",
-		"#O............=#",
+		"#O.....l......=#",
 		"#..............#",
-		"#..----........#",
+		"#..----.l......#",
 		"#........--....#",
-		"#...........---#",
-		"H..............#",
+		"#........l..---#",
+		"H...l..........#",
 		"#=-----.-------#",
 	],
 	"p12": [
@@ -204,9 +205,9 @@ const MAPS := {
 		"#       O  O   #",
 		"H  l O         H",
 		"# O           =#",
-		"#            l #",
+		"#       i    l #",
 		"#              #",
-		"#   i          #",
+		"#              #",
 		"#              #",
 	],
 	"p14": [
@@ -216,8 +217,8 @@ const MAPS := {
 		"H   i    #     #",
 		"#        #  l  #",
 		"#=O===O  #   o #",
-		"#      i ===== #",
-		"#           ^^ H",
+		"#        ===== #",
+		"#   i       ^^ H",
 		"#       O  O####",
 	],
 	"p15": [
@@ -228,7 +229,7 @@ const MAPS := {
 		"#      i     o #",
 		"#           ===#",
 		">        ~    <#",
-		"      # o~    ~#",
+		"    l # o~    ~#",
 		"################",
 	],
 	"p16": [
@@ -239,16 +240,16 @@ const MAPS := {
 		"#.............^#",
 		"#.............##",
 		"#..............H",
-		">...........B..#",
+		">..........B...#",
 		"#...........^#^#",
 	],
 	"p17": [
 		"#......bvvv.b..H",
 		"#..............#",
-		"#...........~..#",
+		">...........~..#",
 		">.........~.~..<",
 		">.........~.~..<",
-		"#.......~.~.~..<",
+		">.......~.~.~..<",
 		"H.....~.~.~.~..#",
 		"#....~~.~.~.~..#",
 		"################",
@@ -314,15 +315,15 @@ const MAPS := {
 		"H   O#   #==== #",
 		"######      ===#",
 		"#>             #",
-		"#    OOOOOO#OOO#",
+		"#    OOOOO##OOO#",
 		"# OOO        BO#",
 		">               ",
 		"#####=====O===##",
 	],
 	"p24_dark": [
-		"# ---------- l  ",
+		"#o---------- l  ",
 		"#    l       ==<",
-		"#o        l    #",
+		"#         l    #",
 		"# --------     # ",
 		">O    l        #",
 		"#            l #",
@@ -415,6 +416,7 @@ func _ready() -> void:
 	}
 	_build()
 	_add_parallax_backdrop()
+	_add_ambient_decor()
 	if not _blackout:
 		if is_dark_map(_rows):
 			_add_dark_overlay()
@@ -644,6 +646,18 @@ func _add_parallax_backdrop() -> void:
 	_backdrop.name = "ParallaxBackdrop"
 	_backdrop.call("setup", _rows, is_dark_map(_rows), _blackout)
 	add_child(_backdrop)
+
+
+func _add_ambient_decor() -> void:
+	# Adornos sin colisión (gotas, telarañas, bichillos y haces de luz). En
+	# mapas "_dark" no se añaden para no romper la silueta negra.
+	if _blackout or _rows.is_empty():
+		return
+	var decor: Node2D = AMBIENT_DECOR_SCRIPT.new()
+	decor.name = "AmbientDecor"
+	var ordinal: int = MAPS.keys().find(level_id)
+	decor.call("setup", _rows, ordinal, is_dark_map(_rows), _blackout)
+	add_child(decor)
 
 
 func _add_lighting_layer() -> void:

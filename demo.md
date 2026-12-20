@@ -233,6 +233,17 @@ Reglas de diseño que salen de ahí:
 - **Contador de muertes:** `GameState.deaths` es persistente durante la partida y empieza en 0. Cada muerte del sapo suma 1 (`GameState.register_death()`, llamado desde `Level._on_frog_died()`). La pantalla de fin muestra `MUERTES: N` bajo los marcos del inventario (`EndScreen.death_text_for()` / `death_text()`).
 - **Cronómetro de partida:** `GameState.run_time_seconds` acumula el tiempo transcurrido desde que aparece el primer mapa (`START_LEVEL`) hasta que se termina el último (antes del fundido a FIN). `Game._process()` llama a `GameState.add_run_time(delta)` mientras `_timer_running` está activo; el cronómetro arranca al terminar el fundido de entrada del primer mapa y se detiene al entrar en `_finish_demo()`, así que incluye muertes, reseteos y transiciones. En la pantalla de fin se muestra junto a las muertes en la misma línea (`TIEMPO: mm:ss    MUERTES: N`, minutos totales) mediante `EndScreen.time_text_for()` / `stats_text_for()` (`DEATH_TEXT_Y` en `scripts/end_screen.gd`). Empezar una partida nueva reinicia muertes y cronómetro (`GameState.reset_inventory()`).
 
+### 2.27 Adornos ambientales, título renovado y tipografía nítida (Lote 12)
+
+- **Tipografía nítida:** `assets/font/PixelifySans-Regular.ttf` se importa con `antialiasing=0`, `hinting=0` y `subpixel_positioning=0` (`.import`). Así los textos de `PixelifySans` en título, HUD (nombre de mapa), pantalla final y avisos se dibujan con píxeles enteros y sin bordes borrosos; el rótulo `SAPO`/`FIN` sigue usando la fuente de bloques de `scripts/pixel_font.gd`.
+- **Pantalla de título:** conserva el sapo saltarín, el rótulo `SAPO` con vaivén y los controles, ahora enmarcados en paneles pixelados con teclas doradas. La escena añade viga y pilares de piedra, arcos lejanos, antorchas con llama y resplandor parpadeantes, haces de luz diagonales, polvo flotante, luciérnagas, telarañas en las esquinas superiores, suelo con musgo y hierbas, un lema bajo el subrayado y una placa de aviso con latido suave (siempre legible).
+- **Adornos ambientales (`scripts/ambient_decor.gd`):** cada nivel normal (también las salas oscuras con espacios) añade un nodo `AmbientDecor` en `z=-10`, por detrás de tiles y entidades y sin ninguna colisión:
+  - **Gotas:** caen desde la cara inferior de algunos bloques `#` con hueco debajo (hasta 6 por mapa), se forman un instante en el borde, bajan 9–15 px y se desvanecen antes de desaparecer.
+  - **Telarañas:** en esquinas interiores donde dos bloques `#` perpendiculares forman un rincón (hasta 2 por mapa), dibujadas con hilos pixelados de 1 px.
+  - **Bichillos:** uno o dos gusanos, escarabajos o mariquitas pasean despacio de un lado a otro por superficies horizontales de `#` (suelo o bloques flotantes), con animación pixelada propia.
+  - **Haces de luz:** en uno de cada tres mapas (`ordinal % 3 == 0`), siempre que la fila superior tenga una abertura de al menos dos tiles y la sala no sea oscura, entran haces diagonales cálidos y muy tenues desde arriba (`should_show_light_shafts()`).
+  - En mapas `_dark` no se añade `AmbientDecor`: la sala mantiene su silueta negra pura.
+
 ### 2.26 Niveles nuevos p25–p27
 
 - **p25 — Jardín de luciérnagas:** sala oscura (espacios en vez de puntos) iluminada por velas `i` y luciérnagas `l`, con una cascada `a` y una burbuja `O`. Se entra por la izquierda desde `p24_dark` (filas 0–1 y 6–7) y se sale por la derecha arriba (filas 0–1) subiendo por plataformas `=` de dos en dos tiles. Sin enemigos ni pinchos.

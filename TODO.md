@@ -207,6 +207,16 @@ Cómo se vería aproximadamente:
 - [x] En mapas `_dark`: velas y luciérnagas visibles en silueta negra; el polvo flotante también se ve (en negro); los helechos `~` se dibujan sin la base verde oscura para parecerse más a un helecho.
 - [x] FIX: saltar desde una roca que rebota sobre una burbuja ya no hereda su velocidad vertical ni dispara el salto.
 
+## Lote 12
+
+- [x] Mejorar la estética de la pantalla de título manteniendo su aire de mazmorra: viga y pilares de piedra enmarcando la escena, arcos lejanos, antorchas con llama y resplandor parpadeantes, haces de luz diagonales, polvo flotante y luciérnagas, telarañas en las esquinas, suelo con musgo y hierbas, teclas enmarcadas en paneles pixelados, lema bajo el rótulo y placa de aviso con latido suave.
+- [x] Arreglar la legibilidad de la tipografía `PixelifySans-Regular.ttf`: importarla sin antialias, sin hinting y sin posicionamiento subpíxel para que los textos de título, HUD y final se vean nítidos.
+- [x] Gotas que caen desde la cara inferior de algunos bloques `#` (sin colisión), se desvanecen tras caer unos pocos píxeles y nunca se dibujan en mapas `_dark`.
+- [x] Telarañas pixeladas en algunas esquinas interiores formadas por bloques `#` (máximo dos por mapa, sin colisión).
+- [x] Bichillos decorativos (gusano, escarabajo o mariquita) paseando despacio por superficies de bloques `#` flotantes o del suelo, con animación propia y sin afectar a la jugabilidad.
+- [x] Haces de luz diagonal desde aberturas del techo en uno de cada tres mapas iluminados (nunca con techo completo, en salas oscuras ni en `_dark`).
+- [x] Todo lo anterior vive en `scripts/ambient_decor.gd` (z=-10, sin cuerpos ni áreas de colisión) y se omite en mapas `_dark` para respetar la silueta negra.
+
 ## Niveles nuevos (28 en total)
 
 - [x] p25 «Jardín de luciérnagas»: sala oscura con velas, luciérnagas, cascada, burbuja y plataformas `=`; sin enemigos ni pinchos.
