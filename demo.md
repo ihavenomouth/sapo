@@ -243,12 +243,13 @@ Reglas de diseño que salen de ahí:
   - **Bichillos:** uno o dos gusanos, escarabajos o mariquitas pasean despacio de un lado a otro por superficies horizontales de `#` (suelo o bloques flotantes), con animación pixelada propia.
   - **Haces de luz:** en uno de cada tres mapas (`ordinal % 3 == 0`), siempre que la fila superior tenga una abertura de al menos dos tiles y la sala no sea oscura, entran haces diagonales cálidos y muy tenues desde arriba (`should_show_light_shafts()`).
   - En mapas `_dark` no se añade `AmbientDecor`: la sala mantiene su silueta negra pura.
+- **Luz del exterior en la salida final (`scripts/exit_light.gd`):** la última pantalla de `MAPS` (la que enlaza con el FIN; actualmente `p27`) recibe un nodo `ExitLight` en `z=58` con mezcla aditiva y sin colisión. Un abanico cálido en tres capas entra por sus bandas de salida derecha, acompañado de cuatro haces estrechos parpadeantes, un resplandor dorado pegado al marco derecho y motas de polvo flotando dentro de la luz. Las bandas se derivan de `exit_zones` o, si el nivel se crea aislado, del propio mapa (`right_openings()`), y la pantalla final se obtiene de la última clave de `MAPS` (`last_map_id()`), de modo que añadir o reordenar mapas mueve la luz automáticamente sin tocar sus filas. Queda por encima de tiles, entidades y velo oscuro pero por debajo del HUD y los fundidos; en mapas `_dark` se omite para conservar la silueta negra.
 
 ### 2.26 Niveles nuevos p25–p27
 
 - **p25 — Jardín de luciérnagas:** sala oscura (espacios en vez de puntos) iluminada por velas `i` y luciérnagas `l`, con una cascada `a` y una burbuja `O`. Se entra por la izquierda desde `p24_dark` (filas 0–1 y 6–7) y se sale por la derecha arriba (filas 0–1) subiendo por plataformas `=` de dos en dos tiles. Sin enemigos ni pinchos.
 - **p26 — La cascada del helecho:** sala iluminada con cascada `a`, hacha `A` al lado de la entrada alta, dos helechos `~` que se pueden cortar o saltar, una burbuja `O` que impulsa hasta la primera plataforma `=` y una segunda plataforma hasta la salida superior derecha. Enlaza con `p25` y `p27` por las filas 0–1.
-- **p27 — El mirador:** sala con llave `K` junto a la entrada, cancela `L` de dos tiles antes de la salida superior derecha, plataforma móvil `-`, burbuja `O`, una roca `o` empujable y luces `i`/`l`. La salida derecha (filas 0–1) es el FIN de la demo.
+- **p27 — El mirador:** sala con llave `K` junto a la entrada, cancela `L` de dos tiles antes de la salida superior derecha, plataforma móvil `-`, burbuja `O`, una roca `o` empujable y luces `i`/`l`. La salida derecha (filas 0–1) es el FIN de la demo y, por ser la última pantalla de `MAPS`, recibe la luz cálida del exterior (`ExitLight`, ver 2.27).
 
 
 

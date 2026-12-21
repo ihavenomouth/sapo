@@ -216,6 +216,7 @@ Cómo se vería aproximadamente:
 - [x] Bichillos decorativos (gusano, escarabajo o mariquita) paseando despacio por superficies de bloques `#` flotantes o del suelo, con animación propia y sin afectar a la jugabilidad.
 - [x] Haces de luz diagonal desde aberturas del techo en uno de cada tres mapas iluminados (nunca con techo completo, en salas oscuras ni en `_dark`).
 - [x] Todo lo anterior vive en `scripts/ambient_decor.gd` (z=-10, sin cuerpos ni áreas de colisión) y se omite en mapas `_dark` para respetar la silueta negra.
+- [x] Luz cálida del exterior entrando por la salida derecha de la última pantalla de `MAPS` (hacia el FIN): abanico dorado con haces, resplandor en el marco y motas flotantes; se asigna dinámicamente a la última clave de `MAPS` y se omite en mapas `_dark`.
 
 ## Niveles nuevos (28 en total)
 

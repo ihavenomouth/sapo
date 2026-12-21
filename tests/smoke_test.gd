@@ -835,7 +835,7 @@ func _ready() -> void:
 	# La cerradura de P4 (dos L apilados) no se puede saltar sin llave.
 	_check(get_tree().get_nodes_in_group("locks").size() == 2, "hay una cerradura doble en P4")
 	GameState.has_key = false
-	frog6.position = Vector2(300.0, 24.0)
+	frog6.position = Vector2(260.0, 24.0)
 	frog6.velocity = Vector2.ZERO
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -848,11 +848,11 @@ func _ready() -> void:
 		for j in range(40):
 			await get_tree().physics_frame
 	Input.action_release("move_right")
-	_check(main._current_id == "p4" and frog6.position.x < 330.0 and get_tree().get_nodes_in_group("locks").size() == 2, "la cerradura de P4 no se puede saltar (x=%.1f)" % frog6.position.x)
+	_check(main._current_id == "p4" and frog6.position.x < 282.0 and get_tree().get_nodes_in_group("locks").size() == 2, "la cerradura de P4 no se puede saltar (x=%.1f)" % frog6.position.x)
 	# La cerradura de P4 se abre con la llave (acercándose desde fuera del área).
 	GameState.has_key = true
 	# Salir del área de la cerradura antes de volver a entrar con la llave.
-	frog6.position = Vector2(270.0, 24.0)
+	frog6.position = Vector2(260.0, 24.0)
 	frog6.velocity = Vector2.ZERO
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -864,7 +864,7 @@ func _ready() -> void:
 	_check(get_tree().get_nodes_in_group("locks").is_empty() and frog6.position.x > 330.0, "la cerradura se abre con la llave y deja pasar (x=%.1f)" % frog6.position.x)
 	_check(not GameState.has_key, "la llave desaparece del inventario al usarla en la cerradura")
 	_check(GameState.last_played_sfx == "collect", "abrir la cerradura suena con collect")
-	_check(GameState.is_lock_open("p4", Vector2i(14, 0)) and GameState.is_lock_open("p4", Vector2i(14, 1)), "la cerradura apilada queda marcada como abierta")
+	_check(GameState.is_lock_open("p4", Vector2i(12, 0)) and GameState.is_lock_open("p4", Vector2i(12, 1)), "la cerradura apilada queda marcada como abierta")
 
 	# Reset de sala: se vuelve al estado al entrar en P4 (con la llave que se
 	# traía y la cerradura cerrada de nuevo), no a "sin llave y cancelada".
@@ -872,7 +872,7 @@ func _ready() -> void:
 	frog6 = _current_frog()
 	_check(main._current_id == "p4" and GameState.has_key and get_tree().get_nodes_in_group("locks").size() == 2, "resetear P4 devuelve la llave de la entrada y cierra la cerradura")
 	if frog6 != null:
-		frog6.position = Vector2(270.0, 24.0)
+		frog6.position = Vector2(260.0, 24.0)
 		frog6.velocity = Vector2.ZERO
 		await get_tree().physics_frame
 		await get_tree().physics_frame
@@ -1995,6 +1995,33 @@ func _ready() -> void:
 	]
 	var shaft_rules_ok := ambient.should_show_light_shafts(open_rows, 0) and not ambient.should_show_light_shafts(open_rows, 1) and not ambient.should_show_light_shafts(open_rows, 2) and ambient.should_show_light_shafts(open_rows, 3) and not ambient.should_show_light_shafts(open_rows, 0, true, false) and not ambient.should_show_light_shafts(roof_rows, 0)
 	_check(shaft_rules_ok, "los haces de luz aparecen uno de cada tres mapas, sólo si no hay techo y nunca en salas oscuras o _dark")
+
+	# Luz del exterior en la salida de la última pantalla de MAPS.
+	var exit_light := preload("res://scripts/exit_light.gd")
+	var level_data_final = preload("res://scripts/level.gd")
+	var final_id: String = exit_light.last_map_id(level_data_final.MAPS)
+	var final_map_ids: Array = level_data_final.MAPS.keys()
+	_check(final_id == str(final_map_ids[final_map_ids.size() - 1]) and exit_light.last_map_id({"uno": [], "ultimo": []}) == "ultimo", "la luz del exterior se asigna dinámicamente a la última pantalla de MAPS (%s)" % final_id)
+	_check(main._level.get_node_or_null("ExitLight") == null and exit_light.final_exit_bands(level_data_final.MAPS[final_id], [], false).is_empty(), "las pantallas que no son la última no reciben luz del exterior")
+	var final_level: Node2D = level_data_final.new()
+	final_level.level_id = final_id
+	final_level.map_override = (level_data_final.MAPS[final_id] as Array).duplicate(true)
+	add_child(final_level)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	var final_light: Node2D = final_level.get_node_or_null("ExitLight") as Node2D
+	var expected_bands: Array = exit_light.right_openings(level_data_final.MAPS[final_id])
+	var final_light_ok: bool = final_light != null and final_light.call("exit_bands") == expected_bands and not expected_bands.is_empty()
+	_check(final_light_ok, "la última pantalla añade ExitLight en sus bandas de salida derecha derivadas del mapa (%d banda/s)" % expected_bands.size())
+	var additive_ok: bool = final_light != null and final_light.material is CanvasItemMaterial and (final_light.material as CanvasItemMaterial).blend_mode == CanvasItemMaterial.BLEND_MODE_ADD
+	_check(additive_ok and final_light.z_index > 50 and final_light.z_index < 60, "la luz del exterior usa mezcla aditiva y queda por encima de tiles y velo oscuro, bajo el HUD")
+	var motes_before: Array = final_light.call("mote_positions") if final_light != null else []
+	if final_light != null:
+		final_light.call("_process", 0.5)
+	var motes_after: Array = final_light.call("mote_positions") if final_light != null else []
+	_check(int(final_light.call("mote_count")) >= 1 and motes_before != motes_after if final_light != null else false, "la luz del exterior tiene motas cálidas flotando dentro del abanico")
+	final_level.queue_free()
+	await get_tree().process_frame
 
 	# Atajo Q: cierra el juego (se intercepta la salida para no terminar el test).
 	_check(InputMap.has_action("quit_game") and InputMap.action_get_events("quit_game")[0].physical_keycode == KEY_Q, "la tecla Q está asignada a salir del juego")

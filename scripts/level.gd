@@ -28,6 +28,7 @@ const LIGHTING_LAYER_SCRIPT := preload("res://scripts/lighting_layer.gd")
 const FIREFLY_SCRIPT := preload("res://scripts/firefly.gd")
 const PARALLAX_BACKDROP_SCRIPT := preload("res://scripts/parallax_backdrop.gd")
 const AMBIENT_DECOR_SCRIPT := preload("res://scripts/ambient_decor.gd")
+const EXIT_LIGHT_SCRIPT := preload("res://scripts/exit_light.gd")
 const Blackout := preload("res://scripts/blackout_style.gd")
 const TileArt := preload("res://scripts/tile_art.gd")
 
@@ -422,6 +423,7 @@ func _ready() -> void:
 			_add_dark_overlay()
 		if _has_lighting:
 			_add_lighting_layer()
+	_add_exit_light()
 	queue_redraw()
 
 
@@ -658,6 +660,25 @@ func _add_ambient_decor() -> void:
 	var ordinal: int = MAPS.keys().find(level_id)
 	decor.call("setup", _rows, ordinal, is_dark_map(_rows), _blackout)
 	add_child(decor)
+
+
+func _add_exit_light() -> void:
+	# La última pantalla de MAPS recibe luz cálida del exterior por su salida
+	# derecha (la que lleva al FIN). Se deriva del propio diccionario para que
+	# añadir o mover mapas no obligue a tocar nada. En `_dark` se omite para
+	# conservar la silueta negra.
+	if _rows.is_empty() or _blackout:
+		return
+	var last_id: String = EXIT_LIGHT_SCRIPT.last_map_id(MAPS)
+	if level_id != last_id:
+		return
+	var bands: Array = EXIT_LIGHT_SCRIPT.final_exit_bands(_rows, exit_zones, true)
+	if bands.is_empty():
+		return
+	var light: Node2D = EXIT_LIGHT_SCRIPT.new()
+	light.name = "ExitLight"
+	light.call("setup", _rows, bands, is_dark_map(_rows))
+	add_child(light)
 
 
 func _add_lighting_layer() -> void:
