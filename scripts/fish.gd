@@ -6,8 +6,9 @@ extends Area2D
 ## tercera fila desde abajo y los impares a la cuarta.
 ## Se puede usar como plataforma one-way encima de su cabeza plana; tocar el
 ## cuerpo por el lateral (o desde abajo) hace daño al sapo. Se puede matar con
-## el hacha. El primer pez de la sala salta cada 3 s, el segundo cada 4 s, el
-## tercero cada 5 s y a partir de ahí se repite 3, 4, 5...
+## el hacha; al morir reaparece oculto en su columna y retoma su ciclo. El
+## primer pez de la sala salta cada 3 s, el segundo cada 4 s, el tercero cada
+## 5 s y a partir de ahí se repite 3, 4, 5...
 
 const Blackout := preload("res://scripts/blackout_style.gd")
 const ScreenShake := preload("res://scripts/screen_shake.gd")
@@ -48,6 +49,7 @@ var blackout: bool = false
 var fish_index: int = 1
 
 var _configured: bool = false
+var _home_x: float = 0.0
 var _apex_y: float = 0.0
 var _period: float = 3.0
 var _cooldown: float = 3.0
@@ -79,7 +81,8 @@ func configure(col: int, row: int, order: int = 1) -> void:
 	_period = jump_period_for_index(fish_index)
 	_cooldown = _period
 	_apex_y = apex_y_for_index(fish_index)
-	position = Vector2(float(col) * TILE, REST_Y)
+	_home_x = float(col) * TILE
+	position = Vector2(_home_x, REST_Y)
 	_state = State.WAITING
 	_velocity_y = 0.0
 	_apex_timer = 0.0
@@ -102,7 +105,8 @@ func _ready() -> void:
 		_apex_y = apex_y_for_index(fish_index)
 		_period = jump_period_for_index(fish_index)
 		_cooldown = _period
-		position = Vector2(position.x, REST_Y)
+		_home_x = position.x
+		position = Vector2(_home_x, REST_Y)
 		_configured = true
 	if get_node_or_null("CollisionShape2D") == null:
 		# Caja de daño pequeña sobre la franja azul oscuro de la cola: deja
@@ -266,7 +270,28 @@ func _update_death(delta: float) -> void:
 	var progress := clampf(_death_time / DEATH_DURATION, 0.0, 1.0)
 	position.x += _death_direction * DEATH_KNOCKBACK_SPEED * (1.0 - progress) * delta
 	if _death_time >= DEATH_DURATION:
-		queue_free()
+		_respawn()
+
+
+## Tras la animación de muerte vuelve a quedar oculto en su columna, con las
+## colisiones restauradas y su mismo orden y periodo de salto.
+func _respawn() -> void:
+	_dying = false
+	_death_time = 0.0
+	_death_direction = 0.0
+	_state = State.WAITING
+	_velocity_y = 0.0
+	_apex_timer = 0.0
+	_anim_time = 0.0
+	_cooldown = _period
+	position = Vector2(_home_x, REST_Y)
+	collision_layer = 8
+	collision_mask = 4
+	monitoring = true
+	monitorable = true
+	_set_stand_active(false)
+	sync_stand_platform()
+	queue_redraw()
 
 
 func _draw() -> void:

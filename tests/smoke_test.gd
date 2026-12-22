@@ -2451,6 +2451,18 @@ func _ready() -> void:
 	GameState.last_played_sfx = ""
 	fish_l14.hit_axe(1)
 	_check(bool(fish_l14.get("_dying")) and GameState.last_played_sfx == "hit", "el pez se puede eliminar con el hachazo y suena con hit")
+	# Al terminar la animación de muerte reaparece oculto en su columna.
+	for i in range(30):
+		fish_l14._physics_process(1.0 / 60.0)
+	var fish_respawn_ok: bool = is_instance_valid(fish_l14) and not bool(fish_l14.get("_dying")) and bool(fish_l14.call("is_waiting")) and absf(fish_l14.position.x - 240.0) < 0.01 and absf(fish_l14.position.y - 216.0) < 0.01 and fish_l14.collision_layer == 8 and fish_l14.collision_mask == 4 and fish_l14.monitoring and fish_l14.monitorable
+	_check(fish_respawn_ok, "el pez reaparece oculto en su columna tras morir y recupera sus colisiones")
+	var fish_relaunched := false
+	for i in range(190):
+		fish_l14._physics_process(1.0 / 60.0)
+		if int(fish_l14.get("_state")) == 1:
+			fish_relaunched = true
+			break
+	_check(fish_relaunched and float(fish_l14.call("jump_interval")) == 3.0, "tras reaparecer el pez retoma su ciclo de salto con el mismo periodo")
 
 	temp_l14.queue_free()
 	await get_tree().physics_frame
