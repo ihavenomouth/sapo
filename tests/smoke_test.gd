@@ -2528,10 +2528,12 @@ func _ready() -> void:
 	var saved_sfx_15: String = GameState.last_played_sfx
 	var saved_has_key_15 := GameState.has_key
 	var saved_collected_15: Dictionary = GameState.collected_keys.duplicate()
+	var saved_opened_15: Dictionary = GameState.opened_locks.duplicate()
 	GameState.sound_enabled = true
 	GameState.has_axe = true
 	GameState.has_key = false
 	GameState.collected_keys.clear()
+	GameState.opened_locks.clear()
 	GameState.last_played_sfx = ""
 	_check(GameState.SFX_STREAMS.has("shoot") and (GameState.SFX_STREAMS["shoot"] as AudioStream) != null and (GameState.SFX_STREAMS["shoot"] as AudioStream).resource_path.ends_with("Shoot_01.mp3"), "el disparo del caracol tiene sonido Shoot_01.mp3 registrado")
 
@@ -2561,8 +2563,8 @@ func _ready() -> void:
 		"#..............#",
 		"#..............#",
 		"#..............#",
-		"#..ICC.........#",
-		"#..ICC.........#",
+		"#..ICC.........L",
+		"#..ICC.........L",
 		"################",
 	]
 	var temp_l15: Node2D = preload("res://scenes/level.tscn").instantiate()
@@ -2652,8 +2654,27 @@ func _ready() -> void:
 	var l15_base_shell := Color("#c9793a")
 	var l15_tinted_shell: Color = snail_l15.call("_tint", l15_base_shell) if snail_l15 != null else l15_base_shell
 	var l15_tint_ok: bool = snail_l15 != null and is_equal_approx(snail_l15.tint_amount(), 0.14) and (l15_tinted_shell.r - l15_tinted_shell.g) > (l15_base_shell.r - l15_base_shell.g)
-	var l15_first_hit_ok: bool = snail_l15 != null and snail_l15.lives == 4 and snail_l15.hits_taken == 1 and bool(snail_l15.call("is_hidden")) and bool(snail_l15.call("is_shell_white")) and is_equal_approx(snail_l15.hidden_time_left(), 3.0)
-	_check(l15_first_hit_ok, "el hachazo a la cabeza quita una vida, esconde la cabeza 3 s y dibuja el caparazón en blanco")
+	var l15_first_hit_ok: bool = snail_l15 != null and snail_l15.lives == 4 and snail_l15.hits_taken == 1 and bool(snail_l15.call("is_hidden")) and bool(snail_l15.call("is_head_peeking")) and bool(snail_l15.call("is_shell_white")) and is_equal_approx(snail_l15.hidden_time_left(), 3.0)
+	_check(l15_first_hit_ok, "el hachazo a la cabeza quita una vida, muestra el frame intermedio al esconderse, oculta la cabeza 3 s y dibuja el caparazón en blanco")
+	await get_tree().process_frame
+	var l15_head_hitbox_off: bool = not bool(snail_l15.call("is_head_hitbox_active")) and snail_l15.call("hitbox_rect") == snail_l15.call("shell_rect")
+	var l15_head_hazard_off := false
+	var l15_head_hazard := snail_l15.get_node_or_null("HeadHazard") as Area2D
+	if l15_head_hazard != null:
+		var l15_head_shape := l15_head_hazard.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		l15_head_hazard_off = not l15_head_hazard.monitoring and l15_head_shape != null and l15_head_shape.disabled
+	_check(l15_head_hitbox_off and l15_head_hazard_off, "con la cabeza dentro del caparazón la caja de impacto de las I está desactivada")
+	GameState.last_played_sfx = ""
+	frog_l15.position = Vector2(36.0, 168.0)
+	frog_l15.velocity = Vector2.ZERO
+	frog_l15.facing = 1
+	frog_l15._recoil_timer = 0.0
+	frog_l15._recoil_direction = 0
+	await get_tree().physics_frame
+	frog_l15._attack_cooldown = 0.0
+	frog_l15._attack_timer = 0.0
+	frog_l15._attack()
+	_check(snail_l15.lives == 4 and GameState.last_played_sfx == "" and frog_l15._recoil_timer == 0.0 and frog_l15.alive, "con la cabeza escondida el hachazo desde el lado de las I no golpea ni daña al caracol")
 	_check(l15_tint_ok, "cada golpe vuelve el color del caracol ligeramente más rojizo")
 
 	# Oculto: el blanco se apaga pero sigue en la concha; a los 3 s salen los
@@ -2663,7 +2684,7 @@ func _ready() -> void:
 		if temp_l15.is_ancestor_of(ball):
 			l15_balls_before += 1
 	snail_l15.call("_physics_process", 0.5)
-	var l15_hidden_mid_ok: bool = bool(snail_l15.call("is_hidden")) and not bool(snail_l15.call("is_shell_white")) and is_equal_approx(snail_l15.hidden_time_left(), 2.5) and not bool(snail_l15.call("are_spikes_out"))
+	var l15_hidden_mid_ok: bool = bool(snail_l15.call("is_hidden")) and not bool(snail_l15.call("is_head_peeking")) and not bool(snail_l15.call("is_shell_white")) and is_equal_approx(snail_l15.hidden_time_left(), 2.5) and not bool(snail_l15.call("are_spikes_out"))
 	snail_l15.call("_physics_process", 1.8)
 	var l15_hidden_still_ok: bool = bool(snail_l15.call("is_hidden")) and not bool(snail_l15.call("are_spikes_out")) and is_equal_approx(snail_l15.hidden_time_left(), 0.7) and is_zero_approx(float(snail_l15.call("shell_shiver_offset")))
 	snail_l15.call("_physics_process", 0.2)
@@ -2689,11 +2710,13 @@ func _ready() -> void:
 	GameState.last_played_sfx = ""
 	var l15_shiver_remaining: float = snail_l15.hidden_time_left()
 	snail_l15.call("_physics_process", l15_shiver_remaining + 0.01)
-	var l15_fan_balls: Array = []
-	for ball in get_tree().get_nodes_in_group("fireballs"):
-		if temp_l15.is_ancestor_of(ball) and not (ball in l15_fan_balls):
-			l15_fan_balls.append(ball)
-	var l15_fan_ok := bool(snail_l15.call("is_head_exposed")) and bool(snail_l15.call("are_spikes_out")) and l15_fan_balls.size() == 3 and GameState.last_played_sfx == "shoot"
+	var l15_emerge_balls := _fireballs_under(temp_l15)
+	var l15_emerge_frame_ok: bool = not bool(snail_l15.call("is_head_exposed")) and bool(snail_l15.call("is_head_peeking")) and bool(snail_l15.call("are_spikes_out")) and l15_emerge_balls.is_empty() and GameState.last_played_sfx == ""
+	_check(l15_emerge_frame_ok, "al empezar a reaparecer se dibuja el frame intermedio de la cabeza asomando, con pinchos, antes de disparar")
+	snail_l15.call("_physics_process", 0.2)
+	var l15_fan_balls: Array = _fireballs_under(temp_l15)
+	var l15_fan_ok := bool(snail_l15.call("is_head_exposed")) and not bool(snail_l15.call("is_head_peeking")) and bool(snail_l15.call("are_spikes_out")) and l15_fan_balls.size() == 3 and GameState.last_played_sfx == "shoot"
+	l15_fan_ok = l15_fan_ok and bool(snail_l15.call("is_head_hitbox_active")) and snail_l15.call("hitbox_rect") == Rect2(0.0, 0.0, 72.0, 48.0)
 	if l15_fan_ok:
 		var l15_pierce_ok := true
 		var l15_speed_ok := true
@@ -2774,17 +2797,46 @@ func _ready() -> void:
 			ball.queue_free()
 	await get_tree().process_frame
 
-	# Cuatro golpes más a la cabeza: tintes crecientes, muerte y llave.
+	# Cuatro golpes más a la cabeza: tintes crecientes, andanada 3-1-3-1 con
+	# dos vidas, muerte y llave.
 	var l15_lives_ok := true
 	var l15_tint_progress_ok := true
 	var l15_prev_tint: float = snail_l15.tint_amount()
-	var l15_spawned_fan_balls: Array = []
 	for hit_index in range(2, 6):
 		if bool(snail_l15.call("is_hidden")):
 			snail_l15.call("_physics_process", 3.1)
-			for ball in get_tree().get_nodes_in_group("fireballs"):
-				if temp_l15.is_ancestor_of(ball):
-					l15_spawned_fan_balls.append(ball)
+		if not bool(snail_l15.call("is_head_exposed")) and not bool(snail_l15.call("is_dead")):
+			snail_l15.call("_physics_process", 0.2)
+		var l15_spawned_balls: Array = _fireballs_under(temp_l15)
+		if hit_index == 4:
+			# Con dos vidas (tras el tercer golpe) la andanada es 3-1-3-1 con
+			# la pausa rápida original de 0,55 s.
+			var l15_enraged_ok: bool = l15_spawned_balls.size() == 3
+			_free_nodes_now(l15_spawned_balls)
+			GameState.last_played_sfx = ""
+			snail_l15.call("_physics_process", 0.5)
+			l15_enraged_ok = l15_enraged_ok and _fireballs_under(temp_l15).is_empty()
+			snail_l15.call("_physics_process", 0.1)
+			var l15_enraged_one_a: Array = _fireballs_under(temp_l15)
+			l15_enraged_ok = l15_enraged_ok and l15_enraged_one_a.size() == 1 and GameState.last_played_sfx == "shoot"
+			_free_nodes_now(l15_enraged_one_a)
+			GameState.last_played_sfx = ""
+			snail_l15.call("_physics_process", 0.5)
+			l15_enraged_ok = l15_enraged_ok and _fireballs_under(temp_l15).is_empty()
+			snail_l15.call("_physics_process", 0.1)
+			var l15_enraged_fan_b: Array = _fireballs_under(temp_l15)
+			l15_enraged_ok = l15_enraged_ok and l15_enraged_fan_b.size() == 3 and GameState.last_played_sfx == "shoot"
+			_free_nodes_now(l15_enraged_fan_b)
+			GameState.last_played_sfx = ""
+			snail_l15.call("_physics_process", 0.5)
+			l15_enraged_ok = l15_enraged_ok and _fireballs_under(temp_l15).is_empty()
+			snail_l15.call("_physics_process", 0.1)
+			var l15_enraged_one_c: Array = _fireballs_under(temp_l15)
+			l15_enraged_ok = l15_enraged_ok and l15_enraged_one_c.size() == 1 and GameState.last_played_sfx == "shoot"
+			_free_nodes_now(l15_enraged_one_c)
+			_check(l15_enraged_ok, "cuando le quedan sólo dos vidas lanza una andanada 3-1-3-1 con la pausa rápida original (0,55 s)")
+		else:
+			_free_nodes_now(l15_spawned_balls)
 		if not bool(snail_l15.call("is_head_exposed")):
 			l15_lives_ok = false
 		snail_l15.hit_axe(1)
@@ -2799,11 +2851,8 @@ func _ready() -> void:
 			if not bool(snail_l15.call("is_dead")) or not bool(snail_l15.call("is_shell_white")):
 				l15_lives_ok = false
 		else:
-			if not bool(snail_l15.call("is_hidden")) or not bool(snail_l15.call("is_shell_white")):
+			if not bool(snail_l15.call("is_hidden")) or not bool(snail_l15.call("is_head_peeking")) or not bool(snail_l15.call("is_shell_white")):
 				l15_lives_ok = false
-	for ball in l15_spawned_fan_balls:
-		if is_instance_valid(ball):
-			ball.queue_free()
 	_check(l15_lives_ok, "el caracol aguanta 5 golpes en la cabeza; al quinto muere y el caparazón destella en blanco")
 	_check(l15_tint_progress_ok, "el filtro rojizo se intensifica de forma progresiva con cada golpe")
 	var l15_key: Area2D = null
@@ -2819,6 +2868,42 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_check(not is_instance_valid(snail_l15) and l15_key != null and is_instance_valid(l15_key), "tras la animación de muerte desaparece el caracol pero la llave permanece")
 
+	# La llave del caracol es la que abre la cancela doble que bloquea la salida.
+	var l15_locks_before := 0
+	for lock_node in get_tree().get_nodes_in_group("locks"):
+		if temp_l15.is_ancestor_of(lock_node):
+			l15_locks_before += 1
+	var l15_exit_lock_cells_ok := get_tree().get_nodes_in_group("locks").size() > 0
+	for lock_node in get_tree().get_nodes_in_group("locks"):
+		if not temp_l15.is_ancestor_of(lock_node):
+			continue
+		var lock_cell := Vector2i(int(round(lock_node.position.x / 24.0)), int(round(lock_node.position.y / 24.0)))
+		if lock_cell != Vector2i(15, 6) and lock_cell != Vector2i(15, 7):
+			l15_exit_lock_cells_ok = false
+	_check(l15_locks_before == 2 and l15_exit_lock_cells_ok and not GameState.has_key, "la salida derecha de la sala del caracol está cerrada por la cancela doble")
+	frog_l15.alive = true
+	frog_l15.active = true
+	frog_l15.add_to_group("player")
+	frog_l15.collision_layer = 4
+	frog_l15.collision_mask = 3
+	frog_l15.velocity = Vector2.ZERO
+	frog_l15.position = Vector2(l15_key.position.x, l15_key.position.y - 3.0)
+	frog_l15._recoil_timer = 0.0
+	frog_l15._recoil_direction = 0
+	await _wait(0.2)
+	_check(GameState.has_key and not is_instance_valid(l15_key), "el sapo recoge la llave que suelta el caracol al morir")
+	frog_l15.position = Vector2(350.0, 168.0)
+	frog_l15.velocity = Vector2.ZERO
+	await _wait(0.1)
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	var l15_locks_after := 0
+	for lock_node in get_tree().get_nodes_in_group("locks"):
+		if temp_l15.is_ancestor_of(lock_node):
+			l15_locks_after += 1
+	var l15_lock_ok: bool = l15_locks_after == 0 and not GameState.has_key and GameState.is_lock_open("test_lote15", Vector2i(15, 6)) and GameState.is_lock_open("test_lote15", Vector2i(15, 7))
+	_check(l15_lock_ok, "la llave del caracol abre la cancela de salida de la sala")
+
 	for ball in get_tree().get_nodes_in_group("fireballs"):
 		if temp_l15.is_ancestor_of(ball):
 			ball.queue_free()
@@ -2833,6 +2918,7 @@ func _ready() -> void:
 	GameState.last_played_sfx = saved_sfx_15
 	GameState.has_key = saved_has_key_15
 	GameState.collected_keys = saved_collected_15
+	GameState.opened_locks = saved_opened_15
 
 	# Atajo Q: cierra el juego (se intercepta la salida para no terminar el test).
 	_check(InputMap.has_action("quit_game") and InputMap.action_get_events("quit_game")[0].physical_keycode == KEY_Q, "la tecla Q está asignada a salir del juego")
@@ -2879,6 +2965,20 @@ func _find_rock_stack() -> Array:
 
 func _current_frog() -> CharacterBody2D:
 	return get_tree().get_first_node_in_group("player") as CharacterBody2D
+
+
+func _fireballs_under(parent: Node) -> Array:
+	var result: Array = []
+	for ball in get_tree().get_nodes_in_group("fireballs"):
+		if parent.is_ancestor_of(ball):
+			result.append(ball)
+	return result
+
+
+func _free_nodes_now(nodes: Array) -> void:
+	for node in nodes:
+		if is_instance_valid(node):
+			node.free()
 
 
 func _wait(seconds: float) -> void:
