@@ -566,7 +566,7 @@
     ctx.restore();
   }
 
-  // scripts/hedgehog.gd :: _draw_art (Porcupo de Mario Bros 2, andar en 2 pasos)
+  // scripts/hedgehog.gd :: _draw_art (Porcupo bajo y espinoso, andar en 2 pasos)
   function drawHedgehog(ctx, x, y, time, animate, blackout) {
     const fur = blackout ? BLACK : '#2f78c8';
     const furLight = blackout ? BLACK : '#69b4ef';
@@ -582,30 +582,35 @@
     const u = frame === 1 ? -1 : 0;
     ctx.save();
     ctx.translate(x + TILE * 0.5, y + TILE * 0.5);
-    rect(ctx, -10, -4 + u, 3, 2, spike);
-    rect(ctx, -9, -6 + u, 1, 2, spikeLight);
-    rect(ctx, -7, -5 + u, 4, 3, spike);
-    rect(ctx, -6, -8 + u, 2, 3, spike);
-    rect(ctx, -6, -8 + u, 1, 2, spikeLight);
-    rect(ctx, -3, -5 + u, 4, 3, spike);
-    rect(ctx, -2, -8 + u, 2, 3, spike);
-    rect(ctx, -2, -8 + u, 1, 2, spikeLight);
-    rect(ctx, 1, -4 + u, 3, 2, spike);
-    rect(ctx, 2, -6 + u, 1, 2, spikeLight);
-    rect(ctx, -9, -2 + u, 16, 8, fur);
-    rect(ctx, -7, -4 + u, 12, 10, fur);
-    rect(ctx, -7, -4 + u, 8, 2, furLight);
-    rect(ctx, -9, 4 + u, 14, 2, furDark);
-    rect(ctx, 3, 1 + u, 7, 5, muzzle);
-    rect(ctx, 5, 0 + u, 5, 1, muzzle);
-    rect(ctx, 5, 6 + u, 4, 1, muzzle);
-    rect(ctx, 4, 2 + u, 3, 2, muzzleLight);
-    rect(ctx, 9, 2 + u, 2, 2, nose);
-    rect(ctx, 4, -2 + u, 3, 3, '#ffffff');
-    rect(ctx, 6, -1 + u, 1, 2, '#102018');
-    rect(ctx, 7, 4 + u, 2, 1, furDark);
-    const backX = frame === 0 ? -7 : -5;
-    const frontX = frame === 0 ? 2 : 4;
+    rect(ctx, -10, -3 + u, 3, 4, spike);
+    rect(ctx, -9, -5 + u, 1, 2, spike);
+    rect(ctx, -9, -5 + u, 1, 1, spikeLight);
+    rect(ctx, -6, -5 + u, 4, 4, spike);
+    rect(ctx, -5, -7 + u, 2, 2, spike);
+    rect(ctx, -5, -7 + u, 1, 1, spikeLight);
+    rect(ctx, -2, -6 + u, 4, 4, spike);
+    rect(ctx, -1, -8 + u, 2, 2, spike);
+    rect(ctx, -1, -8 + u, 1, 1, spikeLight);
+    rect(ctx, 2, -5 + u, 3, 4, spike);
+    rect(ctx, 3, -7 + u, 2, 2, spike);
+    rect(ctx, 3, -7 + u, 1, 1, spikeLight);
+    rect(ctx, -10, 1 + u, 17, 6, fur);
+    rect(ctx, -8, -1 + u, 14, 8, fur);
+    rect(ctx, -5, -3 + u, 10, 9, fur);
+    rect(ctx, -1, -4 + u, 7, 10, fur);
+    rect(ctx, -7, -2 + u, 8, 2, furLight);
+    rect(ctx, -10, 5 + u, 17, 2, furDark);
+    rect(ctx, 6, 1 + u, 5, 4, muzzle);
+    rect(ctx, 8, 0 + u, 3, 1, muzzle);
+    rect(ctx, 8, 5 + u, 3, 1, muzzle);
+    rect(ctx, 7, 2 + u, 2, 2, muzzleLight);
+    rect(ctx, 10, 2 + u, 2, 2, nose);
+    rect(ctx, 8, 4 + u, 2, 1, furDark);
+    rect(ctx, 4, -2 + u, 4, 4, '#ffffff');
+    rect(ctx, 6, -1 + u, 2, 2, '#102018');
+    rect(ctx, 5, -3 + u, 4, 1, furDark);
+    const backX = frame === 0 ? -6 : -4;
+    const frontX = frame === 0 ? 3 : 5;
     rect(ctx, backX, 6, 3, 3, foot);
     rect(ctx, frontX, 6, 3, 3, foot);
     rect(ctx, backX, 8, 3, 1, footDark);

@@ -163,37 +163,43 @@ func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 	# El cuerpo sube 1 px en un paso; las patitas se quedan en el suelo.
 	var upper_y := -1.0 if frame == 1 else 0.0
 
-	# Púas cortas repartidas por el lomo, como el Porcupo de Mario Bros 2.
-	canvas.draw_rect(Rect2(-10.0, -4.0 + upper_y, 3.0, 2.0), spike)
-	canvas.draw_rect(Rect2(-9.0, -6.0 + upper_y, 1.0, 2.0), spike_light)
-	canvas.draw_rect(Rect2(-7.0, -5.0 + upper_y, 4.0, 3.0), spike)
-	canvas.draw_rect(Rect2(-6.0, -8.0 + upper_y, 2.0, 3.0), spike)
-	canvas.draw_rect(Rect2(-6.0, -8.0 + upper_y, 1.0, 2.0), spike_light)
-	canvas.draw_rect(Rect2(-3.0, -5.0 + upper_y, 4.0, 3.0), spike)
-	canvas.draw_rect(Rect2(-2.0, -8.0 + upper_y, 2.0, 3.0), spike)
-	canvas.draw_rect(Rect2(-2.0, -8.0 + upper_y, 1.0, 2.0), spike_light)
-	canvas.draw_rect(Rect2(1.0, -4.0 + upper_y, 3.0, 2.0), spike)
-	canvas.draw_rect(Rect2(2.0, -6.0 + upper_y, 1.0, 2.0), spike_light)
+	# Púas cortas formando una cresta desde la cola hasta la cabeza.
+	canvas.draw_rect(Rect2(-10.0, -3.0 + upper_y, 3.0, 4.0), spike)
+	canvas.draw_rect(Rect2(-9.0, -5.0 + upper_y, 1.0, 2.0), spike)
+	canvas.draw_rect(Rect2(-9.0, -5.0 + upper_y, 1.0, 1.0), spike_light)
+	canvas.draw_rect(Rect2(-6.0, -5.0 + upper_y, 4.0, 4.0), spike)
+	canvas.draw_rect(Rect2(-5.0, -7.0 + upper_y, 2.0, 2.0), spike)
+	canvas.draw_rect(Rect2(-5.0, -7.0 + upper_y, 1.0, 1.0), spike_light)
+	canvas.draw_rect(Rect2(-2.0, -6.0 + upper_y, 4.0, 4.0), spike)
+	canvas.draw_rect(Rect2(-1.0, -8.0 + upper_y, 2.0, 2.0), spike)
+	canvas.draw_rect(Rect2(-1.0, -8.0 + upper_y, 1.0, 1.0), spike_light)
+	canvas.draw_rect(Rect2(2.0, -5.0 + upper_y, 3.0, 4.0), spike)
+	canvas.draw_rect(Rect2(3.0, -7.0 + upper_y, 2.0, 2.0), spike)
+	canvas.draw_rect(Rect2(3.0, -7.0 + upper_y, 1.0, 1.0), spike_light)
 
-	# Cuerpo azul rechoncho con panza y sombra inferior.
-	canvas.draw_rect(Rect2(-9.0, -2.0 + upper_y, 16.0, 8.0), fur)
-	canvas.draw_rect(Rect2(-7.0, -4.0 + upper_y, 12.0, 10.0), fur)
-	canvas.draw_rect(Rect2(-7.0, -4.0 + upper_y, 8.0, 2.0), fur_light)
-	canvas.draw_rect(Rect2(-9.0, 4.0 + upper_y, 14.0, 2.0), fur_dark)
+	# Cuerpo alargado y bajo, con brillo arriba y sombra en la panza.
+	canvas.draw_rect(Rect2(-10.0, 1.0 + upper_y, 17.0, 6.0), fur)
+	canvas.draw_rect(Rect2(-8.0, -1.0 + upper_y, 14.0, 8.0), fur)
+	canvas.draw_rect(Rect2(-5.0, -3.0 + upper_y, 10.0, 9.0), fur)
+	canvas.draw_rect(Rect2(-1.0, -4.0 + upper_y, 7.0, 10.0), fur)
+	canvas.draw_rect(Rect2(-7.0, -2.0 + upper_y, 8.0, 2.0), fur_light)
+	canvas.draw_rect(Rect2(-10.0, 5.0 + upper_y, 17.0, 2.0), fur_dark)
 
-	# Hocico claro achatado con nariz negra y ojo pequeño.
-	canvas.draw_rect(Rect2(3.0, 1.0 + upper_y, 7.0, 5.0), muzzle)
-	canvas.draw_rect(Rect2(5.0, 0.0 + upper_y, 5.0, 1.0), muzzle)
-	canvas.draw_rect(Rect2(5.0, 6.0 + upper_y, 4.0, 1.0), muzzle)
-	canvas.draw_rect(Rect2(4.0, 2.0 + upper_y, 3.0, 2.0), muzzle_light)
-	canvas.draw_rect(Rect2(9.0, 2.0 + upper_y, 2.0, 2.0), nose)
-	canvas.draw_rect(Rect2(4.0, -2.0 + upper_y, 3.0, 3.0), EYE_WHITE)
-	canvas.draw_rect(Rect2(6.0, -1.0 + upper_y, 1.0, 2.0), PUPIL_COLOR)
-	canvas.draw_rect(Rect2(7.0, 4.0 + upper_y, 2.0, 1.0), fur_dark)
+	# Hocico claro achatado a la derecha, con nariz negra.
+	canvas.draw_rect(Rect2(6.0, 1.0 + upper_y, 5.0, 4.0), muzzle)
+	canvas.draw_rect(Rect2(8.0, 0.0 + upper_y, 3.0, 1.0), muzzle)
+	canvas.draw_rect(Rect2(8.0, 5.0 + upper_y, 3.0, 1.0), muzzle)
+	canvas.draw_rect(Rect2(7.0, 2.0 + upper_y, 2.0, 2.0), muzzle_light)
+	canvas.draw_rect(Rect2(10.0, 2.0 + upper_y, 2.0, 2.0), nose)
+	canvas.draw_rect(Rect2(8.0, 4.0 + upper_y, 2.0, 1.0), fur_dark)
+	# Ojo grande y expresivo bajo una ceja.
+	canvas.draw_rect(Rect2(4.0, -2.0 + upper_y, 4.0, 4.0), EYE_WHITE)
+	canvas.draw_rect(Rect2(6.0, -1.0 + upper_y, 2.0, 2.0), PUPIL_COLOR)
+	canvas.draw_rect(Rect2(5.0, -3.0 + upper_y, 4.0, 1.0), fur_dark)
 
-	# Patitas rojas pequeñas: dos pasos alternos, sin zapatones.
-	var back_x := -7.0 if frame == 0 else -5.0
-	var front_x := 2.0 if frame == 0 else 4.0
+	# Patitas rojas pequeñas: dos pasos alternos.
+	var back_x := -6.0 if frame == 0 else -4.0
+	var front_x := 3.0 if frame == 0 else 5.0
 	canvas.draw_rect(Rect2(back_x, 6.0, 3.0, 3.0), foot)
 	canvas.draw_rect(Rect2(front_x, 6.0, 3.0, 3.0), foot)
 	canvas.draw_rect(Rect2(back_x, 8.0, 3.0, 1.0), foot_dark)
