@@ -276,6 +276,16 @@ Reglas de diseño que salen de ahí:
 - **Integración:** los tres símbolos se cargan desde `maps.txt`/`level.gd`, se dibujan como silueta negra en salas `_dark` (conservando el ojo), quedan detrás de la cascada con su propia silueta azul y aparecen en la paleta y el renderizador de `mapcreator/`.
 
 
+### 2.31 Caracol final `I`/`C` (Lote 15)
+
+- **Huella y símbolos:** `I` son los 2 tiles de la cabeza (columna de 2 filas) y `C` los 4 tiles del caparazón (bloque 2×2). `Level.snail_spawns()` agrupa las casillas `I`/`C` conectadas y crea un único caracol de 72×48 px por grupo, estático en su sitio y mirando hacia donde esté la cabeza (`I` a la izquierda o a la derecha). Admite varios caracoles en la misma sala.
+- **Contacto y hachazo:** el caparazón no hace daño al tocarlo; la cabeza `I` mata al sapo. Golpear el caparazón con el hacha suena `craft.mp3`, hace vibrar un poco la concha y no resta vidas; golpear la cabeza resta una de sus 5 vidas, suena `hit.mp3` y provoca la sacudida de pantalla.
+- **Ocultarse en la concha:** tras cada golpe en la cabeza (salvo el último), el caracol se esconde 3 s. El caparazón se dibuja en blanco brevemente como feedback del impacto y su color se va tiñendo ligeramente hacia el rojo con cada golpe acumulado. Durante el último tramo de la espera (0,65 s) el caparazón vibra horizontalmente antes de reaparecer.
+- **Pinchos y ataques:** al salir, aparecen pinchos en el caparazón que impiden campear (tocarlos mata al sapo) y dispara un abanico de 3 bolas de fuego (recta y ±15° respecto a su mirada). Después de una pausa de 1,1 s lanza una cuarta bola dirigida a la posición actual del sapo. Sus bolas usan `configure_velocity()` de `fireball.gd`: atraviesan muros, plataformas y enemigos (sólo detectan al sapo) y suenan con `Shoot_01.mp3`; la boca se abre brevemente al disparar. El ciclo se repite cada 4 s mientras está expuesto.
+- **Muerte:** al quinto golpe muere, desaparece tras una breve animación y suelta una llave con identificador propio en la celda bajo el caparazón, que cae y se apoya en el suelo como las demás. En salas `_dark` se dibuja en silueta negra; en salas oscuras normales la llave conserva su halo.
+- **Integración:** `snail.gd` se añade al grupo `snails`, queda detrás de las cascadas con su silueta y las casillas `I`/`C` se tratan como ocupadas al calcular apariciones y adornos. No se modifica `mapcreator/renderer.js`.
+
+
 
 ## 3. Mapa de la mazmorra
 
@@ -333,6 +343,8 @@ O  burbuja traspasable (rebote automático)    v  pinchos hacia abajo (techo)
 <  tótem escupefuego (mira/dispara a la izquierda)
 >  tótem escupefuego (mira/dispara a la derecha)
 T  bloque frágil (vibra al pisarlo y cae atravesando bloques)
+I  cabeza del caracol final (2 tiles en columna; mata al contacto)
+C  caparazón del caracol final (4 tiles en 2×2; no hace daño)
 a  cascada de agua (traspasable; cae desde su tile hasta el fondo)
 i  vela / candelabro de fondo sin colisión (luz cálida en radio de 3 tiles)
 l  luciérnaga traspasable (huye del sapo y vuelve; luz fría de 1,5 tiles)

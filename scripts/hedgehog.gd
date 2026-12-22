@@ -87,7 +87,7 @@ func _ready() -> void:
 
 
 static func is_obstacle_cell(cell: String) -> bool:
-	return cell in ["#", "=", "~", "o", "L", "<", ">", "T", "^", "v"]
+	return cell in ["#", "=", "~", "o", "L", "<", ">", "T", "^", "v", "I", "C"]
 
 
 static func is_support_cell(cell: String) -> bool:

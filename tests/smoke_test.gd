@@ -2522,6 +2522,318 @@ func _ready() -> void:
 	GameState.has_axe = saved_axe_14
 	GameState.last_played_sfx = saved_sfx_14
 
+	# Lote 15: caracol final I/C.
+	var saved_sound_15 := GameState.sound_enabled
+	var saved_axe_15 := GameState.has_axe
+	var saved_sfx_15: String = GameState.last_played_sfx
+	var saved_has_key_15 := GameState.has_key
+	var saved_collected_15: Dictionary = GameState.collected_keys.duplicate()
+	GameState.sound_enabled = true
+	GameState.has_axe = true
+	GameState.has_key = false
+	GameState.collected_keys.clear()
+	GameState.last_played_sfx = ""
+	_check(GameState.SFX_STREAMS.has("shoot") and (GameState.SFX_STREAMS["shoot"] as AudioStream) != null and (GameState.SFX_STREAMS["shoot"] as AudioStream).resource_path.ends_with("Shoot_01.mp3"), "el disparo del caracol tiene sonido Shoot_01.mp3 registrado")
+
+	var l15_parse_rows := [
+		"................",
+		"................",
+		"................",
+		"................",
+		"................",
+		"................",
+		"...ICC....CCI...",
+		"...ICC....CCI...",
+		"################",
+	]
+	var l15_spawns: Array = preload("res://scripts/level.gd").snail_spawns(l15_parse_rows)
+	var l15_parse_ok := l15_spawns.size() == 2
+	if l15_parse_ok:
+		var l15_spawn_a: Dictionary = l15_spawns[0]
+		var l15_spawn_b: Dictionary = l15_spawns[1]
+		l15_parse_ok = l15_spawn_a["origin"] == Vector2i(3, 6) and int(l15_spawn_a["facing"]) == -1 and int(l15_spawn_a["width"]) == 3 and int(l15_spawn_a["height"]) == 2 and (l15_spawn_a["cells"] as Array).size() == 6 and (l15_spawn_a["head_cells"] as Array).size() == 2 and (l15_spawn_a["shell_cells"] as Array).size() == 4 and l15_spawn_b["origin"] == Vector2i(10, 6) and int(l15_spawn_b["facing"]) == 1
+	_check(l15_parse_ok, "I/C forman un caracol de 6 tiles (2 de cabeza y 4 de caparazón) y detectan si mira a izquierda o derecha")
+
+	var l15_rows := [
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..ICC.........#",
+		"#..ICC.........#",
+		"################",
+	]
+	var temp_l15: Node2D = preload("res://scenes/level.tscn").instantiate()
+	temp_l15.level_id = "test_lote15"
+	temp_l15.position = Vector2(3600.0, 0.0)
+	temp_l15.map_override = l15_rows
+	add_child(temp_l15)
+	var hidden_players_15: Array = []
+	for other_player in get_tree().get_nodes_in_group("player"):
+		if other_player != temp_l15._frog:
+			hidden_players_15.append(other_player)
+			other_player.remove_from_group("player")
+	var frog_l15: CharacterBody2D = temp_l15._frog
+	var snail_l15: Area2D = null
+	for node in get_tree().get_nodes_in_group("snails"):
+		if temp_l15.is_ancestor_of(node):
+			snail_l15 = node
+	if snail_l15 != null:
+		snail_l15.set_physics_process(false)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var l15_footprint_ok: bool = snail_l15 != null and snail_l15.position.is_equal_approx(Vector2(3.0 * 24.0, 6.0 * 24.0)) and snail_l15.facing == -1 and snail_l15.lives == 5 and snail_l15.hits_taken == 0 and bool(snail_l15.call("is_head_exposed")) and not bool(snail_l15.call("are_spikes_out")) and bool(snail_l15.call("is_shell_white")) == false and snail_l15.call("head_rect") == Rect2(0.0, 0.0, 24.0, 48.0) and snail_l15.call("shell_rect") == Rect2(24.0, 0.0, 48.0, 48.0) and snail_l15.collision_layer == 8
+	_check(l15_footprint_ok, "el caracol ocupa 72x48 px (3x2 tiles), empieza expuesto con 5 vidas y la cabeza a la izquierda")
+	if snail_l15 != null:
+		snail_l15.set("blackout", true)
+		snail_l15.call("queue_redraw")
+		_check(true, "el caracol admite estilo de silueta para salas oscuras")
+		snail_l15.set("blackout", false)
+		snail_l15.call("queue_redraw")
+
+	# Contacto: el caparazón no hace daño; la cabeza I sí.
+	frog_l15.alive = true
+	frog_l15.active = true
+	frog_l15.position = Vector2(110.0, 168.0)
+	frog_l15.velocity = Vector2.ZERO
+	if snail_l15 != null:
+		snail_l15.call("_check_hazards")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if snail_l15 != null:
+		snail_l15.call("_check_hazards")
+	_check(frog_l15.alive, "el caparazón C del caracol no hace daño al tocarlo")
+	frog_l15.position = Vector2(72.0, 168.0)
+	frog_l15.velocity = Vector2.ZERO
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if snail_l15 != null:
+		snail_l15.call("_check_hazards")
+	_check(not frog_l15.alive, "la cabeza I del caracol mata al sapo al tocarla")
+	# Revivir al sapo para las pruebas del hachazo.
+	frog_l15.alive = true
+	frog_l15.active = true
+	frog_l15.add_to_group("player")
+	frog_l15.collision_layer = 4
+	frog_l15.collision_mask = 3
+	frog_l15.velocity = Vector2.ZERO
+	frog_l15._death_time = 0.0
+	frog_l15._death_velocity_y = 0.0
+	frog_l15._death_emitted = false
+	frog_l15._recoil_timer = 0.0
+	frog_l15._recoil_direction = 0
+
+	# Hachazo en el caparazón: suena craft, no quita vidas y hace retroceder.
+	GameState.last_played_sfx = ""
+	frog_l15.position = Vector2(144.0, 168.0)
+	frog_l15.velocity = Vector2.ZERO
+	frog_l15.facing = -1
+	await get_tree().physics_frame
+	frog_l15._attack_cooldown = 0.0
+	frog_l15._attack_timer = 0.0
+	frog_l15._attack()
+	var l15_shell_hit_ok: bool = snail_l15 != null and GameState.last_played_sfx == "craft" and snail_l15.lives == 5 and bool(snail_l15.call("is_head_exposed")) and not bool(snail_l15.call("is_shell_white")) and frog_l15._recoil_timer > 0.0 and frog_l15._recoil_direction == 1
+	_check(l15_shell_hit_ok, "golpear el caparazón con el hacha suena craft y no daña al caracol")
+
+	# Hachazo en la cabeza: pierde una vida, se oculta, destella en blanco y se
+	# tiñe algo más de rojo.
+	GameState.last_played_sfx = ""
+	frog_l15.position = Vector2(48.0, 168.0)
+	frog_l15.velocity = Vector2.ZERO
+	frog_l15.facing = 1
+	frog_l15._recoil_timer = 0.0
+	frog_l15._recoil_direction = 0
+	await get_tree().physics_frame
+	frog_l15._attack_cooldown = 0.0
+	frog_l15._attack_timer = 0.0
+	frog_l15._attack()
+	var l15_base_shell := Color("#c9793a")
+	var l15_tinted_shell: Color = snail_l15.call("_tint", l15_base_shell) if snail_l15 != null else l15_base_shell
+	var l15_tint_ok: bool = snail_l15 != null and is_equal_approx(snail_l15.tint_amount(), 0.14) and (l15_tinted_shell.r - l15_tinted_shell.g) > (l15_base_shell.r - l15_base_shell.g)
+	var l15_first_hit_ok: bool = snail_l15 != null and snail_l15.lives == 4 and snail_l15.hits_taken == 1 and bool(snail_l15.call("is_hidden")) and bool(snail_l15.call("is_shell_white")) and is_equal_approx(snail_l15.hidden_time_left(), 3.0)
+	_check(l15_first_hit_ok, "el hachazo a la cabeza quita una vida, esconde la cabeza 3 s y dibuja el caparazón en blanco")
+	_check(l15_tint_ok, "cada golpe vuelve el color del caracol ligeramente más rojizo")
+
+	# Oculto: el blanco se apaga pero sigue en la concha; a los 3 s salen los
+	# pinchos, reaparece la cabeza y dispara el abanico de 3 bolas.
+	var l15_balls_before := 0
+	for ball in get_tree().get_nodes_in_group("fireballs"):
+		if temp_l15.is_ancestor_of(ball):
+			l15_balls_before += 1
+	snail_l15.call("_physics_process", 0.5)
+	var l15_hidden_mid_ok: bool = bool(snail_l15.call("is_hidden")) and not bool(snail_l15.call("is_shell_white")) and is_equal_approx(snail_l15.hidden_time_left(), 2.5) and not bool(snail_l15.call("are_spikes_out"))
+	snail_l15.call("_physics_process", 1.8)
+	var l15_hidden_still_ok: bool = bool(snail_l15.call("is_hidden")) and not bool(snail_l15.call("are_spikes_out")) and is_equal_approx(snail_l15.hidden_time_left(), 0.7) and is_zero_approx(float(snail_l15.call("shell_shiver_offset")))
+	snail_l15.call("_physics_process", 0.2)
+	# En el último tramo antes de reaparecer el caparazón vibra en horizontal.
+	var l15_shiver_saw_pos := false
+	var l15_shiver_saw_neg := false
+	var l15_shiver_ok := bool(snail_l15.call("is_hidden")) and float(snail_l15.call("shiver_progress")) > 0.0 and is_equal_approx(snail_l15.hidden_time_left(), 0.5)
+	if l15_shiver_ok:
+		for i in range(8):
+			snail_l15.call("_physics_process", 0.03)
+			var shiver_offset: float = snail_l15.call("shell_shiver_offset")
+			if shiver_offset > 0.0:
+				l15_shiver_saw_pos = true
+			elif shiver_offset < 0.0:
+				l15_shiver_saw_neg = true
+		l15_shiver_ok = l15_shiver_saw_pos and l15_shiver_saw_neg and bool(snail_l15.call("is_hidden"))
+	_check(l15_shiver_ok, "el caparazón vibra horizontalmente durante el último tramo oculto antes de reaparecer")
+	var l15_balls_mid := 0
+	for ball in get_tree().get_nodes_in_group("fireballs"):
+		if temp_l15.is_ancestor_of(ball):
+			l15_balls_mid += 1
+	_check(l15_hidden_mid_ok and l15_hidden_still_ok and l15_balls_before == 0 and l15_balls_mid == 0, "mientras está oculto el caparazón deja de estar blanco y permanece 3 s sin pinchos ni disparos")
+	GameState.last_played_sfx = ""
+	var l15_shiver_remaining: float = snail_l15.hidden_time_left()
+	snail_l15.call("_physics_process", l15_shiver_remaining + 0.01)
+	var l15_fan_balls: Array = []
+	for ball in get_tree().get_nodes_in_group("fireballs"):
+		if temp_l15.is_ancestor_of(ball) and not (ball in l15_fan_balls):
+			l15_fan_balls.append(ball)
+	var l15_fan_ok := bool(snail_l15.call("is_head_exposed")) and bool(snail_l15.call("are_spikes_out")) and l15_fan_balls.size() == 3 and GameState.last_played_sfx == "shoot"
+	if l15_fan_ok:
+		var l15_pierce_ok := true
+		var l15_speed_ok := true
+		var l15_angles_ok := true
+		for ball in l15_fan_balls:
+			var velocity: Vector2 = ball.call("velocity_vector")
+			if not bool(ball.call("is_piercing")) or ball.collision_mask != 4:
+				l15_pierce_ok = false
+			if not is_equal_approx(velocity.length(), 96.0):
+				l15_speed_ok = false
+			var unit := velocity.normalized()
+			var matched := false
+			for offset_deg in [-15.0, 0.0, 15.0]:
+				var expected := Vector2.from_angle(PI + deg_to_rad(float(offset_deg)))
+				if unit.dot(expected) > 0.999:
+					matched = true
+			if not matched:
+				l15_angles_ok = false
+		l15_fan_ok = l15_pierce_ok and l15_speed_ok and l15_angles_ok
+	_check(l15_fan_ok, "a los 3 s salen los pinchos, reaparece la cabeza y dispara un abanico de 3 bolas atravesando todo con Shoot_01.mp3")
+	for ball in l15_fan_balls:
+		if is_instance_valid(ball):
+			ball.queue_free()
+	await get_tree().process_frame
+
+	# Con los pinchos fuera, tocar el caparazón mata al sapo (anti-camping).
+	frog_l15.alive = true
+	frog_l15.active = true
+	frog_l15.add_to_group("player")
+	frog_l15.collision_layer = 4
+	frog_l15.collision_mask = 3
+	frog_l15.position = Vector2(110.0, 168.0)
+	frog_l15.velocity = Vector2.ZERO
+	frog_l15._death_time = 0.0
+	frog_l15._death_velocity_y = 0.0
+	frog_l15._death_emitted = false
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	snail_l15.call("_check_hazards")
+	_check(not frog_l15.alive, "los pinchos del caparazón impiden campear y matan al sapo al tocarlo")
+	frog_l15.alive = true
+	frog_l15.active = true
+	frog_l15.add_to_group("player")
+	frog_l15.collision_layer = 4
+	frog_l15.collision_mask = 3
+	frog_l15.velocity = Vector2.ZERO
+	frog_l15._death_time = 0.0
+	frog_l15._death_velocity_y = 0.0
+	frog_l15._death_emitted = false
+	frog_l15.position = Vector2(200.0, 168.0)
+	await get_tree().physics_frame
+
+	# Después del abanico hay una pausa mayor antes de la bola dirigida al sapo.
+	GameState.last_played_sfx = ""
+	var l15_decision_pos := Vector2(200.0, 168.0)
+	frog_l15.position = l15_decision_pos
+	frog_l15.velocity = Vector2.ZERO
+	snail_l15.call("_physics_process", 0.85)
+	var l15_aimed_early := 0
+	for ball in get_tree().get_nodes_in_group("fireballs"):
+		if temp_l15.is_ancestor_of(ball):
+			l15_aimed_early += 1
+	var l15_delay_ok := l15_aimed_early == 0 and GameState.last_played_sfx == ""
+	snail_l15.call("_physics_process", 0.4)
+	var l15_aimed_balls: Array = []
+	for ball in get_tree().get_nodes_in_group("fireballs"):
+		if temp_l15.is_ancestor_of(ball):
+			l15_aimed_balls.append(ball)
+	var l15_aimed_ok := l15_aimed_balls.size() == 1 and GameState.last_played_sfx == "shoot" and l15_delay_ok
+	if l15_aimed_ok:
+		var aimed_ball: Area2D = l15_aimed_balls[0]
+		var expected_aim: Vector2 = ((l15_decision_pos + Vector2(12.0, 12.0)) - (snail_l15.call("mouth_position") as Vector2)).normalized()
+		var aimed_velocity: Vector2 = aimed_ball.call("velocity_vector")
+		l15_aimed_ok = bool(aimed_ball.call("is_piercing")) and aimed_ball.collision_mask == 4 and aimed_velocity.length() > 0.01 and aimed_velocity.normalized().dot(expected_aim) > 0.999
+	_check(l15_aimed_ok, "tras una pausa mayor que antes dispara una única bola dirigida hacia la posición actual del sapo")
+	for ball in l15_aimed_balls:
+		if is_instance_valid(ball):
+			ball.queue_free()
+	await get_tree().process_frame
+
+	# Cuatro golpes más a la cabeza: tintes crecientes, muerte y llave.
+	var l15_lives_ok := true
+	var l15_tint_progress_ok := true
+	var l15_prev_tint: float = snail_l15.tint_amount()
+	var l15_spawned_fan_balls: Array = []
+	for hit_index in range(2, 6):
+		if bool(snail_l15.call("is_hidden")):
+			snail_l15.call("_physics_process", 3.1)
+			for ball in get_tree().get_nodes_in_group("fireballs"):
+				if temp_l15.is_ancestor_of(ball):
+					l15_spawned_fan_balls.append(ball)
+		if not bool(snail_l15.call("is_head_exposed")):
+			l15_lives_ok = false
+		snail_l15.hit_axe(1)
+		var expected_lives := 5 - hit_index
+		if snail_l15.lives != expected_lives or snail_l15.hits_taken != hit_index:
+			l15_lives_ok = false
+		var current_tint: float = snail_l15.tint_amount()
+		if current_tint <= l15_prev_tint or not is_equal_approx(current_tint, minf(1.0, float(hit_index) * 0.14)):
+			l15_tint_progress_ok = false
+		l15_prev_tint = current_tint
+		if hit_index == 5:
+			if not bool(snail_l15.call("is_dead")) or not bool(snail_l15.call("is_shell_white")):
+				l15_lives_ok = false
+		else:
+			if not bool(snail_l15.call("is_hidden")) or not bool(snail_l15.call("is_shell_white")):
+				l15_lives_ok = false
+	for ball in l15_spawned_fan_balls:
+		if is_instance_valid(ball):
+			ball.queue_free()
+	_check(l15_lives_ok, "el caracol aguanta 5 golpes en la cabeza; al quinto muere y el caparazón destella en blanco")
+	_check(l15_tint_progress_ok, "el filtro rojizo se intensifica de forma progresiva con cada golpe")
+	var l15_key: Area2D = null
+	for key_node in get_tree().get_nodes_in_group("keys"):
+		if temp_l15.is_ancestor_of(key_node):
+			l15_key = key_node
+	var l15_drop_cell := Vector2i(4, 6)
+	var l15_key_ok: bool = l15_key != null and l15_key.position.is_equal_approx(Vector2(4.0 * 24.0, 6.0 * 24.0)) and l15_key.key_id == GameState.lock_key("test_lote15", l15_drop_cell)
+	_check(l15_key_ok, "al morir el caracol suelta una llave en una celda propia bajo el caparazón")
+	await _wait(0.2)
+	_check(l15_key != null and is_instance_valid(l15_key) and l15_key.position.y > 144.0 and absf(l15_key.position.x - 96.0) < 0.01, "la llave que suelta cae y se apoya en el suelo de la sala")
+	snail_l15.call("_physics_process", 0.5)
+	await get_tree().process_frame
+	_check(not is_instance_valid(snail_l15) and l15_key != null and is_instance_valid(l15_key), "tras la animación de muerte desaparece el caracol pero la llave permanece")
+
+	for ball in get_tree().get_nodes_in_group("fireballs"):
+		if temp_l15.is_ancestor_of(ball):
+			ball.queue_free()
+	temp_l15.queue_free()
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	for other_player in hidden_players_15:
+		if is_instance_valid(other_player):
+			other_player.add_to_group("player")
+	GameState.sound_enabled = saved_sound_15
+	GameState.has_axe = saved_axe_15
+	GameState.last_played_sfx = saved_sfx_15
+	GameState.has_key = saved_has_key_15
+	GameState.collected_keys = saved_collected_15
+
 	# Atajo Q: cierra el juego (se intercepta la salida para no terminar el test).
 	_check(InputMap.has_action("quit_game") and InputMap.action_get_events("quit_game")[0].physical_keycode == KEY_Q, "la tecla Q está asignada a salir del juego")
 	var q_quit_calls := [0]

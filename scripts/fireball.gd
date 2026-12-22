@@ -9,6 +9,7 @@ const SPEED := 96.0
 const RADIUS := 4.0
 const LIFETIME := 8.0
 const SCREEN_WIDTH := 384.0
+const SCREEN_HEIGHT := 216.0
 const DESPAWN_MARGIN := 20.0
 const GlowHalo := preload("res://scripts/glow_halo.gd")
 ## Halo pequeño y cálido (12 px), naranja/amarillo, para marcar el peligro.
@@ -22,24 +23,55 @@ const GLOW_INTENSITY := 1.0
 var direction: int = 1
 ## Índice del tótem que la disparó (1, 2, 3...), útil para las pruebas.
 var source_index: int = 1
+## Si es true, la bola atraviesa muros, plataformas y cualquier obstáculo:
+## sólo detecta al sapo (capa 4). La usan los disparos del caracol final.
+var piercing: bool = false
 ## Se conserva para que el tótem lo asigne en mapas "_dark", pero la bola de
 ## fuego es una excepción: siempre mantiene su color y su halo para que el
 ## peligro se vea también en esas salas.
 var blackout: bool = false
 
 var _time: float = 0.0
+## Velocidad libre (dirección y módulo) para disparos en diagonal o dirigidos.
+var _velocity := Vector2.ZERO
+var _custom_velocity: bool = false
 
 
 func configure(dir: int, totem_index: int = 1) -> void:
 	direction = 1 if dir >= 0 else -1
 	source_index = totem_index
+	_velocity = Vector2.ZERO
+	_custom_velocity = false
+	piercing = false
+
+
+## Configura una bola que viaja en cualquier dirección `vel` (px/s). Con
+## `pierce` a true atraviesa todo salvo al sapo.
+func configure_velocity(vel: Vector2, pierce: bool = true, totem_index: int = 0) -> void:
+	_velocity = vel
+	_custom_velocity = vel.length_squared() > 0.0001
+	direction = 1 if vel.x >= 0.0 else -1
+	source_index = totem_index
+	piercing = pierce
+	if is_inside_tree():
+		collision_mask = 4 if piercing else (1 | 2 | 4)
+
+
+func velocity_vector() -> Vector2:
+	if _custom_velocity:
+		return _velocity
+	return Vector2(float(direction) * SPEED, 0.0)
+
+
+func is_piercing() -> bool:
+	return piercing
 
 
 func _ready() -> void:
 	add_to_group("fireballs")
 	collision_layer = 0
 	# 1 = sólidos, 2 = plataformas, 4 = sapo. No incluye la capa 8 de enemigos.
-	collision_mask = 1 | 2 | 4
+	collision_mask = 4 if piercing else (1 | 2 | 4)
 	monitoring = true
 	monitorable = false
 	z_index = 3
@@ -61,8 +93,14 @@ func _add_glow() -> void:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
-	position.x += float(direction) * SPEED * delta
-	if _time >= LIFETIME or position.x < -DESPAWN_MARGIN or position.x > SCREEN_WIDTH + DESPAWN_MARGIN:
+	if _custom_velocity:
+		position += _velocity * delta
+	else:
+		position.x += float(direction) * SPEED * delta
+	var off_screen := position.x < -DESPAWN_MARGIN or position.x > SCREEN_WIDTH + DESPAWN_MARGIN
+	if _custom_velocity:
+		off_screen = off_screen or position.y < -DESPAWN_MARGIN or position.y > SCREEN_HEIGHT + DESPAWN_MARGIN
+	if _time >= LIFETIME or off_screen:
 		queue_free()
 		return
 	queue_redraw()
@@ -75,6 +113,8 @@ func _on_body_entered(body: Node2D) -> void:
 		if body.has_method("die") and body.get("active") != false:
 			body.die()
 		queue_free()
+		return
+	if piercing:
 		return
 	# Cualquier otro cuerpo (sólido, plataforma, roca, helecho, cancela,
 	# tótem o bloque T) detiene la bola de fuego.
@@ -89,7 +129,15 @@ func _draw() -> void:
 ## `origin`. Lo comparte la silueta azul oscuro de cuando queda detrás de una
 ## cascada `a`.
 func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
-	var back := -float(direction)
+	var draw_dir := direction
+	var rotated := _custom_velocity and _velocity.length_squared() > 0.0001
+	if rotated:
+		# El arte base mira a la derecha: se gira para alinear la estela con
+		# la velocidad real del disparo.
+		canvas.draw_set_transform(origin, _velocity.angle(), Vector2.ONE)
+		origin = Vector2.ZERO
+		draw_dir = 1
+	var back := -float(draw_dir)
 	# Estela de chispas que queda atrás.
 	for i in range(3):
 		var phase := fmod(_time * 7.0 + float(i) * 0.37, 1.0)
@@ -111,6 +159,8 @@ func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 	if sin(_time * 22.0) > 0.0:
 		canvas.draw_rect(Rect2(origin + Vector2(-1.0, -3.0), Vector2(2.0, 2.0)), Color("#ffd84a"))
 	canvas.draw_rect(Rect2(origin + Vector2(-1.0, -1.0), Vector2(2.0, 2.0)), Color("#fff6b8"))
+	if rotated:
+		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Lo llama WaterfallLayer para pintar la silueta de la bola de fuego cuando

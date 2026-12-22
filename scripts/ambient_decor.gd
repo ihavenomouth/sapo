@@ -15,8 +15,8 @@ const SCREEN_WIDTH := 384.0
 const SCREEN_HEIGHT := 216.0
 const DECOR_Z := -10
 const LIGHT_SHAFT_EVERY := 3
-const SOLID_ABOVE := ["#", "=", "^", "v", "L", "<", ">", "T", "~"]
-const SOLID_BELOW := ["#", "=", "^", "v", "L", "-", "~", "o", "<", ">", "T"]
+const SOLID_ABOVE := ["#", "=", "^", "v", "L", "<", ">", "T", "~", "I", "C"]
+const SOLID_BELOW := ["#", "=", "^", "v", "L", "-", "~", "o", "<", ">", "T", "I", "C"]
 const DRIP_MAX := 6
 const COBWEB_MAX := 2
 

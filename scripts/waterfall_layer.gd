@@ -37,7 +37,7 @@ const SILHOUETTE_COLOR := Color("#06172f")
 const SILHOUETTE_Z := 25
 ## Entidades que se siluetean al quedar detrás de una cascada. Las plataformas
 ## móviles se dibujan en z=30 y pintan su propia silueta en su tablón.
-const SILHOUETTE_GROUPS := ["player", "bats", "wasps", "hedgehogs", "fish", "moving_platforms", "fireballs"]
+const SILHOUETTE_GROUPS := ["player", "bats", "wasps", "hedgehogs", "fish", "snails", "moving_platforms", "fireballs"]
 const SILHOUETTE_PLATFORM_HEIGHT := 11.0
 const SPLASH_RATE := 16.0
 const SPLASH_GRAVITY := 340.0
@@ -149,6 +149,8 @@ func silhouette_columns() -> Array:
 static func entity_silhouette_rect(entity: Node2D) -> Rect2:
 	if entity.is_in_group("player") or entity.is_in_group("bats") or entity.is_in_group("wasps") or entity.is_in_group("hedgehogs") or entity.is_in_group("fish"):
 		return Rect2(entity.position, Vector2(TILE, TILE))
+	if entity.is_in_group("snails"):
+		return Rect2(entity.position, Vector2(TILE * 3.0, TILE * 2.0))
 	if entity.is_in_group("moving_platforms"):
 		return Rect2(entity.position, Vector2(TILE, SILHOUETTE_PLATFORM_HEIGHT))
 	if entity.is_in_group("fireballs"):

@@ -32,6 +32,7 @@ const SFX_STREAMS := {
 	"collect": preload("res://assets/snd/collect.mp3"),
 	"hit": preload("res://assets/snd/hit.mp3"),
 	"craft": preload("res://assets/snd/craft.mp3"),
+	"shoot": preload("res://assets/snd/Shoot_01.mp3"),
 }
 
 ## Capas visuales de la cascada `a` (Lote 8). Se añaden dinámicamente a cada

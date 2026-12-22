@@ -26,6 +26,7 @@ const FISH_SCRIPT := preload("res://scripts/fish.gd")
 const MOVING_PLATFORM_SCRIPT := preload("res://scripts/moving_platform.gd")
 const BUBBLE_TILE_SCRIPT := preload("res://scripts/bubble_tile.gd")
 const FIRE_TOTEM_SCRIPT := preload("res://scripts/fire_totem.gd")
+const SNAIL_SCRIPT := preload("res://scripts/snail.gd")
 const FALLING_BLOCK_SCRIPT := preload("res://scripts/falling_block.gd")
 const LIGHTING_LAYER_SCRIPT := preload("res://scripts/lighting_layer.gd")
 const FIREFLY_SCRIPT := preload("res://scripts/firefly.gd")
@@ -58,6 +59,7 @@ const TileArt := preload("res://scripts/tile_art.gd")
 # < tótem escupefuego que mira/dispara a la izquierda
 # > tótem escupefuego que mira/dispara a la derecha
 # T bloque frágil: vibra al pisarlo y cae atravesando bloques
+# I cabeza y C caparazón del caracol final (I = 2 tiles, C = 4 tiles en 2x2)
 # i vela / candelabro de fondo (sin colisión): ilumina en radio de 3 tiles con luz cálida
 # l luciérnaga traspasable: huye del sapo y vuelve a su celda; luz fría de 1,5 tiles
 
@@ -313,6 +315,9 @@ func _build() -> void:
 					_spawn_totem(c, r, row[c])
 				"T":
 					_spawn_falling_block(c, r)
+				"I", "C":
+					# El caracol se crea entero una sola vez por grupo de I/C.
+					pass
 				"i", "l":
 					# La vela `i` es decoración de fondo sin colisión y la
 					# luciérnaga `l` se crea aparte (abajo).
@@ -320,6 +325,7 @@ func _build() -> void:
 				"~":
 					pass
 
+	_spawn_snails(rows)
 	_spawn_fireflies(rows)
 	_spawn_moving_platforms(rows)
 	_spawn_ferns(rows)
@@ -356,6 +362,94 @@ static func extends_ceiling(rows: Array, c: int) -> bool:
 		return false
 	var top_row: String = rows[0]
 	return c >= 0 and c < top_row.length() and top_row[c] == "#"
+
+
+## Agrupa las casillas `I` (cabeza) y `C` (caparazón) conectadas en un mismo
+## caracol. Devuelve un diccionario por caracol con su celda origen (esquina
+## superior izquierda del bloque), la orientación (`-1` si la cabeza está a la
+## izquierda; `+1` si está a la derecha) y las celdas de cabeza y caparazón.
+static func snail_spawns(rows: Array) -> Array:
+	var visited := {}
+	var spawns: Array = []
+	var neighbors := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for r in range(rows.size()):
+		var row: String = rows[r]
+		for c in range(row.length()):
+			if row[c] != "I" and row[c] != "C":
+				continue
+			var start := Vector2i(c, r)
+			if visited.has(start):
+				continue
+			var stack: Array = [start]
+			visited[start] = true
+			var cells: Array = []
+			var head_cells: Array = []
+			var shell_cells: Array = []
+			while not stack.is_empty():
+				var current: Vector2i = stack.pop_back()
+				cells.append(current)
+				if rows[current.y][current.x] == "I":
+					head_cells.append(current)
+				else:
+					shell_cells.append(current)
+				for offset_value in neighbors:
+					var next: Vector2i = current + offset_value
+					if next.x < 0 or next.x >= 16 or next.y < 0 or next.y >= rows.size():
+						continue
+					var next_row: String = rows[next.y]
+					if next.x >= next_row.length() or not (next_row[next.x] in ["I", "C"]):
+						continue
+					if visited.has(next):
+						continue
+					visited[next] = true
+					stack.append(next)
+			if head_cells.is_empty() or shell_cells.is_empty():
+				continue
+			var min_col := 16
+			var max_col := -1
+			var min_row := rows.size()
+			var max_row := -1
+			var head_x_sum := 0.0
+			var shell_x_sum := 0.0
+			for cell_value in cells:
+				var cell: Vector2i = cell_value
+				min_col = mini(min_col, cell.x)
+				max_col = maxi(max_col, cell.x)
+				min_row = mini(min_row, cell.y)
+				max_row = maxi(max_row, cell.y)
+				if rows[cell.y][cell.x] == "I":
+					head_x_sum += float(cell.x)
+				else:
+					shell_x_sum += float(cell.x)
+			var head_center_x := head_x_sum / float(head_cells.size())
+			var shell_center_x := shell_x_sum / float(shell_cells.size())
+			spawns.append({
+				"origin": Vector2i(min_col, min_row),
+				"facing": -1 if head_center_x < shell_center_x else 1,
+				"cells": cells,
+				"head_cells": head_cells,
+				"shell_cells": shell_cells,
+				"width": max_col - min_col + 1,
+				"height": max_row - min_row + 1,
+			})
+	spawns.sort_custom(func(a, b):
+		var oa: Vector2i = a["origin"]
+		var ob: Vector2i = b["origin"]
+		if oa.y != ob.y:
+			return oa.y < ob.y
+		return oa.x < ob.x
+	)
+	return spawns
+
+
+func _spawn_snails(rows: Array) -> void:
+	for spawn in snail_spawns(rows):
+		var origin: Vector2i = spawn["origin"]
+		var snail: Area2D = SNAIL_SCRIPT.new()
+		snail.blackout = _blackout
+		snail.dark_room = is_dark_map(_rows) and not _blackout
+		snail.configure(origin.x, origin.y, int(spawn["facing"]), level_id)
+		add_child(snail)
 
 
 func _spawn_fireflies(rows: Array) -> void:
@@ -708,7 +802,7 @@ static func _spawn_cell_ok(rows: Array, c: int, r: int) -> bool:
 		return false
 	var row: String = rows[r]
 	var cell: String = row[c] if c < row.length() else "#"
-	if cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T"]:
+	if cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T", "I", "C"]:
 		return false
 	if r + 1 >= rows.size():
 		return false
@@ -751,7 +845,7 @@ static func ground_spawn_position(rows: Array) -> Vector2:
 	var below: String = rows[ground_row + 1]
 	for c in range(row.length()):
 		var cell := row[c]
-		if cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T"]:
+		if cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T", "I", "C"]:
 			continue
 		if c < below.length() and below[c] in ["#", "=", "o", "<", ">", "T"]:
 			return Vector2(float(c * TILE), float(ground_row * TILE))
@@ -868,7 +962,7 @@ func rows_at(r: int, c: int) -> String:
 
 
 func _is_free_cell(cell: String) -> bool:
-	return not (cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T"])
+	return not (cell in ["#", "~", "o", "L", "=", "^", "-", "v", "<", ">", "T", "I", "C"])
 
 
 func _is_support_cell(cell: String) -> bool:
