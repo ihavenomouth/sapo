@@ -61,19 +61,58 @@ static func draw_candle(canvas: CanvasItem, c: int, r: int, blackout: bool = fal
 	canvas.draw_rect(Rect2(pos + Vector2(11.0, 4.0), Vector2(1.0, 2.0)), Color("#fff6d0"))
 
 
-static func draw_block(canvas: CanvasItem, c: int, r: int, blackout: bool = false) -> void:
+## Paletas de los muros `#`, agrupadas de diez en diez pantallas: las diez
+## primeras usan la piedra original, las diez siguientes una piedra verdosa y
+## las diez siguientes una rojiza; después el ciclo vuelve a empezar.
+const BLOCK_THEME_ORIGINAL := 0
+const BLOCK_THEME_MOSSY := 1
+const BLOCK_THEME_EMBER := 2
+const BLOCK_PALETTES := [
+	[
+		[Color("#3a4054"), Color("#5b6480"), Color("#222736"), Color("#2a2f3f")],
+		[Color("#343a4c"), Color("#545d78"), Color("#202533"), Color("#282d3c")],
+		[Color("#3f465c"), Color("#626b88"), Color("#242938"), Color("#2d3243")],
+	],
+	[
+		[Color("#385445"), Color("#6f8f72"), Color("#1d2d26"), Color("#294034")],
+		[Color("#324d3f"), Color("#68876b"), Color("#1b2a23"), Color("#263b30")],
+		[Color("#3d5b49"), Color("#789878"), Color("#203128"), Color("#2c4537")],
+	],
+	[
+		[Color("#5a3a3e"), Color("#956164"), Color("#321f24"), Color("#42292d")],
+		[Color("#523438"), Color("#8b585d"), Color("#2e1c20"), Color("#3d2529")],
+		[Color("#603f43"), Color("#9e696c"), Color("#352126"), Color("#452b30")],
+	],
+]
+
+
+## Tema de muros según la posición de la pantalla en MAPS (0 = original).
+static func block_theme_for_ordinal(ordinal: int) -> int:
+	if ordinal < 0:
+		return BLOCK_THEME_ORIGINAL
+	return int(ordinal / 10) % 3
+
+
+## Colores [base, banda superior, banda inferior, ranura] de un muro.
+static func block_colors(theme: int, variant: int) -> Array:
+	var safe_theme := clampi(theme, 0, BLOCK_PALETTES.size() - 1)
+	var safe_variant := clampi(variant, 0, 2)
+	return BLOCK_PALETTES[safe_theme][safe_variant]
+
+
+static func draw_block(canvas: CanvasItem, c: int, r: int, blackout: bool = false, theme: int = BLOCK_THEME_ORIGINAL) -> void:
 	var pos := Vector2(c * TILE, r * TILE)
 	if blackout:
 		canvas.draw_rect(Rect2(pos, Vector2(TILE, TILE)), Blackout.BLACK)
 		return
 	var variant := (c * 7 + r * 13) % 3
-	var base := Color("#3a4054") if variant == 0 else (Color("#343a4c") if variant == 1 else Color("#3f465c"))
-	canvas.draw_rect(Rect2(pos, Vector2(TILE, TILE)), base)
-	canvas.draw_rect(Rect2(pos, Vector2(TILE, 3.0)), Color("#5b6480"))
-	canvas.draw_rect(Rect2(pos + Vector2(0.0, TILE - 3.0), Vector2(TILE, 3.0)), Color("#222736"))
-	canvas.draw_rect(Rect2(pos + Vector2(0.0, 11.0), Vector2(TILE, 2.0)), Color("#2a2f3f"))
-	canvas.draw_rect(Rect2(pos + Vector2(8.0, 0.0), Vector2(2.0, 11.0)), Color("#2a2f3f"))
-	canvas.draw_rect(Rect2(pos + Vector2(16.0, 13.0), Vector2(2.0, 11.0)), Color("#2a2f3f"))
+	var colors := block_colors(theme, variant)
+	canvas.draw_rect(Rect2(pos, Vector2(TILE, TILE)), colors[0])
+	canvas.draw_rect(Rect2(pos, Vector2(TILE, 3.0)), colors[1])
+	canvas.draw_rect(Rect2(pos + Vector2(0.0, TILE - 3.0), Vector2(TILE, 3.0)), colors[2])
+	canvas.draw_rect(Rect2(pos + Vector2(0.0, 11.0), Vector2(TILE, 2.0)), colors[3])
+	canvas.draw_rect(Rect2(pos + Vector2(8.0, 0.0), Vector2(2.0, 11.0)), colors[3])
+	canvas.draw_rect(Rect2(pos + Vector2(16.0, 13.0), Vector2(2.0, 11.0)), colors[3])
 
 
 static func draw_platform(canvas: CanvasItem, c: int, r: int, blackout: bool = false) -> void:
@@ -151,6 +190,44 @@ static func draw_door(canvas: CanvasItem, c: int, r: int, blackout: bool = false
 	if blackout:
 		canvas.draw_rect(Rect2(pos, Vector2(TILE, TILE)), Blackout.BLACK)
 		return
-	canvas.draw_rect(Rect2(pos, Vector2(TILE, TILE)), Color("#171b28"))
-	canvas.draw_rect(Rect2(pos + Vector2(0.0, 0.0), Vector2(3.0, TILE)), Color("#f2c94c"))
-	canvas.draw_rect(Rect2(pos + Vector2(3.0, 0.0), Vector2(2.0, TILE)), Color("#7a6420"))
+	for piece_value in door_rects(c):
+		var piece: Array = piece_value
+		var rect: Rect2 = piece[0]
+		var color: Color = piece[1]
+		canvas.draw_rect(Rect2(pos + rect.position, rect.size), color)
+
+
+## Piezas [Rect2 local del tile, color] de una puerta `H`. Las puertas del
+## borde izquierdo llevan el marco y las bisagras hacia fuera (izquierda) y el
+## picaporte hacia dentro; las del borde derecho se dibujan espejadas para
+## distinguirlas de un vistazo. Son de madera oscura con herrajes metálicos,
+## sin detalles amarillos.
+static func door_rects(c: int) -> Array:
+	var mirror := door_is_right(c)
+	var spec := [
+		[0.0, 0.0, 24.0, 24.0, Color("#171b28")],
+		[0.0, 0.0, 3.0, 24.0, Color("#3a2d22")],
+		[3.0, 0.0, 2.0, 24.0, Color("#241d18")],
+		# Tablas horizontales del portón.
+		[5.0, 5.0, 19.0, 2.0, Color("#22283a")],
+		[5.0, 14.0, 19.0, 2.0, Color("#22283a")],
+		# Bisagras metálicas en el lado exterior y picaporte en el interior.
+		[1.0, 4.0, 3.0, 2.0, Color("#8b93ab")],
+		[1.0, 17.0, 3.0, 2.0, Color("#8b93ab")],
+		[15.0, 10.0, 2.0, 4.0, Color("#8b93ab")],
+		[17.0, 11.0, 1.0, 2.0, Color("#5a6178")],
+	]
+	var result: Array = []
+	for raw in spec:
+		var x: float = raw[0]
+		var y: float = raw[1]
+		var w: float = raw[2]
+		var h: float = raw[3]
+		var draw_x := float(TILE) - x - w if mirror else x
+		result.append([Rect2(draw_x, y, w, h), raw[4]])
+	return result
+
+
+## True para las puertas del borde derecho de la pantalla.
+static func door_is_right(c: int) -> bool:
+	return c >= 8

@@ -18,6 +18,9 @@ const GLOW_PULSE_AMOUNT := 0.13
 ## En mapas "_dark" la llave conserva su color (es una de las excepciones).
 var blackout: bool = false
 var _shape := RectangleShape2D.new()
+## Plataforma móvil que la lleva encima y su última posición conocida.
+var _carried_platform: Node2D
+var _carry_anchor := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -45,12 +48,58 @@ func _on_body_entered(body: Node2D) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	_follow_moving_platform()
 	if _has_support():
 		return
+	_carried_platform = null
 	if _can_fall():
 		position.y += STEP
 	if position.y > SCREEN_HEIGHT:
 		queue_free()
+
+
+## Si descansa sobre una plataforma móvil, se desplaza con ella en horizontal
+## y vertical, igual que el sapo. Se guarda la última posición de la plataforma
+## para aplicar sólo su delta y no teletransportar la llave al subirse.
+func _follow_moving_platform() -> void:
+	var platform := _support_platform()
+	if platform == null:
+		_carried_platform = null
+		return
+	if platform != _carried_platform:
+		_carried_platform = platform
+		_carry_anchor = platform.global_position
+		return
+	if is_instance_valid(_carried_platform):
+		position += platform.global_position - _carry_anchor
+		_carry_anchor = platform.global_position
+
+
+func _support_platform() -> Node2D:
+	var query := PhysicsShapeQueryParameters2D.new()
+	var support := RectangleShape2D.new()
+	support.size = Vector2(SUPPORT_WIDTH, 2.0)
+	query.shape = support
+	query.transform = Transform2D(0.0, global_position + Vector2(12.0, 25.0))
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	query.collision_mask = 3
+	query.exclude = [get_rid()]
+	var hits := get_world_2d().direct_space_state.intersect_shape(query, 4)
+	for hit in hits:
+		var platform := _moving_platform_of(hit.get("collider"))
+		if platform != null:
+			return platform
+	return null
+
+
+func _moving_platform_of(candidate: Variant) -> Node2D:
+	var node := candidate as Node
+	while node != null:
+		if node.is_in_group("moving_platforms"):
+			return node as Node2D
+		node = node.get_parent()
+	return null
 
 
 func _has_support() -> bool:

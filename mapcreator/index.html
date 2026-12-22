@@ -19,8 +19,8 @@
 
       <div class="topbar-actions">
         <input type="file" id="import-file-input" accept=".gd,.txt" hidden>
-        <button type="button" class="btn btn-primary-soft" id="btn-import-file" title="Abrir scripts/level.gd o un fichero con MAPS">
-          Importar level.gd
+        <button type="button" class="btn btn-primary-soft" id="btn-import-file" title="Abrir maps.txt o scripts/level.gd">
+          Importar maps.txt
         </button>
         <button type="button" class="btn" id="btn-import-paste" title="Pegar código GDScript desde el portapapeles">
           Pegar código
@@ -90,9 +90,9 @@
         <div class="canvas-viewport" id="canvas-viewport">
           <div class="empty-state" id="empty-state">
             <h2>Ningún mapa cargado</h2>
-            <p>Importa tu <code>scripts/level.gd</code> actual (o arrástralo a esta ventana) para editar siempre sobre la versión más reciente.</p>
+            <p>Importa tu <code>maps.txt</code> actual (o arrástralo a esta ventana) para editar siempre sobre la versión más reciente. También acepta <code>scripts/level.gd</code> o un bloque <code>const MAPS</code>.</p>
             <div class="empty-state-actions">
-              <button type="button" class="btn btn-primary" id="btn-empty-import">Importar level.gd</button>
+              <button type="button" class="btn btn-primary" id="btn-empty-import">Importar maps.txt</button>
               <button type="button" class="btn" id="btn-empty-paste">Pegar código</button>
               <button type="button" class="btn" id="btn-empty-new">Crear sala vacía</button>
             </div>
@@ -181,11 +181,11 @@
         <button type="button" class="btn-icon" data-close-modal="modal-export" aria-label="Cerrar">×</button>
       </div>
       <div class="modal-tabs" role="tablist">
-        <button type="button" class="tab-btn active" data-export-tab="all" role="tab">Todo const MAPS</button>
+        <button type="button" class="tab-btn active" data-export-tab="all" role="tab">maps.txt / MAPS</button>
         <button type="button" class="tab-btn" data-export-tab="room" role="tab">Solo sala actual</button>
-        <button type="button" class="tab-btn" data-export-tab="file" role="tab" id="tab-export-file" hidden>level.gd completo</button>
+        <button type="button" class="tab-btn" data-export-tab="file" role="tab" id="tab-export-file" hidden>Fichero completo</button>
       </div>
-      <p class="modal-hint" id="export-hint">Copia este bloque y sustituye <code>const MAPS := { ... }</code> en <code>scripts/level.gd</code>.</p>
+      <p class="modal-hint" id="export-hint">Copia este <code>maps.txt</code> completo o el bloque de la sala actual.</p>
       <textarea class="code-area" id="export-textarea" readonly spellcheck="false"></textarea>
       <div class="modal-footer">
         <button type="button" class="btn" id="btn-download-export">Descargar fichero</button>
@@ -198,11 +198,11 @@
   <div class="modal-backdrop" id="modal-import" hidden>
     <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="import-title">
       <div class="modal-header">
-        <h2 id="import-title">Importar código de level.gd</h2>
+        <h2 id="import-title">Importar maps.txt o level.gd</h2>
         <button type="button" class="btn-icon" data-close-modal="modal-import" aria-label="Cerrar">×</button>
       </div>
-      <p class="modal-hint">Pega el fichero <code>scripts/level.gd</code> completo, el bloque <code>const MAPS := { ... }</code> o una sala suelta (<code>"p0": [ ... ]</code>). También puedes arrastrar <code>level.gd</code> a la ventana.</p>
-      <textarea class="code-area" id="import-textarea" spellcheck="false" placeholder='const MAPS := {&#10;&#9;"p0": [&#10;&#9;&#9;"#..............#",&#10;&#9;&#9;...&#10;&#9;],&#10;}'></textarea>
+      <p class="modal-hint">Pega el fichero <code>maps.txt</code> completo (secciones <code>[p0]</code> con sus filas), el <code>scripts/level.gd</code> completo, un bloque <code>const MAPS := { ... }</code> o una sala suelta. También puedes arrastrar el fichero a la ventana.</p>
+      <textarea class="code-area" id="import-textarea" spellcheck="false" placeholder='[p0]&#10;#..............#&#10;...'></textarea>
       <div class="modal-error" id="import-error" hidden></div>
       <div class="modal-footer">
         <button type="button" class="btn" data-close-modal="modal-import">Cancelar</button>
@@ -218,7 +218,7 @@
         <h2 id="room-name-title">Renombrar sala</h2>
         <button type="button" class="btn-icon" data-close-modal="modal-room-name" aria-label="Cerrar">×</button>
       </div>
-      <label class="field-label" for="room-name-input">Identificador (clave en <code>MAPS</code>)</label>
+      <label class="field-label" for="room-name-input">Identificador (cabecera <code>[id]</code> en maps.txt)</label>
       <input type="text" class="text-input" id="room-name-input" autocomplete="off" spellcheck="false">
       <div class="modal-error" id="room-name-error" hidden></div>
       <div class="modal-footer">
@@ -253,7 +253,7 @@
   </div>
 
   <div class="drop-overlay" id="drop-overlay" hidden>
-    <div class="drop-overlay-box">Suelta <code>level.gd</code> para importar sus salas</div>
+    <div class="drop-overlay-box">Suelta <code>maps.txt</code> o <code>level.gd</code> para importar sus salas</div>
   </div>
 
   <div class="toast-region" id="toast-region" aria-live="polite"></div>

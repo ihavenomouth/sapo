@@ -55,317 +55,62 @@ const TileArt := preload("res://scripts/tile_art.gd")
 # i vela / candelabro de fondo (sin colisión): ilumina en radio de 1,5 tiles con luz cálida
 # l luciérnaga traspasable: huye del sapo y vuelve a su celda; luz fría de 0,5 tile
 
-const MAPS := {
+## Mapas cargados desde res://maps.txt (texto plano editable con cualquier
+## editor). Cada sección [id] contiene sus 9 filas; el orden de las secciones
+## define el orden de la mazmorra y los enlaces entre pantallas.
+const MAPS_FILE := "res://maps.txt"
+static var MAPS: Dictionary = load_maps()
 
-	"p0": [
-		"#..............#",
-		"#..............#",
-		"#.....#=====...#",
-		"#S..###........#",
-		"#####..........#",
-		"##........#====#",
-		"#....##====....H",
-		"#..............H",
-		"################",
-	],
-	"p1": [
-		"#..........B...#",
-		"#..~##.........#",
-		"#..~... ###=...#",
-		"#A.~.........==#",
-		"####...........#",
-		"##...........~~#",
-		"H....##..===.~~H",
-		"H.S..........~.H",
-		"################",
-	],
-	"p2": [
-		"#..............#",
-		"#..............#",
-		"#..====........H",
-		"#..............H",
-		"##........=#####",
-		"#..==......#...#",
-		"H..........#K..H",
-		"H........o.##..H",
-		"####^^##########",
-	],
-	"p3": [
-		"#....B..b......#",
-		"#..............#",
-		"H.............B#",
-		"H.........~~...#",
-		"###.......~~...#",
-		"#.........#~...#",
-		"H~........#~...H",
-		"H~......~##~...H",
-		"################",
-	],
-	"p4": [
-		"#....B..b...L..H",
-		"#...........L..H",
-		"#===..~.=..#####",
-		"##...~~........#",
-		"######~........#",
-		"#....#~...=====#",
-		"H....~.......~~#",
-		"H....~.......###",
-		"##^^#####^^#####",
-	],
-	"p5": [
-		"H.~~#..........#",
-		"H.~.#..........H",
-		"##........B....H",
-		"#.............##",
-		"#............###",
-		"#...........####",
-		"#....~......#..H",
-		"#..o~~~.....#K.H",
-		"#^##############",
-	],
-	"p6": [
-		"#.b.......Bo..##",
-		"H...~...~......#",
-		"H..~~#####====.#",
-		"#####...v...####",
-		"#.......~.....B#",
-		"#...===##===####",
-		"~......##.....v#",
-		"~......~~......H",
-		"###^^#######^###",
-	],
-	"p7": [
-		"#.........^..L.#",
-		"#.o...o...#..L.#",
-		"#==o..=......#.#",
-		"#..o.........#.#",
-		"#.==.........#.#",
-		"#...=.o......#.#",
-		"#=...........#.H",
-		"H..o..o......#.H",
-		"############^###",
-	],
-	"p8": [
-		"#.b...b~B~b....#",
-		"#.....~~~~..#==#",
-		"#....~===#.~#K.H",
-		"#--------#.~####",
-		"#........#.~...#",
-		"#.......##===..#",
-		"H....^##...====#",
-		"H..^##>..==..~.H",
-		"########^^^#####",
-	],
-	"p9": [
-		"#.......aa.....#",
-		"#........o...^.#",
-		"H......====..==#",
-		"#=.............#",
-		"#.............=#",
-		"#^.....o.......#",
-		"##..^..#......=#",
-		"H...#..#......LH",
-		"########^^^^#^##",
-	],
-	"p10": [
-		"#..b.......b#K.#",
-		"#========.===~##",
-		"#.=............#",
-		"#=.......l.....#",
-		"#.=....^.------#",
-		"#=.....#.......#",
-		"#..---.#...---.#",
-		"H......#......LH",
-		"########^^^^^^##",
-	],
-	"p11": [
-		"#..............#",
-		"#-----===----..H",
-		"#O.....l......=#",
-		"#..............#",
-		"#..----.l......#",
-		"#........--....#",
-		"#........l..---#",
-		"H...l..........#",
-		"#=-----.-------#",
-	],
-	"p12": [
-		"#..............#",
-		"H.........i....#",
-		"#..............#",
-		"#.O............H",
-		"#.....O.......##",
-		"#..........O...#",
-		"#...i..........#",
-		"#..............#",
-		"#..............#",
-	],
-	"p13": [
-		"#              #",
-		"#     l    l   #",
-		"#       O  O   #",
-		"H  l O         H",
-		"# O           =#",
-		"#       i    l #",
-		"#              #",
-		"#              #",
-		"#              #",
-	],
-	"p14": [
-		"#              #",
-		"################",
-		"# v   v  #v   v#",
-		"H   i    #     #",
-		"#        #  l  #",
-		"#=O===O  #   o #",
-		"#        ===== #",
-		"#   i       ^^ H",
-		"#       O  O####",
-	],
-	"p15": [
-		"#        b ~ ~ H",
-		"#    <##########",
-		"#====         i#",
-		"# O            #",
-		"#      i     o #",
-		"#           ===#",
-		">        ~    <#",
-		"    l # o~    ~#",
-		"################",
-	],
-	"p16": [
-		"Haa...aaaa....a#",
-		"#..............#",
-		"#------..-----.#",
-		"#..............#",
-		"#.............^#",
-		"#.............##",
-		"#..............H",
-		">..........B...#",
-		"#...........^#^#",
-	],
-	"p17": [
-		"#......bvvv.b..H",
-		"#..............#",
-		">...........~..#",
-		">.........~.~..<",
-		">.........~.~..<",
-		">.......~.~.~..<",
-		"H.....~.~.~.~..#",
-		"#....~~.~.~.~..#",
-		"################",
-	],
-	"p18": [
-		"H.###.......####",
-		"#.aaa.......#...",
-		"#....B......#==#",
-		"#...........#...",
-		"#.....~....B####",
-		"#.....~....~aa.<",
-		"#.....~..~.~...H",
-		">.....~..~.~...H",
-		"################",
-	],
-	"p19": [
-		"#.b............H",
-		".......^^......H",
-		"################",
-		"...............<",
-		"#########......<",
-		"#vvvvvvvv#.....<",
-		"H..~.~...o....b#",
-		"H..~.~.~.o.....#",
-		"################",
-	],
-	"p20": [
-		"Haa#..a.aaa.aa.#",
-		"H..v...........#",
-		"#..............H",
-		"#.........O....H",
-		"#............O.#",
-		"#.......O......#",
-		"#..............#",
-		"#.....O........#",
-		"#---...........#",
-	],
-	"p21": [
-		"#.....a.aa.....#",
-		"#..............#",
-		"H..TTT.....O.TTH",
-		"H.......O......H",
-		"#...i......i..=#",
-		"#..............#",
-		"#..............#",
-		"#..............#",
-		"#..............#",
-	],
-	"p22": [
-		"#              <",
-		"##K    i      L#",
-		"H##   O  ==   LH",
-		"H #O        ===#",
-		"#T>            #",
-		"#  i    O   i  #",
-		"#             O#",
-		"# O       O    #",
-		"#   O O        #",
-	],
-	"p23_dark": [
-		"# b       b  b <",
-		"#    #===#     <",
-		"H   O#   #==== #",
-		"######      ===#",
-		"#>             #",
-		"#    OOOOO##OOO#",
-		"# OOO        BO#",
-		">               ",
-		"#####=====O===##",
-	],
-	"p24_dark": [
-		"#o---------- l  ",
-		"#    l       ==<",
-		"#         l    #",
-		"# --------     # ",
-		">O    l        #",
-		"#            l #",
-		"#       l    ~ #",
-		"  l   ~    ~o~ <",
-		"#=====#===O====#",
-	],
-	"p25": [
-		"H   ##a  a #   H",
-		"# i  #  l  # i H",
-		"#### #     ###=#",
-		"#a  la         #",
-		"#             O#",
-		"#          l O #",
-		"#       O  O   #",
-		">    O      l  <",
-		"######          #",
-	],
-	"p26": [
-		"H.aa~a~.~.~..b.#",
-		"H...~~~~~.~..~.<",
-		"####====~~~~~~.#",
-		">...~~...~.~.~.#",
-		"#.~.~~~~~~~~~###",
-		"#.~b~~~..~~.~a~#",
-		"#~~.~~~..~~~~..#",
-		">~~~~~~~~~~~~...",
-		"################",
-	],
-	"p27": [
-		"#..Bl...B...B..L",
-		"#.K......i.....L",
-		"#===........===#",
-		"#O...l....i...O#",
-		"#O.............#",
-		"#...........l..#",
-		"#..............#",
-		".i.....l.o...i.#",
-		"################",
-	],
-}
+
+## Lee los mapas de res://maps.txt. El formato es intencionadamente sencillo:
+## una cabecera [id] y debajo sus filas tal cual; las líneas que empiezan por
+## ";" son comentarios y las líneas vacías se ignoran. Así se pueden editar
+## con cualquier editor de texto sin abrir Godot.
+static func load_maps() -> Dictionary:
+	if not FileAccess.file_exists(MAPS_FILE):
+		push_error("No se encuentra el fichero de mapas: %s" % MAPS_FILE)
+		return {}
+	var file := FileAccess.open(MAPS_FILE, FileAccess.READ)
+	if file == null:
+		push_error("No se puede abrir el fichero de mapas: %s" % MAPS_FILE)
+		return {}
+	var maps := parse_maps_text(file.get_as_text())
+	if maps.is_empty():
+		push_error("El fichero de mapas %s no contiene ninguna pantalla válida" % MAPS_FILE)
+	return maps
+
+
+## Parser puro (sin acceso a disco) para poder probarlo con textos sintéticos.
+static func parse_maps_text(text: String) -> Dictionary:
+	var maps: Dictionary = {}
+	var current_id := ""
+	var current_rows: Array = []
+	var normalized := text.replace("\r\n", "\n").replace("\r", "\n")
+	for raw_line in normalized.split("\n"):
+		var line: String = raw_line
+		var trimmed := line.strip_edges()
+		if trimmed.begins_with(";") or trimmed.begins_with("//"):
+			continue
+		if trimmed.begins_with("[") and trimmed.ends_with("]"):
+			_store_map(maps, current_id, current_rows)
+			current_id = trimmed.substr(1, trimmed.length() - 2).strip_edges()
+			current_rows = []
+			continue
+		if current_id == "" or trimmed == "":
+			continue
+		# Las filas conservan espacios iniciales/finales: son tiles de sala
+		# oscura o huecos significativos del mapa.
+		current_rows.append(line)
+	_store_map(maps, current_id, current_rows)
+	return maps
+
+
+static func _store_map(maps: Dictionary, map_id: String, rows: Array) -> void:
+	if map_id == "" or rows.is_empty():
+		return
+	if maps.has(map_id):
+		push_error("Mapa duplicado en %s: %s" % [MAPS_FILE, map_id])
+	maps[map_id] = rows.duplicate()
 
 @export var level_id: String = "p1"
 
@@ -392,6 +137,9 @@ var _rock_count: int = 0
 var _has_lighting: bool = false
 ## Estilo de silueta negra para los mapas cuyo id termina en "_dark".
 var _blackout: bool = false
+## Posición de esta pantalla dentro de MAPS y tema de piedra de sus muros.
+var _ordinal: int = -1
+var _block_theme: int = TileArt.BLOCK_THEME_ORIGINAL
 ## Material del velo oscuro para actualizar la luz suave que rodea al sapo.
 var _dark_overlay_material: ShaderMaterial
 var _backdrop: Node2D
@@ -455,7 +203,7 @@ func _draw() -> void:
 
 
 func _draw_block(c: int, r: int) -> void:
-	TileArt.draw_block(self, c, r, _blackout)
+	TileArt.draw_block(self, c, r, _blackout, _block_theme)
 
 
 func _draw_platform(c: int, r: int) -> void:
@@ -488,6 +236,8 @@ func _build() -> void:
 		return
 	_rows = rows
 	_blackout = is_blackout_level(level_id)
+	_ordinal = MAPS.keys().find(level_id)
+	_block_theme = TileArt.block_theme_for_ordinal(_ordinal)
 	_has_lighting = LIGHTING_LAYER_SCRIPT.has_lights(rows)
 	_has_start_marker = false
 	_rock_count = 0
@@ -657,8 +407,7 @@ func _add_ambient_decor() -> void:
 		return
 	var decor: Node2D = AMBIENT_DECOR_SCRIPT.new()
 	decor.name = "AmbientDecor"
-	var ordinal: int = MAPS.keys().find(level_id)
-	decor.call("setup", _rows, ordinal, is_dark_map(_rows), _blackout)
+	decor.call("setup", _rows, _ordinal, is_dark_map(_rows), _blackout)
 	add_child(decor)
 
 
@@ -811,6 +560,7 @@ func _spawn_totem(c: int, r: int, symbol: String) -> void:
 func _spawn_falling_block(c: int, r: int) -> void:
 	var block: StaticBody2D = FALLING_BLOCK_SCRIPT.new()
 	block.blackout = _blackout
+	block.block_theme = _block_theme
 	block.configure(c, r)
 	add_child(block)
 

@@ -97,6 +97,7 @@
     showNeighbors: true,
     showExits: true,
     importedFileSource: null,
+    importedFileIsTxt: false,
     sourceLabel: 'Sin fichero cargado',
     history: {},             // roomId -> { undo: [rows[]], redo: [rows[]] }
     hoverCell: null,         // { c, r } | null
@@ -272,6 +273,7 @@
     state.activeIndex = -1;
     state.history = {};
     state.importedFileSource = null;
+    state.importedFileIsTxt = false;
     state.sourceLabel = 'Sin fichero cargado';
     state.hoverCell = null;
     state.dragState = null;
@@ -1235,18 +1237,34 @@
     });
 
     if (state.exportTab === 'room' && room) {
-      els.exportTextarea.value = P.formatRoom(room.id, room.rows, '\t');
-      els.exportHint.innerHTML =
-        `Copia este bloque y sustituye la entrada <code>"${room.id}"</code> dentro de <code>const MAPS</code> en <code>scripts/level.gd</code>.`;
+      if (state.importedFileIsTxt) {
+        els.exportTextarea.value = P.formatRoomTxt(room.id, room.rows);
+        els.exportHint.innerHTML =
+          `Copia este bloque y sustituye la sección <code>[${room.id}]</code> en <code>maps.txt</code>.`;
+      } else {
+        els.exportTextarea.value = P.formatRoom(room.id, room.rows, '\t');
+        els.exportHint.innerHTML =
+          `Copia este bloque y sustituye la entrada <code>"${room.id}"</code> dentro de <code>const MAPS</code> en <code>scripts/level.gd</code>.`;
+      }
     } else if (state.exportTab === 'file' && state.importedFileSource) {
       try {
-        els.exportTextarea.value = P.patchLevelGd(state.importedFileSource, state.maps);
-        els.exportHint.innerHTML =
-          'Copia completa de tu <code>level.gd</code> importado con solo <code>const MAPS</code> actualizado.';
+        if (state.importedFileIsTxt) {
+          els.exportTextarea.value = P.patchMapsTxt(state.importedFileSource, state.maps);
+          els.exportHint.innerHTML =
+            'Copia completa de tu <code>maps.txt</code> importado con las salas actualizadas.';
+        } else {
+          els.exportTextarea.value = P.patchLevelGd(state.importedFileSource, state.maps);
+          els.exportHint.innerHTML =
+            'Copia completa de tu <code>level.gd</code> importado con solo <code>const MAPS</code> actualizado.';
+        }
       } catch (err) {
-        els.exportTextarea.value = P.formatMapsBlock(state.maps);
+        els.exportTextarea.value = state.importedFileIsTxt ? P.formatMapsTxt(state.maps) : P.formatMapsBlock(state.maps);
         els.exportHint.textContent = err.message;
       }
+    } else if (state.importedFileIsTxt) {
+      els.exportTextarea.value = P.formatMapsTxt(state.maps);
+      els.exportHint.innerHTML =
+        'Copia este <code>maps.txt</code> completo o descárgalo como <code>maps.txt</code>.';
     } else {
       els.exportTextarea.value = P.formatMapsBlock(state.maps);
       els.exportHint.innerHTML =
@@ -1291,7 +1309,7 @@
   function importSource(text, label) {
     const result = P.parseMapsSource(text);
     // If user pasted a single room entry and we already have rooms, merge/append or replace
-    if (!result.fullFile && result.maps.length === 1 && !/const\s+MAPS/.test(text)) {
+    if (!result.fullFile && !result.txtFile && result.maps.length === 1 && !/const\s+MAPS/.test(text)) {
       const incoming = result.maps[0];
       const existingIdx = state.maps.findIndex(m => m.id === incoming.id);
       if (existingIdx !== -1) {
@@ -1310,8 +1328,11 @@
       state.history = {};
       if (result.rawSource) {
         state.importedFileSource = result.rawSource;
+        state.importedFileIsTxt = Boolean(result.txtFile);
+      } else {
+        state.importedFileIsTxt = false;
       }
-      state.sourceLabel = label || (result.fullFile ? 'Importado de level.gd' : 'Código importado');
+      state.sourceLabel = label || (result.txtFile ? 'Importado de maps.txt' : (result.fullFile ? 'Importado de level.gd' : 'Código importado'));
       toast(`${result.maps.length} salas importadas`);
     }
     saveState();
@@ -1533,9 +1554,9 @@
       if (state.exportTab === 'room' && room) {
         downloadText(`${room.id}.txt`, els.exportTextarea.value);
       } else if (state.exportTab === 'file') {
-        downloadText('level.gd', els.exportTextarea.value);
+        downloadText(state.importedFileIsTxt ? 'maps.txt' : 'level.gd', els.exportTextarea.value);
       } else {
-        downloadText('maps_export.txt', els.exportTextarea.value);
+        downloadText(state.importedFileIsTxt ? 'maps.txt' : 'maps_export.gd', els.exportTextarea.value);
       }
     });
 

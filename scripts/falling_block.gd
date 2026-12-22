@@ -5,6 +5,7 @@ extends StaticBody2D
 ## todo hasta desaparecer por debajo de la pantalla.
 
 const Blackout := preload("res://scripts/blackout_style.gd")
+const TileArt := preload("res://scripts/tile_art.gd")
 const TILE := 24.0
 const SHAKE_DURATION := 0.25
 const SHAKE_SPEED := 52.0
@@ -17,6 +18,8 @@ var grid_col: int = 0
 var grid_row: int = 0
 ## En mapas "_dark" el bloque es una silueta negra.
 var blackout: bool = false
+## Misma paleta de piedra que los muros `#` de la pantalla (ciclo cada 10).
+var block_theme: int = TileArt.BLOCK_THEME_ORIGINAL
 
 var _triggered := false
 var _falling := false
@@ -121,13 +124,13 @@ func _draw() -> void:
 		draw_rect(Rect2(origin, Vector2(TILE, TILE)), Blackout.BLACK)
 		return
 	var variant := (grid_col * 7 + grid_row * 13) % 3
-	var base := Color("#3a4054") if variant == 0 else (Color("#343a4c") if variant == 1 else Color("#3f465c"))
-	draw_rect(Rect2(origin, Vector2(TILE, TILE)), base)
-	draw_rect(Rect2(origin, Vector2(TILE, 3.0)), Color("#5b6480"))
-	draw_rect(Rect2(origin + Vector2(0.0, TILE - 3.0), Vector2(TILE, 3.0)), Color("#222736"))
-	draw_rect(Rect2(origin + Vector2(0.0, 11.0), Vector2(TILE, 2.0)), Color("#2a2f3f"))
-	draw_rect(Rect2(origin + Vector2(8.0, 0.0), Vector2(2.0, 11.0)), Color("#2a2f3f"))
-	draw_rect(Rect2(origin + Vector2(16.0, 13.0), Vector2(2.0, 11.0)), Color("#2a2f3f"))
+	var colors: Array = TileArt.block_colors(block_theme, variant)
+	draw_rect(Rect2(origin, Vector2(TILE, TILE)), colors[0])
+	draw_rect(Rect2(origin, Vector2(TILE, 3.0)), colors[1])
+	draw_rect(Rect2(origin + Vector2(0.0, TILE - 3.0), Vector2(TILE, 3.0)), colors[2])
+	draw_rect(Rect2(origin + Vector2(0.0, 11.0), Vector2(TILE, 2.0)), colors[3])
+	draw_rect(Rect2(origin + Vector2(8.0, 0.0), Vector2(2.0, 11.0)), colors[3])
+	draw_rect(Rect2(origin + Vector2(16.0, 13.0), Vector2(2.0, 11.0)), colors[3])
 	# Grietas: lo distinguen del bloque normal y avisan de que es frágil.
 	var crack := Color("#1c2030")
 	draw_rect(Rect2(origin + Vector2(11.0, 3.0), Vector2(2.0, 4.0)), crack)

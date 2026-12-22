@@ -412,9 +412,52 @@
    * or a single `"pX": [ ... ]` entry.
    * Returns { maps: [{ id, rows }], fullFile: boolean }
    */
+  function parseMapsTxt(source) {
+    const lines = source.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+    const maps = [];
+    let currentId = null;
+    let currentRows = [];
+    const flush = () => {
+      if (currentId !== null && currentRows.length > 0) {
+        maps.push({ id: currentId, rows: normalizeRows(currentRows) });
+      }
+    };
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const trimmed = line.trim();
+      if (trimmed.startsWith(';') || trimmed.startsWith('//')) continue;
+      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+        flush();
+        currentId = trimmed.slice(1, -1).trim();
+        currentRows = [];
+        continue;
+      }
+      if (currentId === null || trimmed === '') continue;
+      currentRows.push(line);
+    }
+    flush();
+    if (maps.length === 0) {
+      throw new Error('No se encontraron mapas con el formato [id] seguido de sus filas.');
+    }
+    return maps;
+  }
+
+  function isMapsTxtSource(source) {
+    return /^\s*\[[^\]\r\n]+\]\s*$/m.test(source);
+  }
+
   function parseMapsSource(source) {
     if (typeof source !== 'string' || !source.trim()) {
       throw new Error('El texto está vacío.');
+    }
+
+    if (isMapsTxtSource(source) && !findMapsBlock(source)) {
+      return {
+        maps: parseMapsTxt(source),
+        fullFile: false,
+        rawSource: source,
+        txtFile: true
+      };
     }
 
     const block = findMapsBlock(source);
@@ -446,7 +489,8 @@
     return {
       maps,
       fullFile: isFullFile,
-      rawSource: isFullFile ? source : null
+      rawSource: isFullFile ? source : null,
+      txtFile: false
     };
   }
 
@@ -472,6 +516,35 @@
     }
     lines.push('}');
     return lines.join('\n');
+  }
+
+  function formatRoomTxt(id, rows) {
+    const lines = [`[${id}]`];
+    for (let r = 0; r < rows.length; r++) lines.push(rows[r]);
+    return lines.join('\n');
+  }
+
+  function formatMapsTxt(mapsList) {
+    const lines = [
+      '; Mapas de SAPO',
+      ';',
+      '; Cada mapa empieza por una cabecera [id] (por ejemplo [p0]) y debajo van',
+      '; sus 9 filas de texto, de arriba a abajo y exactamente como se ven en el juego.',
+      '; Las líneas que empiezan por ";" son comentarios y se ignoran.',
+      '; El orden de las cabeceras es el orden de la mazmorra.',
+      ''
+    ];
+    for (let i = 0; i < mapsList.length; i++) {
+      lines.push(formatRoomTxt(mapsList[i].id, mapsList[i].rows));
+      lines.push('');
+    }
+    return lines.join('\n');
+  }
+
+  function patchMapsTxt(originalSource, mapsList) {
+    const match = /^\s*\[[^\]\r\n]+\]\s*$/m.exec(originalSource);
+    const prefix = match ? originalSource.slice(0, match.index) : '';
+    return prefix + formatMapsTxt(mapsList);
   }
 
   function patchLevelGd(originalSource, mapsList) {
@@ -503,8 +576,12 @@
     getExitInfoForRoom,
     analyzeRoom,
     parseMapsSource,
+    parseMapsTxt,
     formatRoom,
     formatMapsBlock,
+    formatRoomTxt,
+    formatMapsTxt,
+    patchMapsTxt,
     patchLevelGd
   };
 })(window);

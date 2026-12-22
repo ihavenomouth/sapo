@@ -35,6 +35,9 @@ const SFX_STREAMS := {
 const WaterfallLayerScript := preload("res://scripts/waterfall_layer.gd")
 const TerrainForegroundScript := preload("res://scripts/terrain_foreground.gd")
 const WATERFALL_FOREGROUND_Z := 30
+## Los helechos se dibujan por encima de la cascada (z=20) y de la copia de
+## tiles estáticos (z=30), para que el agua nunca los tape.
+const FERN_ABOVE_WATER_Z := 31
 
 var _sfx_players: Dictionary = {}
 
@@ -73,11 +76,13 @@ func _decorate_level_with_waterfall(level: Node) -> void:
 		if _is_foreground_map_object(child):
 			var node2d := child as Node2D
 			if node2d != null:
-				node2d.z_index = WATERFALL_FOREGROUND_Z
+				node2d.z_index = FERN_ABOVE_WATER_Z if child.is_in_group("ferns") else WATERFALL_FOREGROUND_Z
 	var blackout: bool = bool(level.get("_blackout"))
+	var theme_value: Variant = level.get("_block_theme")
+	var block_theme: int = int(theme_value) if theme_value is int else 0
 	var foreground: Node2D = TerrainForegroundScript.new()
 	foreground.name = "TerrainForeground"
-	foreground.setup(rows, blackout)
+	foreground.setup(rows, blackout, block_theme)
 	level.add_child(foreground)
 	var waterfall: Node2D = WaterfallLayerScript.new()
 	waterfall.name = "WaterfallLayer"

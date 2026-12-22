@@ -31,6 +31,10 @@ const EVEN_CRACK_COLOR := Color("#3c3846")
 
 var _push_cooldown: float = 0.0
 var _shape := RectangleShape2D.new()
+## Plataforma móvil que arrastra la roca (directamente o bajo una pila) y su
+## última posición conocida.
+var _carried_platform: Node2D
+var _carry_anchor := Vector2.ZERO
 ## Estado del rebote en burbuja: velocidad vertical (px/s), resto de paso
 ## acumulado para avanzar en tramos de 6 px y si está rebotando.
 var _bouncing: bool = false
@@ -100,6 +104,7 @@ func _connected_stack() -> Array:
 
 func _physics_process(delta: float) -> void:
 	_push_cooldown = maxf(_push_cooldown - delta, 0.0)
+	_follow_moving_platform()
 
 	if _bouncing:
 		_update_bounce(delta)
@@ -119,6 +124,52 @@ func _physics_process(delta: float) -> void:
 		position.y += STEP
 	if position.y > 216.0:
 		queue_free()
+
+
+## Si apoya sobre una plataforma móvil (o sobre otra roca que a su vez apoya
+## en ella) se mueve con la plataforma en cada frame, en vez de quedarse atrás.
+func _follow_moving_platform() -> void:
+	var platform := carrying_platform()
+	if platform == null:
+		_carried_platform = null
+		return
+	if platform != _carried_platform:
+		_carried_platform = platform
+		_carry_anchor = platform.global_position
+		return
+	if is_instance_valid(_carried_platform):
+		position += platform.global_position - _carry_anchor
+		_carry_anchor = platform.global_position
+
+
+## Plataforma móvil bajo esta roca siguiendo la pila de rocas si hace falta.
+func carrying_platform() -> Node2D:
+	var support := _support_body()
+	if support == null:
+		return null
+	if support.is_in_group("moving_platforms"):
+		return support as Node2D
+	if support.is_in_group("rocks") and support.has_method("carrying_platform"):
+		return support.call("carrying_platform") as Node2D
+	return null
+
+
+func _support_body() -> Node2D:
+	var query := PhysicsShapeQueryParameters2D.new()
+	var support := RectangleShape2D.new()
+	support.size = Vector2(22.0, 1.0)
+	query.shape = support
+	query.transform = Transform2D(0.0, global_position + Vector2(12.0, 25.0))
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	query.collision_mask = 3
+	query.exclude = [get_rid()]
+	var hits := get_world_2d().direct_space_state.intersect_shape(query, 4)
+	for hit in hits:
+		var body := hit.get("collider") as Node2D
+		if body != null:
+			return body
+	return null
 
 
 ## True si la roca está en pleno rebote sobre una burbuja.

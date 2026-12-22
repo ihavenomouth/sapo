@@ -1134,14 +1134,14 @@ func _ready() -> void:
 	var last_link: Dictionary = main._find_link(last_id, "right", last_bands[0].x) if not last_bands.is_empty() else {}
 	_check(not last_link.is_empty() and last_link["target"] == "", "la última pantalla de MAPS sale al FIN mediante el enlace derivado")
 
-	# Tres pantallas nuevas (p25-p27): 28 en total.
-	_check(map_ids.size() == 28 and map_ids.slice(map_ids.size() - 3) == ["p25", "p26", "p27"], "MAPS tiene 28 pantallas y las tres nuevas son p25, p26 y p27")
+	# Cinco pantallas nuevas (p25-p29): 30 en total.
+	_check(map_ids.size() == 30 and map_ids.slice(map_ids.size() - 5) == ["p25", "p26", "p27", "p28", "p29"], "MAPS tiene 30 pantallas y las cinco nuevas son p25-p29")
 	var new_maps_ok := true
-	for new_id in ["p25", "p26", "p27"]:
+	for new_id in ["p25", "p26", "p27", "p28", "p29"]:
 		var new_rows: Array = LevelData.MAPS[new_id]
 		if new_rows.size() != 9:
 			new_maps_ok = false
-	_check(new_maps_ok, "las pantallas nuevas p25, p26 y p27 tienen 9 filas")
+	_check(new_maps_ok, "las pantallas nuevas p25-p29 tienen 9 filas")
 	# Atajo Y: obtiene hacha y llave.
 	GameState.has_axe = false
 	GameState.has_key = false
@@ -1634,7 +1634,7 @@ func _ready() -> void:
 	var candle_color: Color = lighting_script.light_color("i")
 	var firefly_color: Color = lighting_script.light_color("l")
 	_check(candle_color.r > candle_color.b + 0.4 and firefly_color.b >= firefly_color.r and firefly_color.g > 0.9, "la luz de la vela es cálida y la de la luciérnaga blanquecina/fría")
-	_check(fg_script.is_foreground_symbol("#") and fg_script.is_foreground_symbol("=") and not fg_script.is_foreground_symbol("i") and not fg_script.is_foreground_symbol("^") and not fg_script.is_foreground_symbol("v") and not fg_script.is_foreground_symbol("H") and not fg_script.is_foreground_symbol("o"), "ante una cascada solo se redibujan por delante muros y plataformas; velas, pinchos, puertas y rocas quedan detrás")
+	_check(fg_script.is_foreground_symbol("#") and not fg_script.is_foreground_symbol("=") and not fg_script.is_foreground_symbol("i") and not fg_script.is_foreground_symbol("^") and not fg_script.is_foreground_symbol("v") and not fg_script.is_foreground_symbol("H") and not fg_script.is_foreground_symbol("o"), "ante una cascada solo se redibujan por delante los muros #; plataformas =, velas, pinchos, puertas y rocas quedan detrás del agua")
 	var lock_probe: Node = preload("res://scenes/lock.tscn").instantiate()
 	var lock_area := lock_probe.get_node("Area/CollisionShape2D") as CollisionShape2D
 	var lock_box := lock_area.shape as RectangleShape2D
@@ -2021,6 +2021,96 @@ func _ready() -> void:
 	var motes_after: Array = final_light.call("mote_positions") if final_light != null else []
 	_check(int(final_light.call("mote_count")) >= 1 and motes_before != motes_after if final_light != null else false, "la luz del exterior tiene motas cálidas flotando dentro del abanico")
 	final_level.queue_free()
+	await get_tree().process_frame
+
+	# Lote 13: mapas.txt, puertas espejadas, paleta de bloques, T con la misma
+	# paleta, llave/roca en plataformas móviles, helechos sobre la cascada y
+	# plataformas que no tapan al sapo.
+	var level_l13 := preload("res://scripts/level.gd")
+	_check(FileAccess.file_exists(level_l13.MAPS_FILE) and level_l13.MAPS_FILE == "res://maps.txt", "los diseños de niveles viven en res://maps.txt")
+	var parsed_l13: Dictionary = level_l13.parse_maps_text("; comentario\n[sala_a]\n#..  #\n#S...#\n\n// otro comentario\n[sala_b]\n######\n")
+	_check(parsed_l13.size() == 2 and parsed_l13.has("sala_a") and parsed_l13["sala_a"] == ["#..  #", "#S...#"] and parsed_l13["sala_b"] == ["######"], "el parser de maps.txt ignora comentarios, respeta espacios y conserva el orden de las salas")
+	_check(level_l13.MAPS.has("p0") and level_l13.MAPS.has("p29") and level_l13.MAPS["p0"].size() == 9 and str(level_l13.MAPS["p0"][6]).ends_with("H"), "Level.MAPS se carga desde maps.txt con las 30 pantallas actuales")
+	var tile_art_l13 = preload("res://scripts/tile_art.gd")
+	var door_left: Array = tile_art_l13.door_rects(0)
+	var door_right: Array = tile_art_l13.door_rects(15)
+	var door_mirror_ok := door_left.size() == door_right.size() and door_left.size() > 1 and tile_art_l13.door_is_right(0) == false and tile_art_l13.door_is_right(15) == true
+	var door_no_yellow := true
+	for i in range(door_left.size()):
+		var lrect: Rect2 = door_left[i][0]
+		var rrect: Rect2 = door_right[i][0]
+		if absf((24.0 - lrect.position.x - lrect.size.x) - rrect.position.x) > 0.01 or absf(lrect.position.y - rrect.position.y) > 0.01 or lrect.size != rrect.size:
+			door_mirror_ok = false
+		for door_piece in [door_left[i], door_right[i]]:
+			var dcolor: Color = door_piece[1]
+			if dcolor.r > 0.7 and dcolor.g > 0.55 and dcolor.b < 0.45:
+				door_no_yellow = false
+	_check(door_mirror_ok and door_no_yellow, "las puertas H izquierda y derecha son espejo una de otra y ya no llevan flecos amarillos")
+	_check(tile_art_l13.block_theme_for_ordinal(0) == 0 and tile_art_l13.block_theme_for_ordinal(9) == 0 and tile_art_l13.block_theme_for_ordinal(10) == 1 and tile_art_l13.block_theme_for_ordinal(19) == 1 and tile_art_l13.block_theme_for_ordinal(20) == 2 and tile_art_l13.block_theme_for_ordinal(29) == 2 and tile_art_l13.block_theme_for_ordinal(30) == 0, "la paleta de muros # cicla cada 10 pantallas: original, verdosa, rojiza y vuelta a empezar")
+	_check(tile_art_l13.block_colors(0, 0)[0] != tile_art_l13.block_colors(1, 0)[0] and tile_art_l13.block_colors(1, 0)[1].g > tile_art_l13.block_colors(1, 0)[1].r and tile_art_l13.block_colors(2, 0)[0].r > tile_art_l13.block_colors(2, 0)[0].g, "las paletas verdosa y rojiza tiñen los muros en consecuencia")
+	var fg_script_l13 = preload("res://scripts/terrain_foreground.gd")
+	_check(not fg_script_l13.is_foreground_symbol("=") and fg_script_l13.is_foreground_symbol("#"), "las plataformas = se quedan siempre en la capa base detrás de la cascada y del sapo, sin copiarse en el primer plano (arregla p29 y el cambio de capa al saltar)")
+	var l13_rows := [
+		"#..............#",
+		"#..~a..........#",
+		"#..~a..........#",
+		"#..a...........#",
+		"#..a.....T.....#",
+		"#..............#",
+		"#.S............#",
+		"#..............#",
+		"################",
+	]
+	GameState.has_key = false
+	var temp_l13: Node2D = preload("res://scenes/level.tscn").instantiate()
+	temp_l13.level_id = "p21"
+	temp_l13.position = Vector2(2000.0, 0.0)
+	temp_l13.map_override = l13_rows
+	add_child(temp_l13)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var l13_fern: Node2D = null
+	for fern_node in get_tree().get_nodes_in_group("ferns"):
+		if temp_l13.is_ancestor_of(fern_node):
+			l13_fern = fern_node
+	var l13_waterfall: Node2D = temp_l13.get_node_or_null("WaterfallLayer") as Node2D
+	_check(l13_fern != null and l13_waterfall != null and l13_fern.z_index > l13_waterfall.z_index and l13_fern.z_index > 30, "los helechos se dibujan por encima de la cascada y de los tiles en primer plano")
+	var l13_block: Node = null
+	for block_node in get_tree().get_nodes_in_group("falling_blocks"):
+		if temp_l13.is_ancestor_of(block_node):
+			l13_block = block_node
+	_check(l13_block != null and int(l13_block.get("block_theme")) == 2, "los bloques frágiles T reciben el mismo tema de color que los muros # de la pantalla")
+	var l13_mp_script = preload("res://scripts/moving_platform.gd")
+	var l13_key_plat: AnimatableBody2D = l13_mp_script.new()
+	l13_key_plat.setup(2, 3, 3)
+	temp_l13.add_child(l13_key_plat)
+	var l13_rock_plat: AnimatableBody2D = l13_mp_script.new()
+	l13_rock_plat.setup(10, 6, 3)
+	temp_l13.add_child(l13_rock_plat)
+	var l13_key: Area2D = preload("res://scenes/key_pickup.tscn").instantiate()
+	l13_key.position = Vector2(l13_key_plat.position.x, l13_key_plat.position.y - 24.0)
+	temp_l13.add_child(l13_key)
+	var l13_rock: Node2D = preload("res://scenes/rock.tscn").instantiate()
+	l13_rock.position = Vector2(l13_rock_plat.position.x, l13_rock_plat.position.y - 24.0)
+	temp_l13.add_child(l13_rock)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var key_plat_x0: float = l13_key_plat.position.x
+	var rock_plat_x0: float = l13_rock_plat.position.x
+	var key_x0: float = l13_key.position.x
+	var key_y0: float = l13_key.position.y
+	var rock_x0: float = l13_rock.position.x
+	var rock_y0: float = l13_rock.position.y
+	await _wait(0.25)
+	var key_plat_dx: float = l13_key_plat.position.x - key_plat_x0
+	var rock_plat_dx: float = l13_rock_plat.position.x - rock_plat_x0
+	_check(is_instance_valid(l13_key) and key_plat_dx > 4.0 and absf((l13_key.position.x - key_x0) - key_plat_dx) < 1.5 and absf(l13_key.position.y - key_y0) < 1.0, "la llave apoyada en una plataforma móvil viaja con ella (llave %.1f, plataforma %.1f)" % [l13_key.position.x - key_x0 if is_instance_valid(l13_key) else -999.0, key_plat_dx])
+	_check(is_instance_valid(l13_rock) and rock_plat_dx > 4.0 and absf((l13_rock.position.x - rock_x0) - rock_plat_dx) < 1.5 and absf(l13_rock.position.y - rock_y0) < 1.0, "la roca apoyada en una plataforma móvil viaja con ella (roca %.1f, plataforma %.1f)" % [l13_rock.position.x - rock_x0 if is_instance_valid(l13_rock) else -999.0, rock_plat_dx])
+	temp_l13.queue_free()
+	await get_tree().physics_frame
 	await get_tree().process_frame
 
 	# Atajo Q: cierra el juego (se intercepta la salida para no terminar el test).

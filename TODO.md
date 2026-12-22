@@ -225,3 +225,41 @@ Cómo se vería aproximadamente:
 - [x] p27 «El mirador»: llave y cancela, plataforma móvil, burbuja, roca empujable y luces; salida final al FIN.
 
 
+# Lote 13
+- [x] El dibujo de las puertas H es el mismo tanto si está a la izquierda o a la derecha. Ahora las del borde derecho se dibujan espejadas respecto a las del izquierdo; se quitaron los flecos amarillos que parecían una flecha y ambos lados usan madera oscura con herrajes metálicos.
+- [x] Cuando una llave (o una roca) cae sobre una plataforma móvil debería moverse con ella como lo hace el propio sapo, ahora mismo cae, se desplaza la plataforma permanece en la posición hasta que cae. La llave y las rocas (también apiladas) heredan el desplazamiento de la plataforma móvil que las sostiene.
+- [x] Si miras el mapa p29, las plataformas = se dibujan por delante del sapo, de modo que cuando bajas al pasillo de en medio se ve medio sapo. Es curioso porque si saltas desde abajo sí se dibuja el sapo encima. No sé si es algo que se puede corregir. Las plataformas `=` ya no se copian en la capa de primer plano: quedan siempre en la capa base (detrás de la cascada y del sapo), así se ve entero tanto al bajar como al saltar desde abajo y nunca cambian de capa al cruzar el agua.
+- [x] Los helechos siempre se dibujan encima de la cascada de agua. Los helechos pasan a z=31, por encima de la cascada (z=20) y de los tiles en primer plano (z=30).
+- [x] Cambiar la estética de los bloques #, a partir del décimo mapa que sea más verdoso, a partir del vigésimo que sea rojizo. A partir de ahí cada 10 niveles vuelta a empezar: original, diez después verdoso, diez después rojizo, etc. Los bloques frágiles `T` usan la misma paleta que los `#` de su pantalla.
+- [x] ¿Se podría sacar el diseño de los niveles a un fichero maps.txt? Para no tener que estar modificando el propio levels.gd y que cualquiera pueda crear sus proios niveles? He hecho un editor de niveles, pero claro, necesitas tener instalado Godot para modificarlos, cuando en realidad con un bloc de notas debería ser suficiente. Los 30 mapas actuales viven en `maps.txt` (cabeceras `[id]` y filas ASCII); `scripts/level.gd` los carga en tiempo de ejecución y el editor de niveles también importa/exporta ese formato.
+
+
+# Lote 14
+- [ ] Crear un nuevo enemigo V que será como una avispa que se quede fijo en la pantalla "apuntando" su parte puntiaguda hacia el sapo. Cuando se acerque a una distancia menor de un tercio de pantalla, fijará una dirección y se moverá rápidamente hasta desaparecer de la pantalla.
+- [ ] Otro enemigo podría ser un erizo que se mueva por los bloques sin caerse de ellos (como las tortugas rojas del mario). Su símbolo podría ser el *. Este erizo será invencible, pero matará al sapo por contacto. Cuando se golpee con el hacha sonará craft.mp3 y el sapo retrocederá como cuando golpea un helecho, pero el erizo no se verá perturbado.
+- [ ] Otro enemigo podría ser un pez como los del mario 1, pero con el movimiento de las bolas de fuego del castillo del mario, que suba y bajem una vez subirá 3 tiles y otra vez 4. Su símbolo será una p.
+
+# Lote 15
+- [ ] Crea un enemigo final. Quiero que sea un caracol que ocupe 6 tiles (4 el caparazón + 2 de la cabeza). Cuando el sapo le golpee se ocultará en su caparazón (que se dibuje en blanco para dar sensación de que se ha golpeado). Quiero que tenga 5 vidas. Añádele un filtro de color ligeramente más rojizo cada vez que se le golpea. Permanecerá estático donde le corresponda, por ejemplo, (los dos I más a la izquierda será donde esté la cabeza, que se ocultará cuando sea golpeada).
+```
+ S            <
+ ===          <
+         ICC LH
+		 ICC LH
+###############
+```
+El enemigo atacará disparando tres bolas de fuego como la de los < en abanico (izquierda, 15 grados hacia abajo en diagonal y otros 15 grados hacia arriba en diagonal). Y luego una única bola de fuego que irá hacia la posición del sapo. Estos disparos lo atravesarán todo. Cuando se oculte permanecerá en la concha 3 segundos, luego aparecerán pinchos por su caparazón (para impedir que el sapo "campee") y en cuanto salga la cabeza volverá a disarar las 3 bolas de fuego. Cuando muera dejará una llave. Cuando dispare sonará Shoot_01.mp3, si el sapo golpea con el hacha el caparazón sonará craft.mp3. El caparazón no hará daño por contacto, pero la I sí.
+
+# Lote 15
+
+- [ ] Puede haber más de un caracol en la fase y pueden mirar para la derecha o la izquierda. En este caso sólo soltará la llave el segundo de ellos
+```
+            ICC#
+ S		    ICC#
+ ===    O  ====#
+ ICC          LH
+ ICC    O     LH
+###############
+```
+- [ ] Mejora la animación del caracol, especialmente el idle, cuando se oculta y reaparece y cuando dispara (que abra la boca al disparar).
+
