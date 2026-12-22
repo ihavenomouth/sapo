@@ -19,10 +19,10 @@ const GRAVITY := 520.0
 ## Pequeña pausa en el vértice para el efecto "Looney Tunes".
 const APEX_HOLD_TIME := 0.18
 const JUMP_PERIODS := [3.0, 4.0, 5.0]
-## Caja de daño pequeña, en la parte baja del cuerpo y lejos de la cabeza
-## plana: sólo se hiere al sapo si entra por un lateral.
-const HITBOX_SIZE := Vector2(12.0, 8.0)
-const HITBOX_POSITION := Vector2(TILE * 0.5, 16.0)
+## Caja de daño pequeña sobre la franja azul oscuro de la base de la cabeza,
+## lejos de la cabeza plana: sólo se hiere al sapo si entra por un lateral.
+const HITBOX_SIZE := Vector2(12.0, 4.0)
+const HITBOX_POSITION := Vector2(TILE * 0.5, TILE * 0.5)
 ## Altura máxima: fila 3 desde abajo (y=144) para pares y fila 4 (y=120) para
 ## impares, contando la fila inferior de la pantalla como primera.
 const EVEN_APEX_ROW_FROM_BOTTOM := 3
@@ -105,8 +105,8 @@ func _ready() -> void:
 		position = Vector2(position.x, REST_Y)
 		_configured = true
 	if get_node_or_null("CollisionShape2D") == null:
-		# Caja de daño pequeña y baja: deja libre la superficie plana de la
-		# cabeza para poder montarse encima como plataforma móvil.
+		# Caja de daño pequeña sobre la franja azul oscuro: deja libre la
+		# superficie plana de la cabeza para montarse encima como plataforma.
 		var collision := CollisionShape2D.new()
 		collision.name = "CollisionShape2D"
 		var box := RectangleShape2D.new()

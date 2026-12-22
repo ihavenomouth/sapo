@@ -2,7 +2,8 @@ extends Area2D
 ## Avispa `V`: permanece fija en la pantalla con el aguijón apuntando al
 ## sapo. Si el sapo se acerca a menos de un tercio del ancho de pantalla,
 ## fija esa dirección y sale disparada en línea recta hasta desaparecer.
-## Mata al tocarla y puede eliminarse con el hacha.
+## Mata al tocarla y puede eliminarse con el hacha. En reposo tiene una
+## animación idle de aleteo y balanceo.
 
 const ScreenShake := preload("res://scripts/screen_shake.gd")
 const Blackout := preload("res://scripts/blackout_style.gd")
@@ -13,11 +14,18 @@ const SCREEN_HEIGHT := 216.0
 ## Un tercio de la pantalla: 128 px.
 const TRIGGER_DISTANCE := SCREEN_WIDTH / 3.0
 const DASH_SPEED := 260.0
+
 const BODY_COLOR := Color("#e8b23a")
 const BODY_LIGHT := Color("#ffe07a")
 const STRIPE_COLOR := Color("#2a2233")
 const WING_COLOR := Color(0.78, 0.9, 1.0, 0.72)
 const STINGER_COLOR := Color("#c93a3a")
+const EYE_WHITE := Color.WHITE
+const PUPIL_COLOR := Color("#1a1420")
+
+const WING_FLAP_SPEED_IDLE := 24.0
+const WING_FLAP_SPEED_DASH := 44.0
+const BODY_BOB_SPEED := 4.5
 
 const DEATH_DURATION := 0.35
 const DEATH_SPIN := PI * 1.5
@@ -29,6 +37,7 @@ var blackout: bool = false
 var _aim_angle: float = 0.0
 var _dashing: bool = false
 var _dash_direction := Vector2.RIGHT
+var _anim_time: float = 0.0
 var _dying: bool = false
 var _death_time: float = 0.0
 var _death_direction: float = 0.0
@@ -64,12 +73,26 @@ func aim_direction() -> Vector2:
 	return Vector2.from_angle(_aim_angle)
 
 
+## Aleteo en pasos enteros de 1 px; más rápido cuando se lanza.
+func wing_flap_offset() -> int:
+	var speed := WING_FLAP_SPEED_DASH if _dashing else WING_FLAP_SPEED_IDLE
+	return int(round(sin(_anim_time * speed)))
+
+
+## Balanceo vertical suave mientras flota en reposo.
+func body_bob_offset() -> int:
+	if _dashing:
+		return 0
+	return int(round(sin(_anim_time * BODY_BOB_SPEED)))
+
+
 func _physics_process(delta: float) -> void:
 	if _dying:
 		_update_death(delta)
 		queue_redraw()
 		return
 
+	_anim_time += delta
 	if _dashing:
 		position += _dash_direction * DASH_SPEED * delta
 		queue_redraw()
@@ -133,7 +156,8 @@ func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 		var progress := clampf(_death_time / DEATH_DURATION, 0.0, 1.0)
 		angle += _death_direction * DEATH_SPIN * progress
 		scale_value = 1.0 - DEATH_SHRINK * progress
-	canvas.draw_set_transform(origin + Vector2(TILE * 0.5, TILE * 0.5), angle, Vector2.ONE * scale_value)
+	var bob := float(body_bob_offset())
+	canvas.draw_set_transform(origin + Vector2(TILE * 0.5, TILE * 0.5 + bob), angle, Vector2.ONE * scale_value)
 
 	var body := BODY_COLOR
 	var light := BODY_LIGHT
@@ -147,12 +171,13 @@ func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 		wing = Blackout.BLACK
 		stinger = Blackout.BLACK
 
-	# Alas superiores e inferiores, semitransparentes en color.
-	canvas.draw_rect(Rect2(-5.0, -9.0, 6.0, 5.0), wing)
-	canvas.draw_rect(Rect2(-2.0, -8.0, 3.0, 4.0), wing)
-	canvas.draw_rect(Rect2(-5.0, 4.0, 6.0, 5.0), wing)
-	canvas.draw_rect(Rect2(-2.0, 4.0, 3.0, 4.0), wing)
-	# Cuerpo con rayas oscuras y brillo superior.
+	var flap := float(wing_flap_offset())
+	# Alas sencillas que suben y bajan 1 px en reposo.
+	canvas.draw_rect(Rect2(-5.0, -9.0 + flap, 6.0, 5.0), wing)
+	canvas.draw_rect(Rect2(-2.0, -8.0 + flap, 3.0, 4.0), wing)
+	canvas.draw_rect(Rect2(-5.0, 4.0 - flap, 6.0, 5.0), wing)
+	canvas.draw_rect(Rect2(-2.0, 4.0 - flap, 3.0, 4.0), wing)
+	# Cuerpo rayado con brillo superior.
 	canvas.draw_rect(Rect2(-8.0, -4.0, 12.0, 8.0), body)
 	canvas.draw_rect(Rect2(-8.0, -4.0, 12.0, 2.0), light)
 	canvas.draw_rect(Rect2(-5.0, -4.0, 2.0, 8.0), stripe)
@@ -161,8 +186,8 @@ func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 	canvas.draw_rect(Rect2(4.0, -3.0, 4.0, 6.0), stripe)
 	canvas.draw_rect(Rect2(7.0, -1.0, 5.0, 2.0), stinger)
 	canvas.draw_rect(Rect2(10.0, -1.0, 2.0, 1.0), stinger)
-	canvas.draw_rect(Rect2(5.0, -2.0, 2.0, 2.0), Color.WHITE)
-	canvas.draw_rect(Rect2(6.0, -2.0, 1.0, 1.0), Color("#1a1420"))
+	canvas.draw_rect(Rect2(5.0, -2.0, 2.0, 2.0), EYE_WHITE)
+	canvas.draw_rect(Rect2(6.0, -2.0, 1.0, 1.0), PUPIL_COLOR)
 	# Patas cortas.
 	canvas.draw_rect(Rect2(-6.0, 4.0, 2.0, 3.0), stripe)
 	canvas.draw_rect(Rect2(1.0, 4.0, 2.0, 3.0), stripe)

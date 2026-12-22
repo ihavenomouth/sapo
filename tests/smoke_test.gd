@@ -2238,6 +2238,16 @@ func _ready() -> void:
 	var wasp_expected := (frog_l14.global_position + Vector2(12.0, 12.0) - (wasp_l14.global_position + Vector2(12.0, 12.0))).normalized()
 	var wasp_aim: Vector2 = wasp_l14.call("aim_direction")
 	_check(not bool(wasp_l14.call("is_dashing")) and wasp_aim.dot(wasp_expected) > 0.99, "la avispa V permanece fija apuntando su aguijón hacia el sapo mientras está lejos")
+	# Animación idle: aleteo de alas y balanceo del cuerpo.
+	wasp_l14.set("_anim_time", 0.0)
+	var wasp_wing_a: int = wasp_l14.call("wing_flap_offset")
+	var wasp_bob_a: int = wasp_l14.call("body_bob_offset")
+	wasp_l14.set("_anim_time", PI / 48.0)
+	var wasp_wing_b: int = wasp_l14.call("wing_flap_offset")
+	wasp_l14.set("_anim_time", PI / 9.0)
+	var wasp_bob_b: int = wasp_l14.call("body_bob_offset")
+	_check(wasp_wing_a != wasp_wing_b and wasp_bob_a != wasp_bob_b, "la avispa V tiene animación idle de aleteo y balanceo")
+	wasp_l14.set("_anim_time", 0.0)
 	frog_l14.position = wasp_l14.position + Vector2(40.0, 0.0)
 	frog_l14.velocity = Vector2.ZERO
 	await get_tree().physics_frame
@@ -2254,6 +2264,11 @@ func _ready() -> void:
 	_check(not is_instance_valid(wasp_l14), "la avispa desaparece al salir de la pantalla")
 
 	# Erizo: patrulla por encima de los bloques y da media vuelta en el borde.
+	hedgehog_l14.set("_time", 0.0)
+	var hedgehog_frame_a: int = hedgehog_l14.call("walk_frame")
+	hedgehog_l14.set("_time", 0.2)
+	var hedgehog_frame_b: int = hedgehog_l14.call("walk_frame")
+	_check(hedgehog_frame_a == 0 and hedgehog_frame_b == 1, "el erizo * tiene animación de andar alterna en dos pasos")
 	hedgehog_l14.position = Vector2(5.0 * 24.0, 7.0 * 24.0)
 	hedgehog_l14.direction = 1
 	await _wait(0.25)
@@ -2363,7 +2378,7 @@ func _ready() -> void:
 	# con el pez como plataforma móvil, o quedar debajo sin recibir daño.
 	var fish_shape := fish_l14.get_node("CollisionShape2D") as CollisionShape2D
 	var fish_box := fish_shape.shape as RectangleShape2D
-	_check(fish_box.size.x <= 12.0 and fish_box.size.y <= 8.0, "el pez tiene una caja de impacto pequeña (%.0fx%.0f)" % [fish_box.size.x, fish_box.size.y])
+	_check(fish_box.size.x <= 12.0 and fish_box.size.y <= 4.0 and absf(fish_shape.position.y - 12.0) <= 0.5, "el pez tiene una caja de impacto pequeña sobre la franja azul oscuro (%.0fx%.0f)" % [fish_box.size.x, fish_box.size.y])
 	fish_l14.call("configure", 10, 8, 1)
 	fish_l14.position = Vector2(10.0 * 24.0, 120.0)
 	fish_l14.call("sync_stand_platform")

@@ -536,19 +536,22 @@
     }
   }
 
-  // scripts/wasp.gd :: _draw_art (static preview pointing right)
-  function drawWasp(ctx, x, y, blackout) {
+  // scripts/wasp.gd :: _draw_art (pointing right; idle wing flap and bob)
+  function drawWasp(ctx, x, y, time, animate, blackout) {
+    const t = time || 0;
     const body = blackout ? BLACK : '#e8b23a';
     const light = blackout ? BLACK : '#ffe07a';
     const stripe = blackout ? BLACK : '#2a2233';
     const wing = blackout ? BLACK : 'rgba(199, 230, 255, 0.72)';
     const stinger = blackout ? BLACK : '#c93a3a';
+    const flap = animate ? Math.round(Math.sin(t * 24.0)) : 0;
+    const bob = animate ? Math.round(Math.sin(t * 4.5)) : 0;
     ctx.save();
-    ctx.translate(x + TILE * 0.5, y + TILE * 0.5);
-    rect(ctx, -5, -9, 6, 5, wing);
-    rect(ctx, -2, -8, 3, 4, wing);
-    rect(ctx, -5, 4, 6, 5, wing);
-    rect(ctx, -2, 4, 3, 4, wing);
+    ctx.translate(x + TILE * 0.5, y + TILE * 0.5 + bob);
+    rect(ctx, -5, -9 + flap, 6, 5, wing);
+    rect(ctx, -2, -8 + flap, 3, 4, wing);
+    rect(ctx, -5, 4 - flap, 6, 5, wing);
+    rect(ctx, -2, 4 - flap, 3, 4, wing);
     rect(ctx, -8, -4, 12, 8, body);
     rect(ctx, -8, -4, 12, 2, light);
     rect(ctx, -5, -4, 2, 8, stripe);
@@ -563,33 +566,72 @@
     ctx.restore();
   }
 
-  // scripts/hedgehog.gd :: _draw_art
+  // scripts/hedgehog.gd :: _draw_art (Porcupo/Sonic azul, andar en 2 pasos)
   function drawHedgehog(ctx, x, y, time, animate, blackout) {
-    const body = blackout ? BLACK : '#8a5a32';
-    const dark = blackout ? BLACK : '#5b3a20';
-    const spikeDark = blackout ? BLACK : '#3f2c1e';
-    const spikeLight = blackout ? BLACK : '#a97945';
-    const snout = blackout ? BLACK : '#d9b07a';
-    const bob = animate ? Math.round(Math.sin((time || 0) * 9.0) * 1.0) : 0;
+    const fur = blackout ? BLACK : '#2f6fd6';
+    const furLight = blackout ? BLACK : '#5b9bff';
+    const furDark = blackout ? BLACK : '#1d479e';
+    const skin = blackout ? BLACK : '#f2c99b';
+    const skinLight = blackout ? BLACK : '#ffe3bd';
+    const nose = blackout ? BLACK : '#1a1420';
+    const shoe = blackout ? BLACK : '#d8343f';
+    const shoeLight = blackout ? BLACK : '#ff6b72';
+    const shoeDark = blackout ? BLACK : '#8e1b27';
+    const glove = blackout ? BLACK : '#ffffff';
+    const frame = animate ? Math.floor((time || 0) / 0.14) % 2 : 0;
+    const u = frame === 1 ? -1 : 0;
     ctx.save();
-    ctx.translate(x + TILE * 0.5, y + TILE * 0.5 + bob);
-    rect(ctx, -8, 8, 4, 3, dark);
-    rect(ctx, 2, 8, 4, 3, dark);
-    rect(ctx, -10, 2, 18, 7, body);
-    rect(ctx, -8, 0, 14, 9, body);
-    rect(ctx, -10, 5, 20, 3, dark);
-    rect(ctx, 7, 4, 5, 4, snout);
-    rect(ctx, 11, 5, 2, 2, '#2a1c14');
-    rect(ctx, -9, -2, 4, 3, spikeDark);
-    rect(ctx, -4, -5, 4, 6, spikeDark);
-    rect(ctx, 0, -6, 4, 7, spikeDark);
-    rect(ctx, 4, -4, 4, 5, spikeDark);
-    rect(ctx, -6, -3, 3, 3, spikeDark);
-    rect(ctx, -3, -4, 2, 3, spikeLight);
-    rect(ctx, 1, -5, 2, 3, spikeLight);
-    rect(ctx, 5, -3, 2, 2, spikeLight);
-    rect(ctx, 6, 2, 2, 2, '#ffffff');
-    rect(ctx, 7, 2, 1, 1, '#1a1420');
+    ctx.translate(x + TILE * 0.5, y + TILE * 0.5);
+    rect(ctx, -2, -6 + u, 5, 4, fur);
+    rect(ctx, -6, -7 + u, 5, 3, fur);
+    rect(ctx, -9, -8 + u, 4, 3, fur);
+    rect(ctx, -11, -7 + u, 2, 2, fur);
+    rect(ctx, -9, -8 + u, 4, 1, furLight);
+    rect(ctx, -6, -7 + u, 3, 1, furLight);
+    rect(ctx, -11, -5 + u, 4, 1, furDark);
+    rect(ctx, -3, -2 + u, 7, 4, fur);
+    rect(ctx, -7, -3 + u, 5, 4, fur);
+    rect(ctx, -10, -2 + u, 4, 3, fur);
+    rect(ctx, -11, -1 + u, 2, 2, fur);
+    rect(ctx, -9, -3 + u, 4, 1, furLight);
+    rect(ctx, -8, 0 + u, 5, 1, furDark);
+    rect(ctx, -2, 2 + u, 5, 4, fur);
+    rect(ctx, -5, 3 + u, 4, 3, fur);
+    rect(ctx, -8, 4 + u, 4, 2, fur);
+    rect(ctx, -10, 5 + u, 2, 2, fur);
+    rect(ctx, -7, 4 + u, 3, 1, furLight);
+    rect(ctx, -8, 6 + u, 4, 1, furDark);
+    const backX = frame === 0 ? -7 : -4;
+    const frontX = frame === 0 ? 3 : 2;
+    rect(ctx, backX + 1, 7, 2, 2, glove);
+    rect(ctx, frontX + 3, 7, 2, 2, glove);
+    rect(ctx, backX, 8, 5, 3, shoe);
+    rect(ctx, frontX, 8, 5, 3, shoe);
+    rect(ctx, backX + 1, 8, 2, 1, shoeLight);
+    rect(ctx, frontX + 1, 8, 2, 1, shoeLight);
+    rect(ctx, backX + 2, 8, 1, 2, glove);
+    rect(ctx, frontX + 2, 8, 1, 2, glove);
+    rect(ctx, backX, 10, 5, 1, shoeDark);
+    rect(ctx, frontX, 10, 5, 1, shoeDark);
+    rect(ctx, -6, 0 + u, 11, 7, fur);
+    rect(ctx, -5, -2 + u, 9, 9, fur);
+    rect(ctx, -5, -2 + u, 6, 2, furLight);
+    rect(ctx, -2, 2 + u, 6, 5, skin);
+    rect(ctx, -1, 1 + u, 4, 6, skin);
+    rect(ctx, 0, 3 + u, 2, 2, skinLight);
+    rect(ctx, 2, -3 + u, 6, 7, fur);
+    rect(ctx, 4, -6 + u, 2, 3, fur);
+    rect(ctx, 4, -5 + u, 1, 1, skin);
+    rect(ctx, 7, 1 + u, 4, 4, skin);
+    rect(ctx, 8, 0 + u, 2, 2, skin);
+    rect(ctx, 10, 2 + u, 2, 2, nose);
+    rect(ctx, 8, 5 + u, 2, 1, furDark);
+    rect(ctx, 4, -2 + u, 4, 4, '#ffffff');
+    rect(ctx, 7, -1 + u, 2, 3, '#ffffff');
+    rect(ctx, 7, 0 + u, 2, 2, '#102018');
+    rect(ctx, 7, 0 + u, 1, 1, '#ffffff');
+    const gloveX = frame === 0 ? 0 : 1;
+    rect(ctx, -1 + gloveX, 4 + u, 2, 2, glove);
     ctx.restore();
   }
 
@@ -1137,7 +1179,7 @@
             bats.push({ x, y, variant: 1, evenPurple: purpleCount % 2 === 0, phase: c * 0.41 + r * 0.23 });
             break;
           case 'V':
-            drawWasp(ctx, x, y, blackout);
+            drawWasp(ctx, x, y, time, animate, blackout);
             break;
           case '*':
             drawHedgehog(ctx, x, y, time, animate, blackout);
@@ -1401,7 +1443,7 @@
       case 'v': drawCeilingSpike(ctx, x, y, false); break;
       case 'B': drawBat(ctx, x, y, 0, false, time, animate, 0, false); break;
       case 'b': drawBat(ctx, x, y, 1, false, time, animate, 0, false); break;
-      case 'V': drawWasp(ctx, x, y, false); break;
+      case 'V': drawWasp(ctx, x, y, time, animate, false); break;
       case '*': drawHedgehog(ctx, x, y, time, animate, false); break;
       case 'p': drawFish(ctx, x, y, time, false); break;
       case '<': drawFireTotem(ctx, x, y, c, r, -1, 1, time, animate, false); break;
