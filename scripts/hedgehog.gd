@@ -2,9 +2,9 @@ extends Area2D
 ## Erizo `*`: patrulla izquierda/derecha por encima de los bloques sin caerse
 ## de ellos (da media vuelta en bordes y paredes). Es invencible: mata al
 ## sapo por contacto y, aunque el hachazo lo alcance, no se altera; sólo
-## suena `craft` y el sapo recibe el retroceso habitual. Su diseño reproduce
-## el sprite de Porcupo de Super Mario Bros 2 (USA): una bola de púas con la
-## cara abajo a la derecha y el andar en dos pasos con leve balanceo.
+## suena `craft` y el sapo recibe el retroceso habitual. Su diseño es propio:
+## un erizo rechoncho de cuerpo oxidado con púas oscuras peinadas hacia atrás,
+## cara crema abajo a la derecha y andar en dos pasos con leve balanceo.
 
 const Blackout := preload("res://scripts/blackout_style.gd")
 
@@ -13,34 +13,40 @@ const SCREEN_WIDTH := 384.0
 const SPEED := 36.0
 const WALK_FRAME_TIME := 0.14
 
-const BODY_COLOR := Color("#252f96")
-const BODY_LIGHT := Color("#3f4fbd")
-const BODY_DARK := Color("#181f6b")
-const FACE_COLOR := Color("#f2e6a0")
-const DETAIL_COLOR := Color("#b8bcc4")
+const BODY_COLOR := Color("#b9553a")
+const BODY_LIGHT := Color("#dc7d52")
+const BODY_DARK := Color("#823423")
+const QUILL_COLOR := Color("#552d27")
+const QUILL_TIP := Color("#e0a468")
+const FACE_COLOR := Color("#f6e7c6")
+const FACE_SHADE := Color("#d7bc92")
+const EYE_COLOR := Color("#2b1511")
+const EYE_GLINT := Color("#ffffff")
+const NOSE_COLOR := Color("#3c1d17")
 
 ## Parpadeo idle: cierra los ojos un instante cada pocos segundos.
 const BLINK_INTERVAL := 3.0
 const BLINK_DURATION := 0.14
 
-## Sprite de 16x15 del PNG de referencia: `#` cuerpo y púas, `Y` cara, `G`
-## detalle gris y espacio transparente.
+## Sprite original de 16x15: `B` cuerpo, `b` luz, `d` sombra, `S` púas,
+## `h` punta de púa, `F` cara, `f` sombra de cara, `K` ojo, `W` brillo del ojo,
+## `N` hocico y espacio transparente.
 const SPRITE_ROWS := [
-	"     l   l      ",
-	"     ##  ## l   ",
-	"      ## ## ##  ",
-	" l##  ########  ",
-	"  ############  ",
-	"   #############",
-	"################",
-	" ########YY#####",
-	"  #######Y######",
-	"###########YY## ",
-	" #########YY#Y# ",
-	"  ########YY#YGG",
-	" ########YYYYYGG",
-	"##########YYYYY#",
-	"  ddd  dd  dddd ",
+	"     h   h      ",
+	" h   SS  S      ",
+	" SS SSS SSS h   ",
+	" SSSSbbbbbBSSS  ",
+	" SSbbbbbBBBBBS  ",
+	"hSbbbbbBBBBBBBS ",
+	"SBbbbBBBBBBBBBB ",
+	"SBbbBBBBBBFFFBB ",
+	"SBBBBBBBBFWKKFB ",
+	" BBBBBBBFFKKKfB ",
+	" BBBBBBBFFKKKFN ",
+	" BBBBBBBFFFFFFN ",
+	" BBBBBBBBFFFffd ",
+	" ddddddddffffdd ",
+	"  dddddddddddd  ",
 ]
 ## Límites en píxeles de pantalla al escalar el sprite 16x15 a la casilla 24
 ## (1,5x en horizontal y ~1,53x en vertical), con enteros para que quede nítido.
@@ -162,13 +168,23 @@ func _sprite_color(cell: String) -> Color:
 	if cell == " ":
 		return Color(0, 0, 0, 0)
 	if blackout:
-		return Color.WHITE if cell == "Y" else Blackout.BLACK
+		return Color.WHITE if cell in ["F", "W"] else Blackout.BLACK
 	match cell:
-		"Y":
+		"F":
 			return FACE_COLOR
-		"G":
-			return DETAIL_COLOR
-		"l":
+		"f":
+			return FACE_SHADE
+		"K":
+			return EYE_COLOR
+		"W":
+			return EYE_GLINT
+		"N":
+			return NOSE_COLOR
+		"S":
+			return QUILL_COLOR
+		"h":
+			return QUILL_TIP
+		"b":
 			return BODY_LIGHT
 		"d":
 			return BODY_DARK
@@ -221,17 +237,12 @@ func _draw_source_block(canvas: CanvasItem, top_left: Vector2, x0: int, y0: int,
 	canvas.draw_rect(rect, color)
 
 
-## Cierra los ojos: tapa el ojo pequeño y convierte la pupila en una línea.
+## Cierra el ojo: rellena la cuenca con la cara y deja una línea de párpado.
 func _draw_blink(canvas: CanvasItem, top_left: Vector2) -> void:
-	var body := Blackout.BLACK if blackout else BODY_COLOR
 	var face := Color.WHITE if blackout else FACE_COLOR
-	var lid := Blackout.BLACK if blackout else BODY_DARK
-	# Ojo pequeño superior.
-	_draw_source_block(canvas, top_left, 9, 7, 11, 8, body)
-	_draw_source_block(canvas, top_left, 9, 8, 10, 9, body)
-	# Ojo principal: se rellena la pupila y queda una línea de párpado.
-	_draw_source_block(canvas, top_left, 12, 10, 13, 12, face)
-	_draw_source_block(canvas, top_left, 11, 11, 14, 12, lid)
+	var lid := Blackout.BLACK if blackout else QUILL_COLOR
+	_draw_source_block(canvas, top_left, 10, 8, 13, 11, face)
+	_draw_source_block(canvas, top_left, 10, 9, 13, 10, lid)
 
 
 func draw_waterfall_silhouette(canvas: CanvasItem, origin: Vector2) -> void:
