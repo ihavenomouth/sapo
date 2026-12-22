@@ -1134,8 +1134,12 @@ func _ready() -> void:
 	var last_link: Dictionary = main._find_link(last_id, "right", last_bands[0].x) if not last_bands.is_empty() else {}
 	_check(not last_link.is_empty() and last_link["target"] == "", "la última pantalla de MAPS sale al FIN mediante el enlace derivado")
 
-	# Pantallas nuevas (p25-p30): 31 en total.
-	_check(map_ids.size() == 31 and map_ids.slice(map_ids.size() - 6) == ["p25", "p26", "p27", "p28", "p29", "p30"], "MAPS tiene 31 pantallas y las seis nuevas son p25-p30")
+	# Las pantallas del lote p25-p30 deben seguir presentes aunque se añadan más.
+	var lote_present := map_ids.size() >= 31
+	for expected_id in ["p25", "p26", "p27", "p28", "p29", "p30"]:
+		if not map_ids.has(expected_id):
+			lote_present = false
+	_check(lote_present, "MAPS conserva las pantallas p25-p30 entre sus %d pantallas" % map_ids.size())
 	var new_maps_ok := true
 	for new_id in ["p25", "p26", "p27", "p28", "p29", "p30"]:
 		var new_rows: Array = LevelData.MAPS[new_id]
@@ -1629,8 +1633,10 @@ func _ready() -> void:
 		"################",
 	]
 	_check(lighting_script.has_lights(l10_rows) and not lighting_script.has_lights(["#....#", "######"]), "la iluminación se activa solo con velas i o luciérnagas l")
-	_check(is_equal_approx(lighting_script.light_radius("i"), 36.0) and lighting_script.zone_radii("i") == [36.0, 24.0, 12.0], "la vela i ilumina 1,5 tiles (36 px) en tres zonas: 0,5, 1 y 1,5 tiles")
-	_check(is_equal_approx(lighting_script.light_radius("l"), 12.0) and lighting_script.zone_radii("l") == [12.0, 8.0, 4.0], "la luciérnaga l ilumina medio tile (12 px)")
+	_check(is_equal_approx(lighting_script.light_radius("i"), 72.0) and lighting_script.zone_radii("i") == [72.0, 48.0, 24.0], "la vela i ilumina 3 tiles (72 px) en tres zonas: 1, 2 y 3 tiles")
+	_check(is_equal_approx(lighting_script.light_radius("l"), 36.0) and lighting_script.zone_radii("l") == [36.0, 24.0, 12.0], "la luciérnaga l ilumina 1,5 tiles (36 px) en tres zonas")
+	var dark_shader_code: String = lighting_script.DARK_OVERLAY_SHADER
+	_check(dark_shader_code.contains("smoothstep(24.0, 72.0") and dark_shader_code.contains("smoothstep(8.0, 36.0"), "el velo oscuro abre huecos suaves de 72 px para la vela y 36 px para la luciérnaga, como el del sapo pero más amplios")
 	var candle_color: Color = lighting_script.light_color("i")
 	var firefly_color: Color = lighting_script.light_color("l")
 	_check(candle_color.r > candle_color.b + 0.4 and firefly_color.b >= firefly_color.r and firefly_color.g > 0.9, "la luz de la vela es cálida y la de la luciérnaga blanquecina/fría")
@@ -1784,7 +1790,7 @@ func _ready() -> void:
 		var bubble_gc: Color = bubble_glow.get("color")
 		var ball_gc: Color = ball_glow.get("color")
 		_check(axe_gc.r > axe_gc.b + 0.2 and key_gc.r > key_gc.b + 0.2 and ball_gc.r > ball_gc.g and ball_gc.g > ball_gc.b and bubble_gc.b > bubble_gc.r, "los halos tienen el color de cada objeto: dorado para hacha/llave, naranja para el fuego y azul frío para la burbuja")
-		_check(is_equal_approx(float(ball_glow.get("radius")), lighting_script.FIREFLY_RADIUS) and is_equal_approx(float(ball_glow.get("intensity")), 1.0) and float(ball_glow.call("current_radius")) < float(axe_glow.call("current_radius")), "el halo de la bola de fuego es pequeño como el de una luciérnaga (radio %.0f px, sin intensidad extra)" % float(ball_glow.get("radius")))
+		_check(is_equal_approx(float(ball_glow.get("radius")), preload("res://scripts/fireball.gd").GLOW_RADIUS) and is_equal_approx(float(ball_glow.get("intensity")), 1.0) and float(ball_glow.call("current_radius")) < float(axe_glow.call("current_radius")), "el halo de la bola de fuego es pequeño (radio %.0f px, sin intensidad extra)" % float(ball_glow.get("radius")))
 		axe_glow.set("_time", 0.0)
 		var pulse_low: float = float(axe_glow.call("pulse_strength"))
 		axe_glow.set("_time", PI / (2.0 * float(axe_glow.get("pulse_speed"))))
@@ -2172,6 +2178,42 @@ func _ready() -> void:
 	await get_tree().process_frame
 	GameState.has_key = saved_has_key_16
 	GameState.collected_keys = saved_collected_16
+	GameState.inventory_changed.emit()
+
+	# Lote 16: la llave también brilla en las salas oscuras normales (como p22).
+	var saved_has_key_dark := GameState.has_key
+	var saved_collected_dark: Dictionary = GameState.collected_keys.duplicate()
+	GameState.has_key = false
+	GameState.collected_keys.clear()
+	var l16_dark_rows := [
+		"#              #",
+		"# K    i       #",
+		"#              #",
+		"#              #",
+		"#              #",
+		"#              #",
+		"#              #",
+		"#S             #",
+		"################",
+	]
+	var temp_l16_dark: Node2D = preload("res://scenes/level.tscn").instantiate()
+	temp_l16_dark.level_id = "test_lote16_oscura"
+	temp_l16_dark.position = Vector2(2800.0, 0.0)
+	temp_l16_dark.map_override = l16_dark_rows
+	add_child(temp_l16_dark)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	var l16_dark_key: Node = null
+	for key_node in get_tree().get_nodes_in_group("keys"):
+		if temp_l16_dark.is_ancestor_of(key_node):
+			l16_dark_key = key_node
+	var l16_dark_glow := _find_glow_child(l16_dark_key) if l16_dark_key != null else null
+	_check(temp_l16_dark.get_node_or_null("DarkOverlay") != null and l16_dark_glow != null and bool(l16_dark_glow.get("above_overlay")) and not l16_dark_glow.z_as_relative and l16_dark_glow.z_index == preload("res://scripts/glow_halo.gd").ABOVE_OVERLAY_Z, "en una sala oscura normal el halo de la llave se dibuja por encima del velo (z=55) para que siga brillando")
+	temp_l16_dark.queue_free()
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	GameState.has_key = saved_has_key_dark
+	GameState.collected_keys = saved_collected_dark
 	GameState.inventory_changed.emit()
 
 	# Lote 14: avispa V, erizo * y pez p.

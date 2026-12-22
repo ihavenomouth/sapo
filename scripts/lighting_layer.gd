@@ -5,20 +5,22 @@ extends Node2D
 ## (que van en CanvasLayer). Así una vela ilumina de verdad una sala oscura.
 ##
 ## Cada luz se dibuja como zonas circulares concéntricas acumulativas:
-## - Vela `i`: radio total 1,5 tiles (36 px). Zona interior de 0,5 tile (12 px)
-##   la más iluminada; anillo hasta 1 tile (24 px) menos iluminado; anillo
-##   hasta 1,5 tiles (36 px) levemente iluminado. Luz cálida.
-## - Luciérnaga `l`: radio total 0,5 tile (12 px), con las mismas tres zonas
+## - Vela `i`: radio total 3 tiles (72 px). Zona interior de 1 tile (24 px)
+##   la más iluminada; anillo hasta 2 tiles (48 px) menos iluminado; anillo
+##   hasta 3 tiles (72 px) levemente iluminado. Luz cálida.
+## - Luciérnaga `l`: radio total 1,5 tiles (36 px), con las mismas tres zonas
 ##   proporcionales. Luz blanquecina/azulada, no tan cálida.
+## En el velo oscuro ambas abren un hueco suave (como el del sapo, pero con
+## más distancia) que llega a 72 px la vela y a 36 px la luciérnaga.
 
 const TILE := 24.0
 const LIGHTING_Z := 60
 
-## Vela `i`: 1,5 tiles de radio (36 px), zonas a 0,5 / 1 / 1,5 tiles.
-const CANDLE_RADIUS := 36.0
-const CANDLE_INNER_RADIUS := 12.0
-const CANDLE_MIDDLE_RADIUS := 24.0
-const CANDLE_ZONE_RADII := [36.0, 24.0, 12.0]
+## Vela `i`: 3 tiles de radio (72 px), zonas a 1 / 2 / 3 tiles.
+const CANDLE_RADIUS := 72.0
+const CANDLE_INNER_RADIUS := 24.0
+const CANDLE_MIDDLE_RADIUS := 48.0
+const CANDLE_ZONE_RADII := [72.0, 48.0, 24.0]
 ## Colores acumulativos (de fuera hacia dentro) con blend aditivo.
 const CANDLE_ZONE_COLORS := [
 	Color(1.0, 0.50, 0.16, 0.07),
@@ -26,11 +28,11 @@ const CANDLE_ZONE_COLORS := [
 	Color(1.0, 0.68, 0.32, 0.20),
 ]
 
-## Luciérnaga `l`: 0,5 tile de radio (12 px). Dentro de ese único medio tile
-## se mantienen tres zonas acumulativas (4, 8 y 12 px) para que la luz tenga
-## el mismo aspecto en capas que la vela, sólo que mucho más pequeña y fría.
-const FIREFLY_RADIUS := 12.0
-const FIREFLY_ZONE_RADII := [12.0, 8.0, 4.0]
+## Luciérnaga `l`: 1,5 tiles de radio (36 px), con tres zonas acumulativas
+## (12, 24 y 36 px) para que la luz tenga el mismo aspecto en capas que la
+## vela, sólo que más pequeña y fría.
+const FIREFLY_RADIUS := 36.0
+const FIREFLY_ZONE_RADII := [36.0, 24.0, 12.0]
 const FIREFLY_ZONE_COLORS := [
 	Color(0.78, 0.92, 1.0, 0.08),
 	Color(0.86, 0.96, 1.0, 0.12),
@@ -73,12 +75,9 @@ void fragment() {
 			break;
 		}
 		float d = distance(p, candles[i].xy);
-		if (d <= 12.0) {
-			reveal = max(reveal, 0.88);
-		} else if (d <= 24.0) {
-			reveal = max(reveal, 0.60);
-		} else if (d <= 36.0) {
-			reveal = max(reveal, 0.30);
+		if (d < 72.0) {
+			float t = 1.0 - smoothstep(24.0, 72.0, d);
+			reveal = max(reveal, 0.92 * t * t);
 		}
 	}
 	for (int i = 0; i < 8; i++) {
@@ -86,12 +85,9 @@ void fragment() {
 			break;
 		}
 		float d = distance(p, fireflies[i].xy);
-		if (d <= 4.0) {
-			reveal = max(reveal, 0.80);
-		} else if (d <= 8.0) {
-			reveal = max(reveal, 0.50);
-		} else if (d <= 12.0) {
-			reveal = max(reveal, 0.22);
+		if (d < 36.0) {
+			float t = 1.0 - smoothstep(8.0, 36.0, d);
+			reveal = max(reveal, 0.85 * t * t);
 		}
 	}
 	if (frog_active > 0.5) {

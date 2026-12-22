@@ -2,7 +2,7 @@ extends Node2D
 ## Luciérnaga `l`: tile traspasable y sin colisión. Si el sapo se acerca a
 ## menos de FLEE_DISTANCE (2,3 tiles) huye en dirección contraria; si se aleja
 ## lo suficiente de su hogar (RETURN_DISTANCE), vuelve suavemente a su celda
-## original. Ilumina en un radio de medio tile (12 px) con luz blanquecina:
+## original. Ilumina en un radio de 1,5 tiles (36 px) con luz blanquecina:
 ## esa luz la dibuja `LightingLayer` (z=60) a partir de la posición del nodo.
 
 const Blackout := preload("res://scripts/blackout_style.gd")

@@ -11,7 +11,7 @@ const LIFETIME := 8.0
 const SCREEN_WIDTH := 384.0
 const DESPAWN_MARGIN := 20.0
 const GlowHalo := preload("res://scripts/glow_halo.gd")
-## Halo pequeño y cálido, del tamaño del de una luciérnaga pero naranja/amarillo.
+## Halo pequeño y cálido (12 px), naranja/amarillo, para marcar el peligro.
 const GLOW_RADIUS := 12.0
 const GLOW_COLOR := Color("#ffab3a")
 const GLOW_PULSE_SPEED := 6.0

@@ -58,8 +58,8 @@ const TileArt := preload("res://scripts/tile_art.gd")
 # < tótem escupefuego que mira/dispara a la izquierda
 # > tótem escupefuego que mira/dispara a la derecha
 # T bloque frágil: vibra al pisarlo y cae atravesando bloques
-# i vela / candelabro de fondo (sin colisión): ilumina en radio de 1,5 tiles con luz cálida
-# l luciérnaga traspasable: huye del sapo y vuelve a su celda; luz fría de 0,5 tile
+# i vela / candelabro de fondo (sin colisión): ilumina en radio de 3 tiles con luz cálida
+# l luciérnaga traspasable: huye del sapo y vuelve a su celda; luz fría de 1,5 tiles
 
 ## Mapas cargados desde res://maps.txt (texto plano editable con cualquier
 ## editor). Cada sección [id] contiene sus 9 filas; el orden de las secciones
@@ -521,6 +521,7 @@ func _spawn_key(c: int, r: int) -> void:
 		return
 	var key: Area2D = KEY_SCENE.instantiate()
 	key.blackout = _blackout
+	key.dark_room = is_dark_map(_rows) and not _blackout
 	key.key_id = GameState.lock_key(level_id, Vector2i(c, r))
 	key.collision_layer = 0
 	key.collision_mask = 4

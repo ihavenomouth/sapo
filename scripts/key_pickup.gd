@@ -17,6 +17,9 @@ const GLOW_PULSE_AMOUNT := 0.13
 
 ## En mapas "_dark" la llave conserva su color (es una de las excepciones).
 var blackout: bool = false
+## En salas oscuras normales el halo se dibuja por encima del velo (z=55),
+## igual que en la burbuja, para que la llave siga brillando.
+var dark_room: bool = false
 ## Identificador "nivel:col,fila" de la celda que originó esta llave, para
 ## recordar que ya se recogió aunque luego se gaste en una cancela.
 var key_id: String = ""
@@ -39,7 +42,7 @@ func _ready() -> void:
 
 func _add_glow() -> void:
 	var glow: Node2D = GlowHalo.new()
-	glow.call("configure", GLOW_RADIUS, GLOW_COLOR, GLOW_PULSE_SPEED, GLOW_PULSE_AMOUNT)
+	glow.call("configure", GLOW_RADIUS, GLOW_COLOR, GLOW_PULSE_SPEED, GLOW_PULSE_AMOUNT, 0.0, 1.0, dark_room)
 	glow.position = Vector2(12.0, 12.0)
 	add_child(glow)
 
