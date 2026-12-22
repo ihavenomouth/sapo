@@ -88,6 +88,17 @@ const SHELL_SPRITE := [
 	"........................",
 ]
 
+## Cuello/body que une la parte baja del caparazón con la cabeza (8x5
+## bloques lógicos de 2 px, dibujado a partir de x=16, y=19 en la orientación
+## base). Evita la rendija que deja la curva inferior de la concha.
+const NECK_SPRITE := [
+	"....bbbb",
+	"...bbbbb",
+	"..bbbbbb",
+	".bbbbbbb",
+	".#######",
+]
+
 ## Cabeza de 12x24 píxeles lógicos (24x48 px) con los dos pedúnculos y ojos.
 const HEAD_SPRITE := [
 	"..##....##..",
@@ -681,6 +692,10 @@ func _draw_spikes(canvas: CanvasItem) -> void:
 		_draw_spike_left(canvas, 8.0, float(cy))
 
 
+func _draw_neck(canvas: CanvasItem, shell_x: float) -> void:
+	_draw_sprite(canvas, NECK_SPRITE, Vector2(shell_x + 32.0, 38.0), _head_color)
+
+
 func _draw_head(canvas: CanvasItem, origin: Vector2) -> void:
 	_draw_sprite(canvas, HEAD_SPRITE, origin, _head_color)
 	if blackout:
@@ -715,11 +730,14 @@ func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 	if half_tucked:
 		# Frame intermedio: la cabeza asoma medio metida y el caparazón se
 		# dibuja encima para tapar la parte que ya está dentro.
+		_draw_neck(canvas, shell_x)
 		_draw_head(canvas, Vector2(shell_x + HEAD_DRAW_X - HEAD_TUCK_OFFSET, 0.0))
 		_draw_sprite(canvas, SHELL_SPRITE, Vector2(shell_x, 0.0), _shell_color)
 		if _spikes_out and not _dead:
 			_draw_spikes(canvas)
 	else:
+		if _state == State.EXPOSED and not _dead:
+			_draw_neck(canvas, shell_x)
 		_draw_sprite(canvas, SHELL_SPRITE, Vector2(shell_x, 0.0), _shell_color)
 		if _spikes_out and not _dead:
 			_draw_spikes(canvas)
