@@ -1,8 +1,9 @@
 extends Area2D
 ## Pez `p` al estilo Mario Bros 2: permanece oculto por debajo del mapa y
 ## salta hacia arriba en su columna con gravedad, frenándose hasta quedar un
-## instante suspendido en el punto más alto y cayendo después. La fila del `p`
-## en el mapa marca el punto más alto del salto y la columna su carril.
+## instante suspendido en el punto más alto y cayendo después. La columna del
+## `p` marca su carril; por orden en la sala, los peces pares llegan a la
+## tercera fila desde abajo y los impares a la cuarta.
 ## Se puede usar como plataforma one-way encima de su cabeza plana; tocar el
 ## cuerpo por el lateral (o desde abajo) hace daño al sapo. Se puede matar con
 ## el hacha. El primer pez de la sala salta cada 3 s, el segundo cada 4 s, el
@@ -18,6 +19,10 @@ const GRAVITY := 520.0
 ## Pequeña pausa en el vértice para el efecto "Looney Tunes".
 const APEX_HOLD_TIME := 0.18
 const JUMP_PERIODS := [3.0, 4.0, 5.0]
+## Altura máxima: fila 3 desde abajo (y=144) para pares y fila 4 (y=120) para
+## impares, contando la fila inferior de la pantalla como primera.
+const EVEN_APEX_ROW_FROM_BOTTOM := 3
+const ODD_APEX_ROW_FROM_BOTTOM := 4
 
 const BODY_COLOR := Color("#3f8fd8")
 const BODY_LIGHT := Color("#8fd0f5")
@@ -58,11 +63,18 @@ static func jump_period_for_index(index: int) -> float:
 	return float(JUMP_PERIODS[safe_index % JUMP_PERIODS.size()])
 
 
+## Altura máxima del salto: los impares llegan a la cuarta fila desde abajo y
+## los pares a la tercera.
+static func apex_y_for_index(index: int) -> float:
+	var rows_from_bottom := ODD_APEX_ROW_FROM_BOTTOM if maxi(1, index) % 2 == 1 else EVEN_APEX_ROW_FROM_BOTTOM
+	return SCREEN_HEIGHT - float(rows_from_bottom) * TILE
+
+
 func configure(col: int, row: int, order: int = 1) -> void:
 	fish_index = maxi(1, order)
 	_period = jump_period_for_index(fish_index)
 	_cooldown = _period
-	_apex_y = clampf(float(row) * TILE, 0.0, SCREEN_HEIGHT - TILE)
+	_apex_y = apex_y_for_index(fish_index)
 	position = Vector2(float(col) * TILE, REST_Y)
 	_state = State.WAITING
 	_velocity_y = 0.0
@@ -83,7 +95,7 @@ func _ready() -> void:
 	monitoring = true
 	monitorable = true
 	if not _configured:
-		_apex_y = clampf(position.y, 0.0, SCREEN_HEIGHT - TILE)
+		_apex_y = apex_y_for_index(fish_index)
 		_period = jump_period_for_index(fish_index)
 		_cooldown = _period
 		position = Vector2(position.x, REST_Y)

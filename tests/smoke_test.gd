@@ -2293,8 +2293,26 @@ func _ready() -> void:
 	_check(is_instance_valid(hedgehog_l14) and hedgehog_l14.position.is_equal_approx(Vector2(72.0, 168.0)) and hedgehog_l14.direction == 1 and frog_l14.alive, "el erizo es invencible y no se ve perturbado por el hachazo")
 
 	# Pez: espera oculto bajo el mapa, salta al cumplirse su periodo con
-	# gravedad, se detiene un instante arriba y cae de nuevo.
-	fish_l14.call("configure", 10, 5, 1)
+	# gravedad, se detiene un instante arriba y cae de nuevo. Los impares
+	# llegan a la cuarta fila desde abajo y los pares a la tercera.
+	fish_l14.call("configure", 10, 8, 1)
+	var fish_odd_apex_ok: bool = absf(float(fish_l14.get("_apex_y")) - 120.0) < 0.01
+	fish_l14.call("configure", 10, 8, 2)
+	var fish_even_apex_ok: bool = absf(float(fish_l14.get("_apex_y")) - 144.0) < 0.01
+	fish_l14.call("configure", 10, 8, 3)
+	var fish_odd3_apex_ok: bool = absf(float(fish_l14.get("_apex_y")) - 120.0) < 0.01
+	fish_l14.call("configure", 10, 8, 4)
+	var fish_even4_apex_ok: bool = absf(float(fish_l14.get("_apex_y")) - 144.0) < 0.01
+	_check(fish_odd_apex_ok and fish_odd3_apex_ok and fish_even_apex_ok and fish_even4_apex_ok, "los peces impares saltan hasta la cuarta fila desde abajo y los pares hasta la tercera")
+	fish_l14.call("configure", 10, 8, 2)
+	var fish_even_apex_reached := 0.0
+	for i in range(400):
+		fish_l14._physics_process(1.0 / 60.0)
+		if int(fish_l14.get("_state")) == 2:
+			fish_even_apex_reached = fish_l14.position.y
+			break
+	_check(absf(fish_even_apex_reached - 144.0) < 0.01, "el pez par alcanza en el salto la tercera fila desde abajo (y=%.0f)" % fish_even_apex_reached)
+	fish_l14.call("configure", 10, 8, 1)
 	var fish_rest_ok: bool = fish_l14.call("is_waiting") and fish_l14.position.y >= 216.0 and fish_l14.position.y + 4.0 >= 216.0
 	for i in range(179):
 		fish_l14._physics_process(1.0 / 60.0)
