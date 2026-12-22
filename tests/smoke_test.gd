@@ -2269,6 +2269,12 @@ func _ready() -> void:
 	hedgehog_l14.set("_time", 0.2)
 	var hedgehog_frame_b: int = hedgehog_l14.call("walk_frame")
 	_check(hedgehog_frame_a == 0 and hedgehog_frame_b == 1, "el erizo * tiene animación de andar alterna en dos pasos")
+	hedgehog_l14.set("_time", 0.0)
+	var hedgehog_eyes_open: bool = not bool(hedgehog_l14.call("is_blinking"))
+	hedgehog_l14.set("_time", 3.0 - 0.05)
+	var hedgehog_eyes_closed: bool = bool(hedgehog_l14.call("is_blinking"))
+	hedgehog_l14.set("_time", 0.2)
+	_check(hedgehog_eyes_open and hedgehog_eyes_closed and not bool(hedgehog_l14.call("is_blinking")), "el erizo * cierra los ojos un instante cada pocos segundos como animación idle")
 	hedgehog_l14.position = Vector2(5.0 * 24.0, 7.0 * 24.0)
 	hedgehog_l14.direction = 1
 	await _wait(0.25)

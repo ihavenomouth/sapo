@@ -13,18 +13,24 @@ const SCREEN_WIDTH := 384.0
 const SPEED := 36.0
 const WALK_FRAME_TIME := 0.14
 
-const BODY_COLOR := Color("#1412a7")
-const FACE_COLOR := Color("#e4e594")
-const DETAIL_COLOR := Color("#adadad")
+const BODY_COLOR := Color("#252f96")
+const BODY_LIGHT := Color("#3f4fbd")
+const BODY_DARK := Color("#181f6b")
+const FACE_COLOR := Color("#f2e6a0")
+const DETAIL_COLOR := Color("#b8bcc4")
+
+## Parpadeo idle: cierra los ojos un instante cada pocos segundos.
+const BLINK_INTERVAL := 3.0
+const BLINK_DURATION := 0.14
 
 ## Sprite de 16x15 del PNG de referencia: `#` cuerpo y púas, `Y` cara, `G`
 ## detalle gris y espacio transparente.
 const SPRITE_ROWS := [
-	"     #   #      ",
-	"     ##  ## #   ",
+	"     l   l      ",
+	"     ##  ## l   ",
 	"      ## ## ##  ",
-	" ###  ########  ",
-	"  ############ #",
+	" l##  ########  ",
+	"  ############  ",
 	"   #############",
 	"################",
 	" ########YY#####",
@@ -34,7 +40,7 @@ const SPRITE_ROWS := [
 	"  ########YY#YGG",
 	" ########YYYYYGG",
 	"##########YYYYY#",
-	"  ### ### ##### ",
+	"  ddd  dd  dddd ",
 ]
 ## Límites en píxeles de pantalla al escalar el sprite 16x15 a la casilla 24
 ## (1,5x en horizontal y ~1,53x en vertical), con enteros para que quede nítido.
@@ -112,6 +118,12 @@ func walk_frame() -> int:
 	return int(floor(_time / WALK_FRAME_TIME)) % 2
 
 
+## True durante el breve parpadeo idle.
+func is_blinking() -> bool:
+	var phase := fmod(_time, BLINK_INTERVAL)
+	return phase >= BLINK_INTERVAL - BLINK_DURATION
+
+
 func _physics_process(delta: float) -> void:
 	_time += delta
 	queue_redraw()
@@ -156,6 +168,10 @@ func _sprite_color(cell: String) -> Color:
 			return FACE_COLOR
 		"G":
 			return DETAIL_COLOR
+		"l":
+			return BODY_LIGHT
+		"d":
+			return BODY_DARK
 		_:
 			return BODY_COLOR
 
@@ -190,7 +206,32 @@ func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 				row_height
 			)
 			canvas.draw_rect(rect, _sprite_color(cell))
+	if is_blinking():
+		_draw_blink(canvas, top_left)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_source_block(canvas: CanvasItem, top_left: Vector2, x0: int, y0: int, x1: int, y1: int, color: Color) -> void:
+	var rect := Rect2(
+		top_left.x + float(X_BOUNDS[x0]),
+		top_left.y + float(Y_BOUNDS[y0]),
+		float(X_BOUNDS[x1] - X_BOUNDS[x0]),
+		float(Y_BOUNDS[y1] - Y_BOUNDS[y0])
+	)
+	canvas.draw_rect(rect, color)
+
+
+## Cierra los ojos: tapa el ojo pequeño y convierte la pupila en una línea.
+func _draw_blink(canvas: CanvasItem, top_left: Vector2) -> void:
+	var body := Blackout.BLACK if blackout else BODY_COLOR
+	var face := Color.WHITE if blackout else FACE_COLOR
+	var lid := Blackout.BLACK if blackout else BODY_DARK
+	# Ojo pequeño superior.
+	_draw_source_block(canvas, top_left, 9, 7, 11, 8, body)
+	_draw_source_block(canvas, top_left, 9, 8, 10, 9, body)
+	# Ojo principal: se rellena la pupila y queda una línea de párpado.
+	_draw_source_block(canvas, top_left, 12, 10, 13, 12, face)
+	_draw_source_block(canvas, top_left, 11, 11, 14, 12, lid)
 
 
 func draw_waterfall_silhouette(canvas: CanvasItem, origin: Vector2) -> void:
