@@ -19,10 +19,10 @@ const GRAVITY := 520.0
 ## Pequeña pausa en el vértice para el efecto "Looney Tunes".
 const APEX_HOLD_TIME := 0.18
 const JUMP_PERIODS := [3.0, 4.0, 5.0]
-## Caja de daño pequeña sobre la franja azul oscuro de la base de la cabeza,
-## lejos de la cabeza plana: sólo se hiere al sapo si entra por un lateral.
-const HITBOX_SIZE := Vector2(12.0, 4.0)
-const HITBOX_POSITION := Vector2(TILE * 0.5, TILE * 0.5)
+## Caja de daño pequeña sobre la franja azul oscuro de la cola, lejos de la
+## cabeza plana: sólo se hiere al sapo si entra por un lateral.
+const HITBOX_SIZE := Vector2(6.0, 4.0)
+const HITBOX_POSITION := Vector2(TILE * 0.5, TILE * 0.5 + 7.0)
 ## Altura máxima: fila 3 desde abajo (y=144) para pares y fila 4 (y=120) para
 ## impares, contando la fila inferior de la pantalla como primera.
 const EVEN_APEX_ROW_FROM_BOTTOM := 3
@@ -105,8 +105,8 @@ func _ready() -> void:
 		position = Vector2(position.x, REST_Y)
 		_configured = true
 	if get_node_or_null("CollisionShape2D") == null:
-		# Caja de daño pequeña sobre la franja azul oscuro: deja libre la
-		# superficie plana de la cabeza para montarse encima como plataforma.
+		# Caja de daño pequeña sobre la franja azul oscuro de la cola: deja
+		# libre la cabeza plana para montarse encima como plataforma móvil.
 		var collision := CollisionShape2D.new()
 		collision.name = "CollisionShape2D"
 		var box := RectangleShape2D.new()
@@ -311,9 +311,13 @@ func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 	# Cuerpo estrechándose hacia la cola.
 	canvas.draw_rect(Rect2(-6.0, -1.0, 12.0, 7.0), body)
 	canvas.draw_rect(Rect2(-4.0, -1.0, 8.0, 6.0), light)
-	# Aletas laterales que aletean 1 px.
-	canvas.draw_rect(Rect2(-11.0, 0.0 + float(flap), 5.0, 4.0), fin)
-	canvas.draw_rect(Rect2(6.0, 0.0 - float(flap), 5.0, 4.0), fin)
+	# Aletas laterales en diagonal hacia abajo, aleteando 1 px.
+	canvas.draw_rect(Rect2(-7.0, 0.0 + float(flap), 3.0, 2.0), fin)
+	canvas.draw_rect(Rect2(-9.0, 1.0 + float(flap), 3.0, 2.0), fin)
+	canvas.draw_rect(Rect2(-11.0, 2.0 + float(flap), 3.0, 2.0), fin_dark)
+	canvas.draw_rect(Rect2(4.0, 0.0 - float(flap), 3.0, 2.0), fin)
+	canvas.draw_rect(Rect2(6.0, 1.0 - float(flap), 3.0, 2.0), fin)
+	canvas.draw_rect(Rect2(8.0, 2.0 - float(flap), 3.0, 2.0), fin_dark)
 	# Cabeza ancha y plana arriba (superficie de apoyo) con brillo superior.
 	canvas.draw_rect(Rect2(-10.0, -8.0, 20.0, 8.0), body)
 	canvas.draw_rect(Rect2(-9.0, -8.0, 18.0, 2.0), light)

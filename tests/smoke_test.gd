@@ -2378,7 +2378,7 @@ func _ready() -> void:
 	# con el pez como plataforma móvil, o quedar debajo sin recibir daño.
 	var fish_shape := fish_l14.get_node("CollisionShape2D") as CollisionShape2D
 	var fish_box := fish_shape.shape as RectangleShape2D
-	_check(fish_box.size.x <= 12.0 and fish_box.size.y <= 4.0 and absf(fish_shape.position.y - 12.0) <= 0.5, "el pez tiene una caja de impacto pequeña sobre la franja azul oscuro (%.0fx%.0f)" % [fish_box.size.x, fish_box.size.y])
+	_check(fish_box.size.x <= 6.0 and fish_box.size.y <= 4.0 and absf(fish_shape.position.y - 19.0) <= 0.5, "el pez tiene una caja de impacto pequeña sobre la franja azul oscuro de la cola (%.0fx%.0f)" % [fish_box.size.x, fish_box.size.y])
 	fish_l14.call("configure", 10, 8, 1)
 	fish_l14.position = Vector2(10.0 * 24.0, 120.0)
 	fish_l14.call("sync_stand_platform")
@@ -2440,8 +2440,8 @@ func _ready() -> void:
 	fish_l14.call("_check_player_contact")
 	_check(frog_l14.alive, "el pez no hace daño al sapo desde arriba ni desde abajo si no es por el lateral")
 
-	# Un golpe lateral sí mata.
-	frog_l14.position = fish_l14.position + Vector2(-8.0, -6.0)
+	# Un golpe lateral en la cola sí mata.
+	frog_l14.position = fish_l14.position + Vector2(-8.0, 0.0)
 	frog_l14.velocity = Vector2.ZERO
 	frog_l14._recoil_timer = 0.0
 	frog_l14._recoil_direction = 0

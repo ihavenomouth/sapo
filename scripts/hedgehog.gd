@@ -2,9 +2,9 @@ extends Area2D
 ## Erizo `*`: patrulla izquierda/derecha por encima de los bloques sin caerse
 ## de ellos (da media vuelta en bordes y paredes). Es invencible: mata al
 ## sapo por contacto y, aunque el hachazo lo alcance, no se altera; sólo
-## suena `craft` y el sapo recibe el retroceso habitual. Su diseño es un
-## guiño azul con púas y zapatos rojos al erizo de Sonic, como el Porcupo
-## de Super Mario Bros 2 (USA), con andar alterno de dos pasos.
+## suena `craft` y el sapo recibe el retroceso habitual. Su diseño sigue al
+## Porcupo de Super Mario Bros 2 (USA): un pequeño erizo azul rechoncho de
+## púas cortas, hocico claro y patitas rojas, con andar alterno de dos pasos.
 
 const Blackout := preload("res://scripts/blackout_style.gd")
 
@@ -13,16 +13,16 @@ const SCREEN_WIDTH := 384.0
 const SPEED := 36.0
 const WALK_FRAME_TIME := 0.14
 
-const FUR_COLOR := Color("#2f6fd6")
-const FUR_LIGHT := Color("#5b9bff")
-const FUR_DARK := Color("#1d479e")
-const SKIN_COLOR := Color("#f2c99b")
-const SKIN_LIGHT := Color("#ffe3bd")
+const FUR_COLOR := Color("#2f78c8")
+const FUR_LIGHT := Color("#69b4ef")
+const FUR_DARK := Color("#1b4d91")
+const SPIKE_COLOR := Color("#9fd8ff")
+const SPIKE_LIGHT := Color("#e6f7ff")
+const MUZZLE_COLOR := Color("#f2c99b")
+const MUZZLE_LIGHT := Color("#ffe3bd")
 const NOSE_COLOR := Color("#1a1420")
-const SHOE_COLOR := Color("#d8343f")
-const SHOE_LIGHT := Color("#ff6b72")
-const SHOE_DARK := Color("#8e1b27")
-const GLOVE_COLOR := Color.WHITE
+const FOOT_COLOR := Color("#d8343f")
+const FOOT_DARK := Color("#8e1b27")
 const EYE_WHITE := Color.WHITE
 const PUPIL_COLOR := Color("#102018")
 
@@ -140,88 +140,64 @@ func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 	var fur := FUR_COLOR
 	var fur_light := FUR_LIGHT
 	var fur_dark := FUR_DARK
-	var skin := SKIN_COLOR
-	var skin_light := SKIN_LIGHT
+	var spike := SPIKE_COLOR
+	var spike_light := SPIKE_LIGHT
+	var muzzle := MUZZLE_COLOR
+	var muzzle_light := MUZZLE_LIGHT
 	var nose := NOSE_COLOR
-	var shoe := SHOE_COLOR
-	var shoe_light := SHOE_LIGHT
-	var shoe_dark := SHOE_DARK
-	var glove := GLOVE_COLOR
+	var foot := FOOT_COLOR
+	var foot_dark := FOOT_DARK
 	if blackout:
 		fur = Blackout.BLACK
 		fur_light = Blackout.BLACK
 		fur_dark = Blackout.BLACK
-		skin = Blackout.BLACK
-		skin_light = Blackout.BLACK
+		spike = Blackout.BLACK
+		spike_light = Blackout.BLACK
+		muzzle = Blackout.BLACK
+		muzzle_light = Blackout.BLACK
 		nose = Blackout.BLACK
-		shoe = Blackout.BLACK
-		shoe_light = Blackout.BLACK
-		shoe_dark = Blackout.BLACK
-		glove = Blackout.BLACK
+		foot = Blackout.BLACK
+		foot_dark = Blackout.BLACK
 
 	var frame := walk_frame()
-	# El cuerpo sube 1 px en el paso con los pies juntos; los zapatos no.
+	# El cuerpo sube 1 px en un paso; las patitas se quedan en el suelo.
 	var upper_y := -1.0 if frame == 1 else 0.0
 
-	# Púas azules barridas hacia atrás, con brillo superior y sombra inferior.
-	canvas.draw_rect(Rect2(-2.0, -6.0 + upper_y, 5.0, 4.0), fur)
-	canvas.draw_rect(Rect2(-6.0, -7.0 + upper_y, 5.0, 3.0), fur)
-	canvas.draw_rect(Rect2(-9.0, -8.0 + upper_y, 4.0, 3.0), fur)
-	canvas.draw_rect(Rect2(-11.0, -7.0 + upper_y, 2.0, 2.0), fur)
-	canvas.draw_rect(Rect2(-9.0, -8.0 + upper_y, 4.0, 1.0), fur_light)
-	canvas.draw_rect(Rect2(-6.0, -7.0 + upper_y, 3.0, 1.0), fur_light)
-	canvas.draw_rect(Rect2(-11.0, -5.0 + upper_y, 4.0, 1.0), fur_dark)
-	canvas.draw_rect(Rect2(-3.0, -2.0 + upper_y, 7.0, 4.0), fur)
-	canvas.draw_rect(Rect2(-7.0, -3.0 + upper_y, 5.0, 4.0), fur)
-	canvas.draw_rect(Rect2(-10.0, -2.0 + upper_y, 4.0, 3.0), fur)
-	canvas.draw_rect(Rect2(-11.0, -1.0 + upper_y, 2.0, 2.0), fur)
-	canvas.draw_rect(Rect2(-9.0, -3.0 + upper_y, 4.0, 1.0), fur_light)
-	canvas.draw_rect(Rect2(-8.0, 0.0 + upper_y, 5.0, 1.0), fur_dark)
-	canvas.draw_rect(Rect2(-2.0, 2.0 + upper_y, 5.0, 4.0), fur)
-	canvas.draw_rect(Rect2(-5.0, 3.0 + upper_y, 4.0, 3.0), fur)
-	canvas.draw_rect(Rect2(-8.0, 4.0 + upper_y, 4.0, 2.0), fur)
-	canvas.draw_rect(Rect2(-10.0, 5.0 + upper_y, 2.0, 2.0), fur)
-	canvas.draw_rect(Rect2(-7.0, 4.0 + upper_y, 3.0, 1.0), fur_light)
-	canvas.draw_rect(Rect2(-8.0, 6.0 + upper_y, 4.0, 1.0), fur_dark)
+	# Púas cortas repartidas por el lomo, como el Porcupo de Mario Bros 2.
+	canvas.draw_rect(Rect2(-10.0, -4.0 + upper_y, 3.0, 2.0), spike)
+	canvas.draw_rect(Rect2(-9.0, -6.0 + upper_y, 1.0, 2.0), spike_light)
+	canvas.draw_rect(Rect2(-7.0, -5.0 + upper_y, 4.0, 3.0), spike)
+	canvas.draw_rect(Rect2(-6.0, -8.0 + upper_y, 2.0, 3.0), spike)
+	canvas.draw_rect(Rect2(-6.0, -8.0 + upper_y, 1.0, 2.0), spike_light)
+	canvas.draw_rect(Rect2(-3.0, -5.0 + upper_y, 4.0, 3.0), spike)
+	canvas.draw_rect(Rect2(-2.0, -8.0 + upper_y, 2.0, 3.0), spike)
+	canvas.draw_rect(Rect2(-2.0, -8.0 + upper_y, 1.0, 2.0), spike_light)
+	canvas.draw_rect(Rect2(1.0, -4.0 + upper_y, 3.0, 2.0), spike)
+	canvas.draw_rect(Rect2(2.0, -6.0 + upper_y, 1.0, 2.0), spike_light)
 
-	# Zapatos rojos con calcetín/ribete blanco: dos pasos alternos.
-	var back_x := -7.0 if frame == 0 else -4.0
-	var front_x := 3.0 if frame == 0 else 2.0
-	canvas.draw_rect(Rect2(back_x + 1.0, 7.0, 2.0, 2.0), glove)
-	canvas.draw_rect(Rect2(front_x + 3.0, 7.0, 2.0, 2.0), glove)
-	canvas.draw_rect(Rect2(back_x, 8.0, 5.0, 3.0), shoe)
-	canvas.draw_rect(Rect2(front_x, 8.0, 5.0, 3.0), shoe)
-	canvas.draw_rect(Rect2(back_x + 1.0, 8.0, 2.0, 1.0), shoe_light)
-	canvas.draw_rect(Rect2(front_x + 1.0, 8.0, 2.0, 1.0), shoe_light)
-	canvas.draw_rect(Rect2(back_x + 2.0, 8.0, 1.0, 2.0), glove)
-	canvas.draw_rect(Rect2(front_x + 2.0, 8.0, 1.0, 2.0), glove)
-	canvas.draw_rect(Rect2(back_x, 10.0, 5.0, 1.0), shoe_dark)
-	canvas.draw_rect(Rect2(front_x, 10.0, 5.0, 1.0), shoe_dark)
+	# Cuerpo azul rechoncho con panza y sombra inferior.
+	canvas.draw_rect(Rect2(-9.0, -2.0 + upper_y, 16.0, 8.0), fur)
+	canvas.draw_rect(Rect2(-7.0, -4.0 + upper_y, 12.0, 10.0), fur)
+	canvas.draw_rect(Rect2(-7.0, -4.0 + upper_y, 8.0, 2.0), fur_light)
+	canvas.draw_rect(Rect2(-9.0, 4.0 + upper_y, 14.0, 2.0), fur_dark)
 
-	# Cuerpo azul redondeado con panza clara.
-	canvas.draw_rect(Rect2(-6.0, 0.0 + upper_y, 11.0, 7.0), fur)
-	canvas.draw_rect(Rect2(-5.0, -2.0 + upper_y, 9.0, 9.0), fur)
-	canvas.draw_rect(Rect2(-5.0, -2.0 + upper_y, 6.0, 2.0), fur_light)
-	canvas.draw_rect(Rect2(-2.0, 2.0 + upper_y, 6.0, 5.0), skin)
-	canvas.draw_rect(Rect2(-1.0, 1.0 + upper_y, 4.0, 6.0), skin)
-	canvas.draw_rect(Rect2(0.0, 3.0 + upper_y, 2.0, 2.0), skin_light)
+	# Hocico claro achatado con nariz negra y ojo pequeño.
+	canvas.draw_rect(Rect2(3.0, 1.0 + upper_y, 7.0, 5.0), muzzle)
+	canvas.draw_rect(Rect2(5.0, 0.0 + upper_y, 5.0, 1.0), muzzle)
+	canvas.draw_rect(Rect2(5.0, 6.0 + upper_y, 4.0, 1.0), muzzle)
+	canvas.draw_rect(Rect2(4.0, 2.0 + upper_y, 3.0, 2.0), muzzle_light)
+	canvas.draw_rect(Rect2(9.0, 2.0 + upper_y, 2.0, 2.0), nose)
+	canvas.draw_rect(Rect2(4.0, -2.0 + upper_y, 3.0, 3.0), EYE_WHITE)
+	canvas.draw_rect(Rect2(6.0, -1.0 + upper_y, 1.0, 2.0), PUPIL_COLOR)
+	canvas.draw_rect(Rect2(7.0, 4.0 + upper_y, 2.0, 1.0), fur_dark)
 
-	# Cabeza con oreja puntiaguda, hocico, ojo grande y nariz negra.
-	canvas.draw_rect(Rect2(2.0, -3.0 + upper_y, 6.0, 7.0), fur)
-	canvas.draw_rect(Rect2(4.0, -6.0 + upper_y, 2.0, 3.0), fur)
-	canvas.draw_rect(Rect2(4.0, -5.0 + upper_y, 1.0, 1.0), skin)
-	canvas.draw_rect(Rect2(7.0, 1.0 + upper_y, 4.0, 4.0), skin)
-	canvas.draw_rect(Rect2(8.0, 0.0 + upper_y, 2.0, 2.0), skin)
-	canvas.draw_rect(Rect2(10.0, 2.0 + upper_y, 2.0, 2.0), nose)
-	canvas.draw_rect(Rect2(8.0, 5.0 + upper_y, 2.0, 1.0), fur_dark)
-	canvas.draw_rect(Rect2(4.0, -2.0 + upper_y, 4.0, 4.0), EYE_WHITE)
-	canvas.draw_rect(Rect2(7.0, -1.0 + upper_y, 2.0, 3.0), EYE_WHITE)
-	canvas.draw_rect(Rect2(7.0, 0.0 + upper_y, 2.0, 2.0), PUPIL_COLOR)
-	canvas.draw_rect(Rect2(7.0, 0.0 + upper_y, 1.0, 1.0), Color.WHITE)
-
-	# Guante blanco balanceándose con el paso.
-	var glove_x := 0.0 if frame == 0 else 1.0
-	canvas.draw_rect(Rect2(-1.0 + glove_x, 4.0 + upper_y, 2.0, 2.0), glove)
+	# Patitas rojas pequeñas: dos pasos alternos, sin zapatones.
+	var back_x := -7.0 if frame == 0 else -5.0
+	var front_x := 2.0 if frame == 0 else 4.0
+	canvas.draw_rect(Rect2(back_x, 6.0, 3.0, 3.0), foot)
+	canvas.draw_rect(Rect2(front_x, 6.0, 3.0, 3.0), foot)
+	canvas.draw_rect(Rect2(back_x, 8.0, 3.0, 1.0), foot_dark)
+	canvas.draw_rect(Rect2(front_x, 8.0, 3.0, 1.0), foot_dark)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
