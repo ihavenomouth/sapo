@@ -2,11 +2,9 @@ extends Area2D
 ## Erizo `*`: patrulla izquierda/derecha por encima de los bloques sin caerse
 ## de ellos (da media vuelta en bordes y paredes). Es invencible: mata al
 ## sapo por contacto y, aunque el hachazo lo alcance, no se altera; sólo
-## suena `craft` y el sapo recibe el retroceso habitual. Su diseño sigue al
-## Porcupo de Super Mario Bros 2 (USA): un erizo con forma de medio círculo,
-## lomo gris plata y vientre blanco roto, pocas púas grandes y bien visibles,
-## y cara muy baja con ojos pequeños adelantados, hocico y sin patas; se apoya
-## directamente sobre la plataforma y alterna dos pasos con un leve balanceo.
+## suena `craft` y el sapo recibe el retroceso habitual. Su diseño reproduce
+## el sprite de Porcupo de Super Mario Bros 2 (USA): una bola de púas con la
+## cara abajo a la derecha y el andar en dos pasos con leve balanceo.
 
 const Blackout := preload("res://scripts/blackout_style.gd")
 
@@ -15,18 +13,35 @@ const SCREEN_WIDTH := 384.0
 const SPEED := 36.0
 const WALK_FRAME_TIME := 0.14
 
-const BACK_COLOR := Color("#b3bac2")
-const BACK_LIGHT := Color("#e2e6e9")
-const BACK_DARK := Color("#7a838d")
-const SPIKE_COLOR := Color("#8d97a1")
-const SPIKE_LIGHT := Color("#e2e6e9")
-const SPIKE_DARK := Color("#626c76")
-const BELLY_COLOR := Color("#f4f0e6")
-const BELLY_SHADE := Color("#d8d2c5")
-const NOSE_COLOR := Color("#1a1c20")
-const PUPIL_COLOR := Color("#102018")
+const BODY_COLOR := Color("#1412a7")
+const FACE_COLOR := Color("#e4e594")
+const DETAIL_COLOR := Color("#adadad")
 
-## En mapas "_dark" el erizo es una silueta negra salvo el ojo.
+## Sprite de 16x15 del PNG de referencia: `#` cuerpo y púas, `Y` cara, `G`
+## detalle gris y espacio transparente.
+const SPRITE_ROWS := [
+	"     #   #      ",
+	"     ##  ## #   ",
+	"      ## ## ##  ",
+	" ###  ########  ",
+	"  ############ #",
+	"   #############",
+	"################",
+	" ########YY#####",
+	"  #######Y######",
+	"###########YY## ",
+	" #########YY#Y# ",
+	"  ########YY#YGG",
+	" ########YYYYYGG",
+	"##########YYYYY#",
+	"  ### ### ##### ",
+]
+## Límites en píxeles de pantalla al escalar el sprite 16x15 a la casilla 24
+## (1,5x en horizontal y ~1,53x en vertical), con enteros para que quede nítido.
+const X_BOUNDS := [0, 1, 3, 4, 6, 7, 9, 10, 12, 13, 15, 16, 18, 19, 21, 22, 24]
+const Y_BOUNDS := [0, 1, 3, 4, 6, 7, 9, 10, 12, 13, 15, 16, 18, 19, 21, 23]
+
+## En mapas "_dark" el erizo es una silueta negra salvo la cara.
 var blackout: bool = false
 ## +1 camina a la derecha, -1 a la izquierda.
 var direction: int = 1
@@ -55,9 +70,9 @@ func _ready() -> void:
 		var collision := CollisionShape2D.new()
 		collision.name = "CollisionShape2D"
 		var box := RectangleShape2D.new()
-		box.size = Vector2(20.0, 12.0)
+		box.size = Vector2(18.0, 14.0)
 		collision.shape = box
-		collision.position = Vector2(TILE * 0.5, TILE * 0.5 + 6.0)
+		collision.position = Vector2(TILE * 0.5, TILE * 0.5 + 5.0)
 		add_child(collision)
 	body_entered.connect(_on_body_entered)
 	queue_redraw()
@@ -92,8 +107,7 @@ func can_step_to(col: int) -> bool:
 	return is_support_cell(_cell_at(col, grid_row + 1))
 
 
-## Fotograma del andar (0 pies abiertos, 1 pies juntos), en dos pasos
-## alternos como las tortugas de Mario.
+## Fotograma del andar (0 y 1), en dos pasos alternos como las tortugas de Mario.
 func walk_frame() -> int:
 	return int(floor(_time / WALK_FRAME_TIME)) % 2
 
@@ -132,78 +146,50 @@ func _draw() -> void:
 	_draw_art(self, Vector2.ZERO)
 
 
+func _sprite_color(cell: String) -> Color:
+	if cell == " ":
+		return Color(0, 0, 0, 0)
+	if blackout:
+		return Color.WHITE if cell == "Y" else Blackout.BLACK
+	match cell:
+		"Y":
+			return FACE_COLOR
+		"G":
+			return DETAIL_COLOR
+		_:
+			return BODY_COLOR
+
+
 func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 	# Se espeja según la dirección de marcha; el dibujo base mira a la derecha.
 	var flip := 1.0 if direction >= 0 else -1.0
 	canvas.draw_set_transform(origin + Vector2(TILE * 0.5, TILE * 0.5), 0.0, Vector2(flip, 1.0))
 
-	var back := BACK_COLOR
-	var back_light := BACK_LIGHT
-	var back_dark := BACK_DARK
-	var spike := SPIKE_COLOR
-	var spike_light := SPIKE_LIGHT
-	var spike_dark := SPIKE_DARK
-	var belly := BELLY_COLOR
-	var belly_shade := BELLY_SHADE
-	var nose := NOSE_COLOR
-	if blackout:
-		back = Blackout.BLACK
-		back_light = Blackout.BLACK
-		back_dark = Blackout.BLACK
-		spike = Blackout.BLACK
-		spike_light = Blackout.BLACK
-		spike_dark = Blackout.BLACK
-		belly = Blackout.BLACK
-		belly_shade = Blackout.BLACK
-		nose = Blackout.BLACK
 
 	var frame := walk_frame()
-	# El lomo y las púas suben 1 px en un paso; la base queda clavada al suelo.
+	# El sprite completo sube 1 px en un paso; la fila inferior toca el bloque.
 	var upper_y := -1.0 if frame == 1 else 0.0
-
-	# Cuatro púas triangulares bien separadas y prominentes: no se puede pisar.
-	canvas.draw_rect(Rect2(-10.0, 1.0 + upper_y, 4.0, 4.0), spike)
-	canvas.draw_rect(Rect2(-10.0, 3.0 + upper_y, 4.0, 2.0), spike_dark)
-	canvas.draw_rect(Rect2(-9.0, -2.0 + upper_y, 2.0, 3.0), spike)
-	canvas.draw_rect(Rect2(-9.0, -5.0 + upper_y, 1.0, 3.0), spike_light)
-	canvas.draw_rect(Rect2(-5.0, -1.0 + upper_y, 4.0, 4.0), spike)
-	canvas.draw_rect(Rect2(-5.0, 1.0 + upper_y, 4.0, 2.0), spike_dark)
-	canvas.draw_rect(Rect2(-4.0, -4.0 + upper_y, 2.0, 3.0), spike)
-	canvas.draw_rect(Rect2(-4.0, -7.0 + upper_y, 1.0, 3.0), spike_light)
-	canvas.draw_rect(Rect2(1.0, -1.0 + upper_y, 4.0, 4.0), spike)
-	canvas.draw_rect(Rect2(1.0, 1.0 + upper_y, 4.0, 2.0), spike_dark)
-	canvas.draw_rect(Rect2(2.0, -4.0 + upper_y, 2.0, 3.0), spike)
-	canvas.draw_rect(Rect2(2.0, -7.0 + upper_y, 1.0, 3.0), spike_light)
-	canvas.draw_rect(Rect2(6.0, 1.0 + upper_y, 4.0, 4.0), spike)
-	canvas.draw_rect(Rect2(6.0, 3.0 + upper_y, 4.0, 2.0), spike_dark)
-	canvas.draw_rect(Rect2(7.0, -2.0 + upper_y, 2.0, 3.0), spike)
-	canvas.draw_rect(Rect2(7.0, -5.0 + upper_y, 1.0, 3.0), spike_light)
-
-	# Lomo gris plata en forma de medio círculo (radio 10, base en y=12).
-	canvas.draw_rect(Rect2(-2.0, 0.0 + upper_y, 4.0, 1.0), back)
-	canvas.draw_rect(Rect2(-4.0, 1.0 + upper_y, 8.0, 1.0), back)
-	canvas.draw_rect(Rect2(-5.0, 2.0 + upper_y, 10.0, 1.0), back)
-	canvas.draw_rect(Rect2(-7.0, 3.0 + upper_y, 14.0, 1.0), back)
-	canvas.draw_rect(Rect2(-8.0, 4.0 + upper_y, 16.0, 1.0), back)
-	canvas.draw_rect(Rect2(-9.0, 5.0 + upper_y, 18.0, 1.0), back)
-	canvas.draw_rect(Rect2(-10.0, 6.0 + upper_y, 20.0, 1.0), back)
-	canvas.draw_rect(Rect2(-7.0, 1.0 + upper_y, 6.0, 1.0), back_light)
-	canvas.draw_rect(Rect2(-8.0, 3.0 + upper_y, 3.0, 1.0), back_light)
-
-	# Vientre blanco roto en la mitad inferior, plano sobre la plataforma.
-	canvas.draw_rect(Rect2(-10.0, 7.0, 20.0, 5.0), belly)
-	canvas.draw_rect(Rect2(-9.0, 11.0, 18.0, 1.0), belly_shade)
-	canvas.draw_rect(Rect2(-9.0, 6.0, 18.0, 1.0), back_dark)
-
-	# Cara abajo del todo: dos ojos pequeños y adelantados, sin gafas.
-	canvas.draw_rect(Rect2(4.0, 8.0, 1.0, 2.0), PUPIL_COLOR)
-	canvas.draw_rect(Rect2(7.0, 8.0, 1.0, 2.0), PUPIL_COLOR)
-	# Hocico bajo y puntiagudo con nariz, sin boca.
-	canvas.draw_rect(Rect2(9.0, 9.0, 2.0, 2.0), belly)
-	canvas.draw_rect(Rect2(9.0, 11.0, 2.0, 1.0), belly_shade)
-	canvas.draw_rect(Rect2(11.0, 9.0, 1.0, 2.0), nose)
-
-	# Sin patas visibles: el borde inferior (y=12) toca la plataforma.
+	var top_left := Vector2(-TILE * 0.5, -TILE * 0.5 + 1.0 + upper_y)
+	for row_index in range(SPRITE_ROWS.size()):
+		var row_text: String = SPRITE_ROWS[row_index]
+		var y0: float = top_left.y + float(Y_BOUNDS[row_index])
+		var row_height: float = float(Y_BOUNDS[row_index + 1] - Y_BOUNDS[row_index])
+		var x := 0
+		while x < row_text.length():
+			var cell := row_text[x]
+			if cell == " ":
+				x += 1
+				continue
+			var start_x := x
+			while x < row_text.length() and row_text[x] == cell:
+				x += 1
+			var rect := Rect2(
+				top_left.x + float(X_BOUNDS[start_x]),
+				y0,
+				float(X_BOUNDS[x] - X_BOUNDS[start_x]),
+				row_height
+			)
+			canvas.draw_rect(rect, _sprite_color(cell))
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
