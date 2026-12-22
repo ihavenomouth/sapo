@@ -35,9 +35,6 @@ const SFX_STREAMS := {
 const WaterfallLayerScript := preload("res://scripts/waterfall_layer.gd")
 const TerrainForegroundScript := preload("res://scripts/terrain_foreground.gd")
 const WATERFALL_FOREGROUND_Z := 30
-## Los helechos se dibujan por encima de la cascada (z=20) y de la copia de
-## tiles estáticos (z=30), para que el agua nunca los tape.
-const FERN_ABOVE_WATER_Z := 31
 
 var _sfx_players: Dictionary = {}
 
@@ -70,13 +67,14 @@ func _decorate_level_with_waterfall(level: Node) -> void:
 	var rows: Array = rows_value
 	if WaterfallLayerScript.waterfall_starts(rows).is_empty():
 		return
-	# Los tiles y objetos del mapa se dibujan por delante de la cascada; el
-	# sapo, murciélagos, bolas de fuego y partículas quedan detrás.
+	# Los objetos del mapa que se listan abajo se dibujan por delante de la
+	# cascada; el sapo, murciélagos, bolas de fuego, helechos y partículas
+	# quedan detrás.
 	for child in level.get_children():
 		if _is_foreground_map_object(child):
 			var node2d := child as Node2D
 			if node2d != null:
-				node2d.z_index = FERN_ABOVE_WATER_Z if child.is_in_group("ferns") else WATERFALL_FOREGROUND_Z
+				node2d.z_index = WATERFALL_FOREGROUND_Z
 	var blackout: bool = bool(level.get("_blackout"))
 	var theme_value: Variant = level.get("_block_theme")
 	var block_theme: int = int(theme_value) if theme_value is int else 0
@@ -93,9 +91,9 @@ func _decorate_level_with_waterfall(level: Node) -> void:
 func _is_foreground_map_object(node: Node) -> bool:
 	if not (node is Node2D):
 		return false
-	# Rocas, pinchos y puertas quedan detrás de la cascada; las burbujas,
-	# plataformas móviles y demás objetos del mapa, por delante.
-	for group_name in ["moving_platforms", "bubbles", "ferns", "locks", "totems", "falling_blocks", "keys"]:
+	# Rocas, pinchos, puertas y helechos quedan detrás de la cascada; las
+	# burbujas, plataformas móviles y demás objetos del mapa, por delante.
+	for group_name in ["moving_platforms", "bubbles", "locks", "totems", "falling_blocks", "keys"]:
 		if node.is_in_group(group_name):
 			return true
 	var node_script := node.get_script() as Script

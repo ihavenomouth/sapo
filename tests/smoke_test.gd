@@ -2024,7 +2024,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 
 	# Lote 13: mapas.txt, puertas espejadas, paleta de bloques, T con la misma
-	# paleta, llave/roca en plataformas móviles, helechos sobre la cascada y
+	# paleta, llave/roca en plataformas móviles, helechos detrás de la cascada y
 	# plataformas que no tapan al sapo.
 	var level_l13 := preload("res://scripts/level.gd")
 	_check(FileAccess.file_exists(level_l13.MAPS_FILE) and level_l13.MAPS_FILE == "res://maps.txt", "los diseños de niveles viven en res://maps.txt")
@@ -2076,7 +2076,7 @@ func _ready() -> void:
 		if temp_l13.is_ancestor_of(fern_node):
 			l13_fern = fern_node
 	var l13_waterfall: Node2D = temp_l13.get_node_or_null("WaterfallLayer") as Node2D
-	_check(l13_fern != null and l13_waterfall != null and l13_fern.z_index > l13_waterfall.z_index and l13_fern.z_index > 30, "los helechos se dibujan por encima de la cascada y de los tiles en primer plano")
+	_check(l13_fern != null and l13_waterfall != null and l13_fern.z_index < l13_waterfall.z_index and l13_fern.z_index <= 0, "los helechos se dibujan siempre detrás de la cascada (z=0 < z=20)")
 	var l13_block: Node = null
 	for block_node in get_tree().get_nodes_in_group("falling_blocks"):
 		if temp_l13.is_ancestor_of(block_node):
