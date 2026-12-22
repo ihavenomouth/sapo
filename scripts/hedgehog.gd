@@ -3,9 +3,10 @@ extends Area2D
 ## de ellos (da media vuelta en bordes y paredes). Es invencible: mata al
 ## sapo por contacto y, aunque el hachazo lo alcance, no se altera; sólo
 ## suena `craft` y el sapo recibe el retroceso habitual. Su diseño sigue al
-## Porcupo de Super Mario Bros 2 (USA): un erizo bajo y espinoso de lomo gris
-## plata y vientre blanco roto, con hocico y sin patas visibles; se apoya
-## directamente sobre la plataforma y alterna dos pasos con un leve balanceo.
+## Porcupo de Super Mario Bros 2 (USA): un erizo con forma de medio círculo,
+## lomo gris plata y vientre blanco roto, púas grandes y bien visibles, y cara
+## pegada a la base con hocico y sin patas; se apoya directamente sobre la
+## plataforma y alterna dos pasos con un leve balanceo.
 
 const Blackout := preload("res://scripts/blackout_style.gd")
 
@@ -17,9 +18,9 @@ const WALK_FRAME_TIME := 0.14
 const BACK_COLOR := Color("#b3bac2")
 const BACK_LIGHT := Color("#e2e6e9")
 const BACK_DARK := Color("#7a838d")
-const SPIKE_COLOR := Color("#9aa3ad")
-const SPIKE_LIGHT := Color("#d8dde2")
-const SPIKE_DARK := Color("#6b747e")
+const SPIKE_COLOR := Color("#8d97a1")
+const SPIKE_LIGHT := Color("#e2e6e9")
+const SPIKE_DARK := Color("#626c76")
 const BELLY_COLOR := Color("#f4f0e6")
 const BELLY_SHADE := Color("#d8d2c5")
 const NOSE_COLOR := Color("#1a1c20")
@@ -158,50 +159,67 @@ func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 		nose = Blackout.BLACK
 
 	var frame := walk_frame()
-	# El lomo sube 1 px en un paso, pero el vientre queda clavado en el suelo.
+	# El lomo y las púas suben 1 px en un paso; la base queda clavada al suelo.
 	var upper_y := -1.0 if frame == 1 else 0.0
 
-	# Cresta de púas gris plata desde la cola hasta la cabeza.
-	canvas.draw_rect(Rect2(-11.0, -2.0 + upper_y, 3.0, 3.0), spike)
-	canvas.draw_rect(Rect2(-10.0, -3.0 + upper_y, 1.0, 1.0), spike_light)
-	canvas.draw_rect(Rect2(-8.0, -3.0 + upper_y, 4.0, 3.0), spike)
-	canvas.draw_rect(Rect2(-7.0, -5.0 + upper_y, 2.0, 2.0), spike)
-	canvas.draw_rect(Rect2(-7.0, -5.0 + upper_y, 1.0, 1.0), spike_light)
-	canvas.draw_rect(Rect2(-4.0, -4.0 + upper_y, 4.0, 3.0), spike)
-	canvas.draw_rect(Rect2(-3.0, -6.0 + upper_y, 2.0, 2.0), spike)
-	canvas.draw_rect(Rect2(-3.0, -6.0 + upper_y, 1.0, 1.0), spike_light)
-	canvas.draw_rect(Rect2(0.0, -4.0 + upper_y, 4.0, 3.0), spike)
-	canvas.draw_rect(Rect2(1.0, -5.0 + upper_y, 2.0, 2.0), spike)
-	canvas.draw_rect(Rect2(1.0, -5.0 + upper_y, 1.0, 1.0), spike_light)
-	canvas.draw_rect(Rect2(4.0, -3.0 + upper_y, 3.0, 3.0), spike)
-	canvas.draw_rect(Rect2(5.0, -4.0 + upper_y, 1.0, 1.0), spike_light)
+	# Púas grandes y afiladas alrededor del arco: dejan claro que no se pisa.
+	# Lado izquierdo.
+	canvas.draw_rect(Rect2(-10.0, 2.0 + upper_y, 4.0, 4.0), spike)
+	canvas.draw_rect(Rect2(-11.0, 0.0 + upper_y, 3.0, 3.0), spike)
+	canvas.draw_rect(Rect2(-12.0, -2.0 + upper_y, 2.0, 2.0), spike_light)
+	canvas.draw_rect(Rect2(-12.0, -1.0 + upper_y, 1.0, 1.0), spike_dark)
+	# Superior izquierda.
+	canvas.draw_rect(Rect2(-8.0, 0.0 + upper_y, 4.0, 5.0), spike)
+	canvas.draw_rect(Rect2(-7.0, -3.0 + upper_y, 3.0, 3.0), spike)
+	canvas.draw_rect(Rect2(-7.0, -3.0 + upper_y, 1.0, 2.0), spike_dark)
+	canvas.draw_rect(Rect2(-6.0, -6.0 + upper_y, 2.0, 3.0), spike_light)
+	# Centro izquierda.
+	canvas.draw_rect(Rect2(-4.0, -1.0 + upper_y, 4.0, 5.0), spike)
+	canvas.draw_rect(Rect2(-3.0, -4.0 + upper_y, 3.0, 3.0), spike)
+	canvas.draw_rect(Rect2(-3.0, -4.0 + upper_y, 1.0, 2.0), spike_dark)
+	canvas.draw_rect(Rect2(-2.0, -8.0 + upper_y, 2.0, 4.0), spike_light)
+	# Centro derecha.
+	canvas.draw_rect(Rect2(0.0, -1.0 + upper_y, 4.0, 5.0), spike)
+	canvas.draw_rect(Rect2(1.0, -4.0 + upper_y, 3.0, 3.0), spike)
+	canvas.draw_rect(Rect2(1.0, -4.0 + upper_y, 1.0, 2.0), spike_dark)
+	canvas.draw_rect(Rect2(2.0, -8.0 + upper_y, 2.0, 4.0), spike_light)
+	# Superior derecha.
+	canvas.draw_rect(Rect2(4.0, 0.0 + upper_y, 4.0, 5.0), spike)
+	canvas.draw_rect(Rect2(5.0, -3.0 + upper_y, 3.0, 3.0), spike)
+	canvas.draw_rect(Rect2(5.0, -3.0 + upper_y, 1.0, 2.0), spike_dark)
+	canvas.draw_rect(Rect2(6.0, -6.0 + upper_y, 2.0, 3.0), spike_light)
+	# Lado derecho.
+	canvas.draw_rect(Rect2(6.0, 2.0 + upper_y, 4.0, 4.0), spike)
+	canvas.draw_rect(Rect2(8.0, 0.0 + upper_y, 3.0, 3.0), spike)
+	canvas.draw_rect(Rect2(10.0, -2.0 + upper_y, 2.0, 2.0), spike_light)
+	canvas.draw_rect(Rect2(11.0, -1.0 + upper_y, 1.0, 1.0), spike_dark)
 
-	# Lomo gris plata, alargado y bajo.
-	canvas.draw_rect(Rect2(-11.0, 1.0 + upper_y, 19.0, 5.0), back)
-	canvas.draw_rect(Rect2(-9.0, -1.0 + upper_y, 15.0, 7.0), back)
-	canvas.draw_rect(Rect2(-6.0, -2.0 + upper_y, 10.0, 8.0), back)
-	canvas.draw_rect(Rect2(-8.0, -2.0 + upper_y, 8.0, 1.0), back_light)
-	canvas.draw_rect(Rect2(-10.0, 0.0 + upper_y, 5.0, 1.0), back_light)
-	canvas.draw_rect(Rect2(-10.0, 4.0 + upper_y, 17.0, 2.0), back_dark)
+	# Lomo gris plata en forma de medio círculo (radio 10, base en y=12).
+	canvas.draw_rect(Rect2(-2.0, 0.0 + upper_y, 4.0, 1.0), back)
+	canvas.draw_rect(Rect2(-4.0, 1.0 + upper_y, 8.0, 1.0), back)
+	canvas.draw_rect(Rect2(-5.0, 2.0 + upper_y, 10.0, 1.0), back)
+	canvas.draw_rect(Rect2(-7.0, 3.0 + upper_y, 14.0, 1.0), back)
+	canvas.draw_rect(Rect2(-8.0, 4.0 + upper_y, 16.0, 1.0), back)
+	canvas.draw_rect(Rect2(-9.0, 5.0 + upper_y, 18.0, 1.0), back)
+	canvas.draw_rect(Rect2(-10.0, 6.0 + upper_y, 20.0, 4.0), back)
+	canvas.draw_rect(Rect2(-7.0, 1.0 + upper_y, 6.0, 1.0), back_light)
+	canvas.draw_rect(Rect2(-8.0, 3.0 + upper_y, 3.0, 1.0), back_light)
 
-	# Vientre blanco roto, ancho y plano en la base para apoyarse en el bloque.
-	# La base no sube con el balanceo: así nunca parece que levita.
-	canvas.draw_rect(Rect2(-10.0, 5.0, 18.0, 4.0), belly)
-	canvas.draw_rect(Rect2(-9.0, 9.0, 16.0, 3.0), belly)
-	canvas.draw_rect(Rect2(-11.0, 6.0, 2.0, 3.0), belly)
-	canvas.draw_rect(Rect2(-9.0, 11.0, 16.0, 1.0), belly_shade)
+	# Vientre blanco roto en la mitad inferior, plano sobre la plataforma.
+	canvas.draw_rect(Rect2(-10.0, 7.0, 20.0, 5.0), belly)
+	canvas.draw_rect(Rect2(-9.0, 11.0, 18.0, 1.0), belly_shade)
+	canvas.draw_rect(Rect2(-9.0, 6.0, 18.0, 1.0), back_dark)
 
-	# Hocico blanco roto puntiagudo a la derecha, terminado en nariz negra.
-	canvas.draw_rect(Rect2(8.0, 4.0 + upper_y, 3.0, 3.0), belly)
-	canvas.draw_rect(Rect2(10.0, 5.0 + upper_y, 1.0, 2.0), belly_shade)
-	canvas.draw_rect(Rect2(11.0, 5.0 + upper_y, 1.0, 2.0), nose)
+	# Cara abajo del todo: ojo grande y hocico puntiagudo con nariz, sin boca.
+	canvas.draw_rect(Rect2(2.0, 5.0, 5.0, 5.0), back_dark)
+	canvas.draw_rect(Rect2(3.0, 6.0, 3.0, 3.0), EYE_WHITE)
+	canvas.draw_rect(Rect2(5.0, 7.0, 1.0, 1.0), PUPIL_COLOR)
+	canvas.draw_rect(Rect2(8.0, 8.0, 3.0, 3.0), belly)
+	canvas.draw_rect(Rect2(9.0, 8.0, 2.0, 1.0), belly_shade)
+	canvas.draw_rect(Rect2(11.0, 9.0, 1.0, 2.0), nose)
+	canvas.draw_rect(Rect2(8.0, 10.0, 3.0, 1.0), belly_shade)
 
-	# Ojo grande bajo una ceja gris; sin boca.
-	canvas.draw_rect(Rect2(4.0, 0.0 + upper_y, 4.0, 4.0), EYE_WHITE)
-	canvas.draw_rect(Rect2(6.0, 1.0 + upper_y, 2.0, 2.0), PUPIL_COLOR)
-	canvas.draw_rect(Rect2(4.0, -1.0 + upper_y, 5.0, 1.0), back_dark)
-
-	# Sin patas visibles: el borde inferior toca la plataforma.
+	# Sin patas visibles: el borde inferior (y=12) toca la plataforma.
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
