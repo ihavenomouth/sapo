@@ -19,6 +19,10 @@ const GRAVITY := 520.0
 ## Pequeña pausa en el vértice para el efecto "Looney Tunes".
 const APEX_HOLD_TIME := 0.18
 const JUMP_PERIODS := [3.0, 4.0, 5.0]
+## Caja de daño pequeña, en la parte baja del cuerpo y lejos de la cabeza
+## plana: sólo se hiere al sapo si entra por un lateral.
+const HITBOX_SIZE := Vector2(12.0, 8.0)
+const HITBOX_POSITION := Vector2(TILE * 0.5, 16.0)
 ## Altura máxima: fila 3 desde abajo (y=144) para pares y fila 4 (y=120) para
 ## impares, contando la fila inferior de la pantalla como primera.
 const EVEN_APEX_ROW_FROM_BOTTOM := 3
@@ -101,14 +105,14 @@ func _ready() -> void:
 		position = Vector2(position.x, REST_Y)
 		_configured = true
 	if get_node_or_null("CollisionShape2D") == null:
-		# Caja de daño algo bajada: deja libre la superficie plana de la cabeza
-		# para que el sapo pueda quedarse encima sin tocarla.
+		# Caja de daño pequeña y baja: deja libre la superficie plana de la
+		# cabeza para poder montarse encima como plataforma móvil.
 		var collision := CollisionShape2D.new()
 		collision.name = "CollisionShape2D"
 		var box := RectangleShape2D.new()
-		box.size = Vector2(18.0, 14.0)
+		box.size = HITBOX_SIZE
 		collision.shape = box
-		collision.position = Vector2(TILE * 0.5, TILE * 0.5 + 2.0)
+		collision.position = HITBOX_POSITION
 		add_child(collision)
 	_stander = get_node_or_null("StandPlatform") as AnimatableBody2D
 	if _stander == null:
@@ -219,9 +223,26 @@ func _physics_process(delta: float) -> void:
 
 func _check_player_contact() -> void:
 	for body in get_overlapping_bodies():
-		if body != null and body.is_in_group("player") and body.has_method("die"):
+		if body != null and body.is_in_group("player") and body.has_method("die") and _is_lateral_hit(body):
 			body.die()
 			return
+
+
+## Sólo cuenta como golpe si el sapo entra por un lateral. Si está centrado
+## encima (montado) o justo debajo, aunque roce la caja, no recibe daño.
+func _is_lateral_hit(body: Node2D) -> bool:
+	var fish_rect := Rect2(global_position + HITBOX_POSITION - HITBOX_SIZE * 0.5, HITBOX_SIZE)
+	var shape_node := body.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if shape_node == null or not (shape_node.shape is RectangleShape2D):
+		return true
+	var body_size: Vector2 = (shape_node.shape as RectangleShape2D).size
+	var body_rect := Rect2(shape_node.global_position - body_size * 0.5, body_size)
+	var overlap := fish_rect.intersection(body_rect)
+	if overlap.size.x <= 0.0 or overlap.size.y <= 0.0:
+		return false
+	# Si el sapo cubre toda la anchura de la caja está alineado en vertical
+	# (encima o debajo), no es un impacto lateral.
+	return overlap.size.x < HITBOX_SIZE.x - 0.5
 
 
 func hit_axe(direction: int) -> void:

@@ -2359,9 +2359,12 @@ func _ready() -> void:
 	_check(fish_cycle_done and absf(fish_apex_y - 120.0) < 0.01 and fish_first_step > fish_last_rise_step * 3.0 and fish_last_rise_step > 0.0 and fish_apex_hold_frames >= 5 and fish_last_fall_step > fish_first_fall_step * 3.0, "el pez salta rápido, frena hasta quedar suspendido en lo más alto y después cae acelerando (%.1f px/frame al inicio, pausa de %d frames)" % [fish_first_step, fish_apex_hold_frames])
 	_check(absf(fish_l14.position.y - 216.0) < 0.01 and float(fish_l14.get("_cooldown")) > 1.0 and float(fish_l14.get("_cooldown")) < 3.0, "tras caer el pez vuelve a quedar oculto y sigue contando para su siguiente salto")
 
-	# Cabeza plana: el sapo puede caer encima y usarla como plataforma; el
-	# lateral del cuerpo sigue siendo letal.
-	fish_l14.call("configure", 10, 5, 1)
+	# Caja de impacto pequeña y sólo lateral: se puede montar encima y subir
+	# con el pez como plataforma móvil, o quedar debajo sin recibir daño.
+	var fish_shape := fish_l14.get_node("CollisionShape2D") as CollisionShape2D
+	var fish_box := fish_shape.shape as RectangleShape2D
+	_check(fish_box.size.x <= 12.0 and fish_box.size.y <= 8.0, "el pez tiene una caja de impacto pequeña (%.0fx%.0f)" % [fish_box.size.x, fish_box.size.y])
+	fish_l14.call("configure", 10, 8, 1)
 	fish_l14.position = Vector2(10.0 * 24.0, 120.0)
 	fish_l14.call("sync_stand_platform")
 	fish_l14.call("_set_stand_active", true)
@@ -2375,6 +2378,54 @@ func _ready() -> void:
 	fish_l14.call("_check_player_contact")
 	var fish_stand_ok: bool = frog_l14.alive and frog_l14.is_on_floor() and absf(frog_l14.position.x - 240.0) < 0.5 and absf(frog_l14.position.y - 100.0) <= 1.5
 	_check(fish_stand_ok, "el sapo puede caer sobre la cabeza plana del pez y usarlo como plataforma sin recibir daño")
+
+	# Montarse mientras el pez sube: el sapo debe viajar con él sin morir.
+	fish_l14.call("configure", 10, 8, 1)
+	fish_l14.position = Vector2(10.0 * 24.0, 216.0)
+	fish_l14.call("sync_stand_platform")
+	await get_tree().physics_frame
+	frog_l14.alive = true
+	frog_l14.position = Vector2(10.0 * 24.0, 196.0)
+	frog_l14.velocity = Vector2.ZERO
+	frog_l14._recoil_timer = 0.0
+	frog_l14._recoil_direction = 0
+	frog_l14._freeze_timer = 0.0
+	fish_l14.call("_launch")
+	for i in range(5):
+		fish_l14._physics_process(1.0 / 60.0)
+		await get_tree().physics_frame
+		fish_l14.call("_check_player_contact")
+	# El pez ya ha salido por encima del suelo de la sala: montarse en su cabeza.
+	frog_l14.alive = true
+	frog_l14.position = fish_l14.position + Vector2(0.0, -20.0)
+	frog_l14.velocity = Vector2.ZERO
+	frog_l14._recoil_timer = 0.0
+	frog_l14._recoil_direction = 0
+	frog_l14._freeze_timer = 0.0
+	var frog_ride_start_y: float = frog_l14.position.y
+	for i in range(40):
+		fish_l14._physics_process(1.0 / 60.0)
+		await get_tree().physics_frame
+		fish_l14.call("_check_player_contact")
+		if int(fish_l14.get("_state")) == 2:
+			break
+	var fish_ride_offset: float = frog_l14.position.y - fish_l14.position.y
+	var fish_ride_ok: bool = frog_l14.alive and fish_l14.position.y <= 125.0 and frog_l14.position.y < frog_ride_start_y - 20.0 and fish_ride_offset >= -22.0 and fish_ride_offset <= -10.0
+	_check(fish_ride_ok, "el sapo monta sobre la cabeza del pez y sube con él como plataforma móvil sin recibir daño (pez y=%.0f, sapo y=%.0f)" % [fish_l14.position.y, frog_l14.position.y])
+
+	# Desde justo debajo (alineado en vertical) la caja no hace daño.
+	fish_l14.call("configure", 10, 8, 1)
+	fish_l14.position = Vector2(10.0 * 24.0, 120.0)
+	fish_l14.call("sync_stand_platform")
+	frog_l14.position = fish_l14.position + Vector2(0.0, 6.0)
+	frog_l14.velocity = Vector2.ZERO
+	frog_l14._recoil_timer = 0.0
+	frog_l14._recoil_direction = 0
+	await _wait(0.08)
+	fish_l14.call("_check_player_contact")
+	_check(frog_l14.alive, "el pez no hace daño al sapo desde arriba ni desde abajo si no es por el lateral")
+
+	# Un golpe lateral sí mata.
 	frog_l14.position = fish_l14.position + Vector2(-8.0, -6.0)
 	frog_l14.velocity = Vector2.ZERO
 	frog_l14._recoil_timer = 0.0
