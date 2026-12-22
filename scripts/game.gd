@@ -5,7 +5,7 @@ const LEVEL_SCENE := preload("res://scenes/level.tscn")
 const LevelData := preload("res://scripts/level.gd")
 
 ## Pantalla inicial de la partida (y a la que se vuelve desde el final).
-const START_LEVEL := "p29"
+const START_LEVEL := "p0"
 
 ## Conexiones derivadas automáticamente de los mapas (ver derive_links en
 ## level.gd): orden de MAPS + huecos coincidentes en los bordes derecho e

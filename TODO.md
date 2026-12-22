@@ -240,17 +240,17 @@ Cómo se vería aproximadamente:
 - [x] Otro enemigo podría ser un pez como los del mario 1, pero con el movimiento de las bolas de fuego del castillo del mario, que suba y bajem una vez subirá 3 tiles y otra vez 4. Su símbolo será una p. Implementado en `scripts/fish.gd` con estética y comportamiento estilo Mario Bros 2: pez mirando hacia arriba con cabeza plana sobre la que se puede montar y ascender como plataforma móvil one-way, caja de daño pequeña situada sobre la franja azul oscuro de la cola que sólo hiere al entrar por el lateral, animación de cola y aletas, y salto desde debajo del mapa cada 3 s (primer pez), 4 s (segundo) y 5 s (tercero), repitiendo 3/4/5; la columna del `p` marca el carril, los peces impares alcanzan la cuarta fila desde abajo y los pares la tercera; simula gravedad con frenado y una breve pausa en el vértice antes de caer. Se puede matar con el hacha y, tras la breve animación de muerte, reaparece oculto en su columna y retoma su ciclo.
 
 # Lote 15
-- [ ] Crea un enemigo final. Quiero que sea un caracol que ocupe 6 tiles (4 el caparazón + 2 de la cabeza). Cuando el sapo le golpee se ocultará en su caparazón (que se dibuje en blanco para dar sensación de que se ha golpeado). Quiero que tenga 5 vidas. Añádele un filtro de color ligeramente más rojizo cada vez que se le golpea. Permanecerá estático donde le corresponda, por ejemplo, (los dos I más a la izquierda será donde esté la cabeza, que se ocultará cuando sea golpeada).
+- [x] Crea un enemigo final. Quiero que sea un caracol que ocupe 6 tiles (4 el caparazón + 2 de la cabeza). Cuando el sapo le golpee se ocultará en su caparazón (que se dibuje en blanco para dar sensación de que se ha golpeado). Quiero que tenga 5 vidas. Añádele un filtro de color ligeramente más rojizo cada vez que se le golpea. Permanecerá estático donde le corresponda, por ejemplo, (los dos I más a la izquierda será donde esté la cabeza, que se ocultará cuando sea golpeada).
 ```
  S            <
  ===          <
          ICC LH
-		 ICC LH
+         ICC LH
 ###############
 ```
 El enemigo atacará disparando tres bolas de fuego como la de los < en abanico (izquierda, 15 grados hacia abajo en diagonal y otros 15 grados hacia arriba en diagonal). Y luego una única bola de fuego que irá hacia la posición del sapo. Estos disparos lo atravesarán todo. Cuando se oculte permanecerá en la concha 3 segundos, luego aparecerán pinchos por su caparazón (para impedir que el sapo "campee") y en cuanto salga la cabeza volverá a disarar las 3 bolas de fuego. Cuando muera dejará una llave. Cuando dispare sonará Shoot_01.mp3, si el sapo golpea con el hacha el caparazón sonará craft.mp3. El caparazón no hará daño por contacto, pero la I sí.
 
-# Lote 15
+# Lote 17
 
 - [ ] Puede haber más de un caracol en la fase y pueden mirar para la derecha o la izquierda. En este caso sólo soltará la llave el segundo de ellos
 ```
