@@ -266,3 +266,5 @@ El enemigo atacará disparando tres bolas de fuego como la de los < en abanico (
 
 # Lote 16
 - [x] Si en un mapa hay una llave y una cancela, puedo coger la llave, abrir la cancela, salir del mapa, volver a entrar y volver a coger la llave (¡porque vuelve a aparecer) y seguir hacia adelante. Una vez que una llave ha sido usada y se pasa a otro nivel, no debería volver a aparecer. Cada llave recuerda su celda de origen en `GameState.collected_keys`, de modo que no vuelve a aparecer al revisitar la sala aunque ya se haya gastado; la fotografía de sala conserva/restaura ese estado al morir.
+- [ ] La llave brilla en las habitaciones claras, pero no en las oscuras. Por ejemplo en la p22
+- [ ] De hecho en las habitaciones oscuras me gustaría que las i y las l iluminaran algo más a su alrededor, permitiendo ver algo más en su cercanía. De la misma manera que lo hace el sapo, pero con una "distancia de iluminado" mayor.
