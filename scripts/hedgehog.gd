@@ -3,8 +3,9 @@ extends Area2D
 ## de ellos (da media vuelta en bordes y paredes). Es invencible: mata al
 ## sapo por contacto y, aunque el hachazo lo alcance, no se altera; sólo
 ## suena `craft` y el sapo recibe el retroceso habitual. Su diseño sigue al
-## Porcupo de Super Mario Bros 2 (USA): un pequeño erizo azul rechoncho de
-## púas cortas, hocico claro y patitas rojas, con andar alterno de dos pasos.
+## Porcupo de Super Mario Bros 2 (USA): un erizo bajo y espinoso de lomo gris
+## plata y vientre blanco roto, con hocico y sin patas visibles; se apoya
+## directamente sobre la plataforma y alterna dos pasos con un leve balanceo.
 
 const Blackout := preload("res://scripts/blackout_style.gd")
 
@@ -13,16 +14,15 @@ const SCREEN_WIDTH := 384.0
 const SPEED := 36.0
 const WALK_FRAME_TIME := 0.14
 
-const FUR_COLOR := Color("#2f78c8")
-const FUR_LIGHT := Color("#69b4ef")
-const FUR_DARK := Color("#1b4d91")
-const SPIKE_COLOR := Color("#9fd8ff")
-const SPIKE_LIGHT := Color("#e6f7ff")
-const MUZZLE_COLOR := Color("#f2c99b")
-const MUZZLE_LIGHT := Color("#ffe3bd")
-const NOSE_COLOR := Color("#1a1420")
-const FOOT_COLOR := Color("#d8343f")
-const FOOT_DARK := Color("#8e1b27")
+const BACK_COLOR := Color("#b3bac2")
+const BACK_LIGHT := Color("#e2e6e9")
+const BACK_DARK := Color("#7a838d")
+const SPIKE_COLOR := Color("#9aa3ad")
+const SPIKE_LIGHT := Color("#d8dde2")
+const SPIKE_DARK := Color("#6b747e")
+const BELLY_COLOR := Color("#f4f0e6")
+const BELLY_SHADE := Color("#d8d2c5")
+const NOSE_COLOR := Color("#1a1c20")
 const EYE_WHITE := Color.WHITE
 const PUPIL_COLOR := Color("#102018")
 
@@ -55,9 +55,9 @@ func _ready() -> void:
 		var collision := CollisionShape2D.new()
 		collision.name = "CollisionShape2D"
 		var box := RectangleShape2D.new()
-		box.size = Vector2(18.0, 14.0)
+		box.size = Vector2(20.0, 12.0)
 		collision.shape = box
-		collision.position = Vector2(TILE * 0.5, TILE * 0.5 + 2.0)
+		collision.position = Vector2(TILE * 0.5, TILE * 0.5 + 6.0)
 		add_child(collision)
 	body_entered.connect(_on_body_entered)
 	queue_redraw()
@@ -137,73 +137,71 @@ func _draw_art(canvas: CanvasItem, origin: Vector2) -> void:
 	var flip := 1.0 if direction >= 0 else -1.0
 	canvas.draw_set_transform(origin + Vector2(TILE * 0.5, TILE * 0.5), 0.0, Vector2(flip, 1.0))
 
-	var fur := FUR_COLOR
-	var fur_light := FUR_LIGHT
-	var fur_dark := FUR_DARK
+	var back := BACK_COLOR
+	var back_light := BACK_LIGHT
+	var back_dark := BACK_DARK
 	var spike := SPIKE_COLOR
 	var spike_light := SPIKE_LIGHT
-	var muzzle := MUZZLE_COLOR
-	var muzzle_light := MUZZLE_LIGHT
+	var spike_dark := SPIKE_DARK
+	var belly := BELLY_COLOR
+	var belly_shade := BELLY_SHADE
 	var nose := NOSE_COLOR
-	var foot := FOOT_COLOR
-	var foot_dark := FOOT_DARK
 	if blackout:
-		fur = Blackout.BLACK
-		fur_light = Blackout.BLACK
-		fur_dark = Blackout.BLACK
+		back = Blackout.BLACK
+		back_light = Blackout.BLACK
+		back_dark = Blackout.BLACK
 		spike = Blackout.BLACK
 		spike_light = Blackout.BLACK
-		muzzle = Blackout.BLACK
-		muzzle_light = Blackout.BLACK
+		spike_dark = Blackout.BLACK
+		belly = Blackout.BLACK
+		belly_shade = Blackout.BLACK
 		nose = Blackout.BLACK
-		foot = Blackout.BLACK
-		foot_dark = Blackout.BLACK
 
 	var frame := walk_frame()
-	# El cuerpo sube 1 px en un paso; las patitas se quedan en el suelo.
+	# El lomo sube 1 px en un paso, pero el vientre queda clavado en el suelo.
 	var upper_y := -1.0 if frame == 1 else 0.0
 
-	# Púas cortas formando una cresta desde la cola hasta la cabeza.
-	canvas.draw_rect(Rect2(-10.0, -3.0 + upper_y, 3.0, 4.0), spike)
-	canvas.draw_rect(Rect2(-9.0, -5.0 + upper_y, 1.0, 2.0), spike)
-	canvas.draw_rect(Rect2(-9.0, -5.0 + upper_y, 1.0, 1.0), spike_light)
-	canvas.draw_rect(Rect2(-6.0, -5.0 + upper_y, 4.0, 4.0), spike)
-	canvas.draw_rect(Rect2(-5.0, -7.0 + upper_y, 2.0, 2.0), spike)
-	canvas.draw_rect(Rect2(-5.0, -7.0 + upper_y, 1.0, 1.0), spike_light)
-	canvas.draw_rect(Rect2(-2.0, -6.0 + upper_y, 4.0, 4.0), spike)
-	canvas.draw_rect(Rect2(-1.0, -8.0 + upper_y, 2.0, 2.0), spike)
-	canvas.draw_rect(Rect2(-1.0, -8.0 + upper_y, 1.0, 1.0), spike_light)
-	canvas.draw_rect(Rect2(2.0, -5.0 + upper_y, 3.0, 4.0), spike)
-	canvas.draw_rect(Rect2(3.0, -7.0 + upper_y, 2.0, 2.0), spike)
-	canvas.draw_rect(Rect2(3.0, -7.0 + upper_y, 1.0, 1.0), spike_light)
+	# Cresta de púas gris plata desde la cola hasta la cabeza.
+	canvas.draw_rect(Rect2(-11.0, -2.0 + upper_y, 3.0, 3.0), spike)
+	canvas.draw_rect(Rect2(-10.0, -3.0 + upper_y, 1.0, 1.0), spike_light)
+	canvas.draw_rect(Rect2(-8.0, -3.0 + upper_y, 4.0, 3.0), spike)
+	canvas.draw_rect(Rect2(-7.0, -5.0 + upper_y, 2.0, 2.0), spike)
+	canvas.draw_rect(Rect2(-7.0, -5.0 + upper_y, 1.0, 1.0), spike_light)
+	canvas.draw_rect(Rect2(-4.0, -4.0 + upper_y, 4.0, 3.0), spike)
+	canvas.draw_rect(Rect2(-3.0, -6.0 + upper_y, 2.0, 2.0), spike)
+	canvas.draw_rect(Rect2(-3.0, -6.0 + upper_y, 1.0, 1.0), spike_light)
+	canvas.draw_rect(Rect2(0.0, -4.0 + upper_y, 4.0, 3.0), spike)
+	canvas.draw_rect(Rect2(1.0, -5.0 + upper_y, 2.0, 2.0), spike)
+	canvas.draw_rect(Rect2(1.0, -5.0 + upper_y, 1.0, 1.0), spike_light)
+	canvas.draw_rect(Rect2(4.0, -3.0 + upper_y, 3.0, 3.0), spike)
+	canvas.draw_rect(Rect2(5.0, -4.0 + upper_y, 1.0, 1.0), spike_light)
 
-	# Cuerpo alargado y bajo, con brillo arriba y sombra en la panza.
-	canvas.draw_rect(Rect2(-10.0, 1.0 + upper_y, 17.0, 6.0), fur)
-	canvas.draw_rect(Rect2(-8.0, -1.0 + upper_y, 14.0, 8.0), fur)
-	canvas.draw_rect(Rect2(-5.0, -3.0 + upper_y, 10.0, 9.0), fur)
-	canvas.draw_rect(Rect2(-1.0, -4.0 + upper_y, 7.0, 10.0), fur)
-	canvas.draw_rect(Rect2(-7.0, -2.0 + upper_y, 8.0, 2.0), fur_light)
-	canvas.draw_rect(Rect2(-10.0, 5.0 + upper_y, 17.0, 2.0), fur_dark)
+	# Lomo gris plata, alargado y bajo.
+	canvas.draw_rect(Rect2(-11.0, 1.0 + upper_y, 19.0, 5.0), back)
+	canvas.draw_rect(Rect2(-9.0, -1.0 + upper_y, 15.0, 7.0), back)
+	canvas.draw_rect(Rect2(-6.0, -2.0 + upper_y, 10.0, 8.0), back)
+	canvas.draw_rect(Rect2(-8.0, -2.0 + upper_y, 8.0, 1.0), back_light)
+	canvas.draw_rect(Rect2(-10.0, 0.0 + upper_y, 5.0, 1.0), back_light)
+	canvas.draw_rect(Rect2(-10.0, 4.0 + upper_y, 17.0, 2.0), back_dark)
 
-	# Hocico claro achatado a la derecha, con nariz negra.
-	canvas.draw_rect(Rect2(6.0, 1.0 + upper_y, 5.0, 4.0), muzzle)
-	canvas.draw_rect(Rect2(8.0, 0.0 + upper_y, 3.0, 1.0), muzzle)
-	canvas.draw_rect(Rect2(8.0, 5.0 + upper_y, 3.0, 1.0), muzzle)
-	canvas.draw_rect(Rect2(7.0, 2.0 + upper_y, 2.0, 2.0), muzzle_light)
-	canvas.draw_rect(Rect2(10.0, 2.0 + upper_y, 2.0, 2.0), nose)
-	canvas.draw_rect(Rect2(8.0, 4.0 + upper_y, 2.0, 1.0), fur_dark)
-	# Ojo grande y expresivo bajo una ceja.
-	canvas.draw_rect(Rect2(4.0, -2.0 + upper_y, 4.0, 4.0), EYE_WHITE)
-	canvas.draw_rect(Rect2(6.0, -1.0 + upper_y, 2.0, 2.0), PUPIL_COLOR)
-	canvas.draw_rect(Rect2(5.0, -3.0 + upper_y, 4.0, 1.0), fur_dark)
+	# Vientre blanco roto, ancho y plano en la base para apoyarse en el bloque.
+	# La base no sube con el balanceo: así nunca parece que levita.
+	canvas.draw_rect(Rect2(-10.0, 5.0, 18.0, 4.0), belly)
+	canvas.draw_rect(Rect2(-9.0, 9.0, 16.0, 3.0), belly)
+	canvas.draw_rect(Rect2(-11.0, 6.0, 2.0, 3.0), belly)
+	canvas.draw_rect(Rect2(-9.0, 11.0, 16.0, 1.0), belly_shade)
 
-	# Patitas rojas pequeñas: dos pasos alternos.
-	var back_x := -6.0 if frame == 0 else -4.0
-	var front_x := 3.0 if frame == 0 else 5.0
-	canvas.draw_rect(Rect2(back_x, 6.0, 3.0, 3.0), foot)
-	canvas.draw_rect(Rect2(front_x, 6.0, 3.0, 3.0), foot)
-	canvas.draw_rect(Rect2(back_x, 8.0, 3.0, 1.0), foot_dark)
-	canvas.draw_rect(Rect2(front_x, 8.0, 3.0, 1.0), foot_dark)
+	# Hocico blanco roto puntiagudo a la derecha, terminado en nariz negra.
+	canvas.draw_rect(Rect2(8.0, 4.0 + upper_y, 3.0, 3.0), belly)
+	canvas.draw_rect(Rect2(10.0, 5.0 + upper_y, 1.0, 2.0), belly_shade)
+	canvas.draw_rect(Rect2(11.0, 5.0 + upper_y, 1.0, 2.0), nose)
+
+	# Ojo grande bajo una ceja gris; sin boca.
+	canvas.draw_rect(Rect2(4.0, 0.0 + upper_y, 4.0, 4.0), EYE_WHITE)
+	canvas.draw_rect(Rect2(6.0, 1.0 + upper_y, 2.0, 2.0), PUPIL_COLOR)
+	canvas.draw_rect(Rect2(4.0, -1.0 + upper_y, 5.0, 1.0), back_dark)
+
+	# Sin patas visibles: el borde inferior toca la plataforma.
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
