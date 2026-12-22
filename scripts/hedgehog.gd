@@ -223,17 +223,13 @@ func _draw_source_block(canvas: CanvasItem, top_left: Vector2, x0: int, y0: int,
 	canvas.draw_rect(rect, color)
 
 
-## Cierra los ojos: tapa el ojo pequeño y convierte la pupila en una línea.
+## Cierra el ojo: rellena la ranura vertical con la cara y dibuja un párpado
+## horizontal de dos píxeles, sin tocar la mancha crema superior de la frente.
 func _draw_blink(canvas: CanvasItem, top_left: Vector2) -> void:
-	var body := Blackout.BLACK if blackout else BODY_COLOR
 	var face := Color.WHITE if blackout else FACE_COLOR
 	var lid := Blackout.BLACK if blackout else BODY_DARK
-	# Ojo pequeño superior.
-	_draw_source_block(canvas, top_left, 9, 7, 11, 8, body)
-	_draw_source_block(canvas, top_left, 9, 8, 10, 9, body)
-	# Ojo principal: se rellena la pupila y queda una línea de párpado.
 	_draw_source_block(canvas, top_left, 12, 10, 13, 12, face)
-	_draw_source_block(canvas, top_left, 11, 11, 14, 12, lid)
+	_draw_source_block(canvas, top_left, 11, 11, 13, 12, lid)
 
 
 func draw_waterfall_silhouette(canvas: CanvasItem, origin: Vector2) -> void:
