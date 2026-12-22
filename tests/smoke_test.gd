@@ -1134,14 +1134,14 @@ func _ready() -> void:
 	var last_link: Dictionary = main._find_link(last_id, "right", last_bands[0].x) if not last_bands.is_empty() else {}
 	_check(not last_link.is_empty() and last_link["target"] == "", "la última pantalla de MAPS sale al FIN mediante el enlace derivado")
 
-	# Cinco pantallas nuevas (p25-p29): 30 en total.
-	_check(map_ids.size() == 30 and map_ids.slice(map_ids.size() - 5) == ["p25", "p26", "p27", "p28", "p29"], "MAPS tiene 30 pantallas y las cinco nuevas son p25-p29")
+	# Pantallas nuevas (p25-p30): 31 en total.
+	_check(map_ids.size() == 31 and map_ids.slice(map_ids.size() - 6) == ["p25", "p26", "p27", "p28", "p29", "p30"], "MAPS tiene 31 pantallas y las seis nuevas son p25-p30")
 	var new_maps_ok := true
-	for new_id in ["p25", "p26", "p27", "p28", "p29"]:
+	for new_id in ["p25", "p26", "p27", "p28", "p29", "p30"]:
 		var new_rows: Array = LevelData.MAPS[new_id]
 		if new_rows.size() != 9:
 			new_maps_ok = false
-	_check(new_maps_ok, "las pantallas nuevas p25-p29 tienen 9 filas")
+	_check(new_maps_ok, "las pantallas nuevas p25-p30 tienen 9 filas")
 	# Atajo Y: obtiene hacha y llave.
 	GameState.has_axe = false
 	GameState.has_key = false
@@ -2112,6 +2112,271 @@ func _ready() -> void:
 	temp_l13.queue_free()
 	await get_tree().physics_frame
 	await get_tree().process_frame
+
+	# Lote 16: la llave usada en una cancela no reaparece al volver a la sala.
+	var saved_has_key_16 := GameState.has_key
+	var saved_collected_16: Dictionary = GameState.collected_keys.duplicate()
+	GameState.has_key = false
+	GameState.collected_keys.clear()
+	var l16_rows := [
+		"#..............#",
+		"#.K.L..........#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#..............#",
+		"#S.............#",
+		"################",
+	]
+	var temp_l16: Node2D = preload("res://scenes/level.tscn").instantiate()
+	temp_l16.level_id = "test_lote16"
+	temp_l16.position = Vector2(2400.0, 0.0)
+	temp_l16.map_override = l16_rows
+	add_child(temp_l16)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	var frog_l16: CharacterBody2D = temp_l16._frog
+	frog_l16.position = Vector2(48.0, 24.0)
+	frog_l16.velocity = Vector2.ZERO
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_check(GameState.has_key and GameState.is_key_collected("test_lote16", Vector2i(2, 1)), "la llave de la sala queda marcada como recogida y en el inventario")
+	var l16_snapshot_before: Dictionary = GameState.snapshot_room_state()
+	GameState.has_key = false
+	GameState.collect_key("test_lote16:prueba_reset")
+	GameState.restore_room_state(l16_snapshot_before)
+	_check(not GameState.is_key_collected("test_lote16", Vector2i(0, 0)) and not GameState.collected_keys.has("test_lote16:prueba_reset") and GameState.has_key and GameState.is_key_collected("test_lote16", Vector2i(2, 1)), "morir en la sala restaura también las llaves recogidas al estado de entrada")
+	frog_l16.position = Vector2(96.0, 24.0)
+	frog_l16.velocity = Vector2.ZERO
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_check(not GameState.has_key and GameState.is_lock_open("test_lote16", Vector2i(4, 1)), "usar la llave abre la cancela y la gasta del inventario")
+	temp_l16.queue_free()
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	var temp_l16b: Node2D = preload("res://scenes/level.tscn").instantiate()
+	temp_l16b.level_id = "test_lote16"
+	temp_l16b.position = Vector2(2400.0, 0.0)
+	temp_l16b.map_override = l16_rows
+	add_child(temp_l16b)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	var l16_key_present := false
+	for key_node in get_tree().get_nodes_in_group("keys"):
+		if temp_l16b.is_ancestor_of(key_node):
+			l16_key_present = true
+	_check(not l16_key_present and not GameState.has_key and get_tree().get_nodes_in_group("locks").filter(func(lock_node): return temp_l16b.is_ancestor_of(lock_node)).is_empty(), "al volver a entrar en la sala la llave usada no reaparece y la cancela sigue abierta")
+	temp_l16b.queue_free()
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	GameState.has_key = saved_has_key_16
+	GameState.collected_keys = saved_collected_16
+	GameState.inventory_changed.emit()
+
+	# Lote 14: avispa V, erizo * y pez p.
+	var saved_sound_14 := GameState.sound_enabled
+	var saved_axe_14 := GameState.has_axe
+	var saved_sfx_14: String = GameState.last_played_sfx
+	GameState.sound_enabled = true
+	GameState.has_axe = false
+	var l14_rows := [
+		"#..............#",
+		"#............V.#",
+		"#..............#",
+		"#..............#",
+		"#..p.......p.p.#",
+		"#.........p....#",
+		"#..............#",
+		"#.S..*.........#",
+		"################",
+	]
+	var temp_l14: Node2D = preload("res://scenes/level.tscn").instantiate()
+	temp_l14.level_id = "test_lote14"
+	temp_l14.position = Vector2(3000.0, 0.0)
+	temp_l14.map_override = l14_rows
+	add_child(temp_l14)
+	var hidden_players_14: Array = []
+	for other_player in get_tree().get_nodes_in_group("player"):
+		if other_player != temp_l14._frog:
+			hidden_players_14.append(other_player)
+			other_player.remove_from_group("player")
+	await get_tree().physics_frame
+	var frog_l14: CharacterBody2D = temp_l14._frog
+	var wasp_l14: Area2D = null
+	var hedgehog_l14: Area2D = null
+	var fish_l14: Area2D = null
+	var fish_nodes_14: Array = []
+	for node in get_tree().get_nodes_in_group("wasps"):
+		if temp_l14.is_ancestor_of(node):
+			wasp_l14 = node
+	for node in get_tree().get_nodes_in_group("hedgehogs"):
+		if temp_l14.is_ancestor_of(node):
+			hedgehog_l14 = node
+	for node in get_tree().get_nodes_in_group("fish"):
+		if temp_l14.is_ancestor_of(node):
+			fish_nodes_14.append(node)
+	fish_nodes_14.sort_custom(func(a, b): return int(a.fish_index) < int(b.fish_index))
+	if not fish_nodes_14.is_empty():
+		fish_l14 = fish_nodes_14[0]
+	_check(wasp_l14 != null and hedgehog_l14 != null and fish_l14 != null and bool(wasp_l14.get("blackout")) == false and hedgehog_l14.direction == 1, "los símbolos V, * y p crean una avispa, un erizo y un pez en la sala")
+	var fish_periods_ok := fish_nodes_14.size() == 4
+	if fish_periods_ok:
+		var expected_periods := [3.0, 4.0, 5.0, 3.0]
+		for fi in range(fish_nodes_14.size()):
+			if not is_equal_approx(float(fish_nodes_14[fi].jump_interval()), expected_periods[fi]):
+				fish_periods_ok = false
+	_check(fish_periods_ok, "los peces de la sala alternan sus saltos cada 3, 4 y 5 segundos y vuelven a empezar por 3")
+	for fish_node in fish_nodes_14:
+		fish_node.set_physics_process(false)
+
+	# Avispa: apunta al sapo, se lanza al acercarse y desaparece al salir.
+	frog_l14.position = Vector2(48.0, 168.0)
+	frog_l14.velocity = Vector2.ZERO
+	wasp_l14.position = Vector2(312.0, 24.0)
+	await get_tree().physics_frame
+	var wasp_expected := (frog_l14.global_position + Vector2(12.0, 12.0) - (wasp_l14.global_position + Vector2(12.0, 12.0))).normalized()
+	var wasp_aim: Vector2 = wasp_l14.call("aim_direction")
+	_check(not bool(wasp_l14.call("is_dashing")) and wasp_aim.dot(wasp_expected) > 0.99, "la avispa V permanece fija apuntando su aguijón hacia el sapo mientras está lejos")
+	frog_l14.position = wasp_l14.position + Vector2(40.0, 0.0)
+	frog_l14.velocity = Vector2.ZERO
+	await get_tree().physics_frame
+	var wasp_dash_dir: Vector2 = wasp_l14.get("_dash_direction")
+	_check(bool(wasp_l14.call("is_dashing")) and wasp_dash_dir.x > 0.99 and absf(wasp_dash_dir.y) < 0.05, "al acercarse a menos de un tercio de pantalla la avispa fija la dirección hacia el sapo")
+	frog_l14.position = Vector2(48.0, 168.0)
+	frog_l14.velocity = Vector2.ZERO
+	var wasp_x_before_dash: float = wasp_l14.position.x
+	await get_tree().physics_frame
+	_check(is_instance_valid(wasp_l14) and (wasp_l14.get("_dash_direction") as Vector2).is_equal_approx(wasp_dash_dir) and wasp_l14.position.x > wasp_x_before_dash + 2.0, "tras fijar la dirección la avispa se lanza rápidamente aunque el sapo se mueva")
+	wasp_l14.position = Vector2(390.0, -20.0)
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	_check(not is_instance_valid(wasp_l14), "la avispa desaparece al salir de la pantalla")
+
+	# Erizo: patrulla por encima de los bloques y da media vuelta en el borde.
+	hedgehog_l14.position = Vector2(5.0 * 24.0, 7.0 * 24.0)
+	hedgehog_l14.direction = 1
+	await _wait(0.25)
+	_check(hedgehog_l14.position.x > 5.0 * 24.0 + 4.0 and absf(hedgehog_l14.position.y - 7.0 * 24.0) < 0.01, "el erizo * camina por encima de los bloques sin caerse")
+	hedgehog_l14.set("grid_rows", [
+		"................",
+		"................",
+		"................",
+		"................",
+		"...####.........",
+	])
+	hedgehog_l14.set("grid_row", 3)
+	hedgehog_l14.set("grid_col", 6)
+	hedgehog_l14.position = Vector2(6.0 * 24.0, 3.0 * 24.0)
+	hedgehog_l14.direction = 1
+	await _wait(0.05)
+	_check(hedgehog_l14.direction == -1 and hedgehog_l14.position.x <= 6.0 * 24.0 + 0.01 and hedgehog_l14.position.x >= 6.0 * 24.0 - 2.5, "el erizo da media vuelta antes de caerse por el borde de la plataforma")
+	await _wait(0.2)
+	_check(hedgehog_l14.position.x < 6.0 * 24.0 - 4.0 and absf(hedgehog_l14.position.y - 3.0 * 24.0) < 0.01, "tras girar en el borde el erizo sigue patrullando sobre los bloques en sentido contrario")
+
+	# Hachazo al erizo: suena craft, el sapo retrocede y el erizo no se inmuta.
+	hedgehog_l14.set_physics_process(false)
+	frog_l14.position = Vector2(48.0, 168.0)
+	frog_l14.velocity = Vector2.ZERO
+	frog_l14.facing = 1
+	frog_l14._recoil_timer = 0.0
+	frog_l14._recoil_direction = 0
+	hedgehog_l14.position = Vector2(72.0, 168.0)
+	hedgehog_l14.direction = 1
+	GameState.has_axe = true
+	GameState.last_played_sfx = ""
+	await get_tree().physics_frame
+	frog_l14._attack_timer = 0.0
+	frog_l14._attack_cooldown = 0.0
+	frog_l14._attack()
+	_check(GameState.last_played_sfx == "craft" and frog_l14._recoil_timer > 0.0 and frog_l14._recoil_direction == -1, "golpear al erizo con el hacha suena con craft y hace retroceder al sapo")
+	_check(is_instance_valid(hedgehog_l14) and hedgehog_l14.position.is_equal_approx(Vector2(72.0, 168.0)) and hedgehog_l14.direction == 1 and frog_l14.alive, "el erizo es invencible y no se ve perturbado por el hachazo")
+
+	# Pez: espera oculto bajo el mapa, salta al cumplirse su periodo con
+	# gravedad, se detiene un instante arriba y cae de nuevo.
+	fish_l14.call("configure", 10, 5, 1)
+	var fish_rest_ok: bool = fish_l14.call("is_waiting") and fish_l14.position.y >= 216.0 and fish_l14.position.y + 4.0 >= 216.0
+	for i in range(179):
+		fish_l14._physics_process(1.0 / 60.0)
+	var fish_still_waiting: bool = bool(fish_l14.call("is_waiting")) and absf(fish_l14.position.y - 216.0) < 0.01
+	fish_l14._physics_process(1.0 / 60.0)
+	if not bool(fish_l14.call("is_jumping")):
+		fish_l14._physics_process(1.0 / 60.0)
+	var fish_launched: bool = bool(fish_l14.call("is_jumping")) and int(fish_l14.get("_state")) == 1
+	var fish_first_step: float = 0.0
+	var fish_last_rise_step: float = 0.0
+	var fish_apex_y: float = 9999.0
+	var fish_apex_hold_frames := 0
+	var fish_first_fall_step: float = 0.0
+	var fish_last_fall_step: float = 0.0
+	var fish_cycle_done := false
+	var fish_prev_y: float = fish_l14.position.y
+	var fish_prev_state := 1
+	var fish_rising_frames := 0
+	var fish_falling_frames := 0
+	for i in range(600):
+		fish_l14._physics_process(1.0 / 60.0)
+		var fish_state := int(fish_l14.get("_state"))
+		var fish_moved: float = fish_l14.position.y - fish_prev_y
+		if fish_state == 1:
+			if fish_rising_frames == 0:
+				fish_first_step = -fish_moved
+			fish_last_rise_step = -fish_moved
+			fish_rising_frames += 1
+		elif fish_state == 2:
+			fish_apex_y = fish_l14.position.y
+			if fish_prev_state == 2:
+				fish_apex_hold_frames += 1
+		elif fish_state == 3:
+			if fish_falling_frames == 0:
+				fish_first_fall_step = fish_moved
+			fish_last_fall_step = fish_moved
+			fish_falling_frames += 1
+		elif fish_state == 0 and fish_prev_state == 3:
+			fish_cycle_done = true
+			break
+		fish_prev_state = fish_state
+		fish_prev_y = fish_l14.position.y
+	_check(fish_rest_ok and fish_still_waiting and fish_launched, "el pez p espera oculto por debajo del mapa y salta al cumplirse sus 3 segundos")
+	_check(fish_cycle_done and absf(fish_apex_y - 120.0) < 0.01 and fish_first_step > fish_last_rise_step * 3.0 and fish_last_rise_step > 0.0 and fish_apex_hold_frames >= 5 and fish_last_fall_step > fish_first_fall_step * 3.0, "el pez salta rápido, frena hasta quedar suspendido en lo más alto y después cae acelerando (%.1f px/frame al inicio, pausa de %d frames)" % [fish_first_step, fish_apex_hold_frames])
+	_check(absf(fish_l14.position.y - 216.0) < 0.01 and float(fish_l14.get("_cooldown")) > 1.0 and float(fish_l14.get("_cooldown")) < 3.0, "tras caer el pez vuelve a quedar oculto y sigue contando para su siguiente salto")
+
+	# Cabeza plana: el sapo puede caer encima y usarla como plataforma; el
+	# lateral del cuerpo sigue siendo letal.
+	fish_l14.call("configure", 10, 5, 1)
+	fish_l14.position = Vector2(10.0 * 24.0, 120.0)
+	fish_l14.call("sync_stand_platform")
+	fish_l14.call("_set_stand_active", true)
+	frog_l14.alive = true
+	frog_l14.position = Vector2(10.0 * 24.0, 60.0)
+	frog_l14.velocity = Vector2.ZERO
+	frog_l14._recoil_timer = 0.0
+	frog_l14._recoil_direction = 0
+	frog_l14._freeze_timer = 0.0
+	await _wait(0.45)
+	fish_l14.call("_check_player_contact")
+	var fish_stand_ok: bool = frog_l14.alive and frog_l14.is_on_floor() and absf(frog_l14.position.x - 240.0) < 0.5 and absf(frog_l14.position.y - 100.0) <= 1.5
+	_check(fish_stand_ok, "el sapo puede caer sobre la cabeza plana del pez y usarlo como plataforma sin recibir daño")
+	frog_l14.position = fish_l14.position + Vector2(-8.0, -6.0)
+	frog_l14.velocity = Vector2.ZERO
+	frog_l14._recoil_timer = 0.0
+	frog_l14._recoil_direction = 0
+	await _wait(0.08)
+	fish_l14.call("_check_player_contact")
+	_check(not frog_l14.alive, "tocar el cuerpo del pez por el lateral mata al sapo")
+	GameState.last_played_sfx = ""
+	fish_l14.hit_axe(1)
+	_check(bool(fish_l14.get("_dying")) and GameState.last_played_sfx == "hit", "el pez se puede eliminar con el hachazo y suena con hit")
+
+	temp_l14.queue_free()
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	for other_player in hidden_players_14:
+		if is_instance_valid(other_player):
+			other_player.add_to_group("player")
+	GameState.sound_enabled = saved_sound_14
+	GameState.has_axe = saved_axe_14
+	GameState.last_played_sfx = saved_sfx_14
 
 	# Atajo Q: cierra el juego (se intercepta la salida para no terminar el test).
 	_check(InputMap.has_action("quit_game") and InputMap.action_get_events("quit_game")[0].physical_keycode == KEY_Q, "la tecla Q está asignada a salir del juego")

@@ -20,6 +20,9 @@ const KEY_SCENE := preload("res://scenes/key_pickup.tscn")
 const LOCK_SCENE := preload("res://scenes/lock.tscn")
 const ROCK_SCENE := preload("res://scenes/rock.tscn")
 const BAT_SCENE := preload("res://scenes/bat.tscn")
+const WASP_SCRIPT := preload("res://scripts/wasp.gd")
+const HEDGEHOG_SCRIPT := preload("res://scripts/hedgehog.gd")
+const FISH_SCRIPT := preload("res://scripts/fish.gd")
 const MOVING_PLATFORM_SCRIPT := preload("res://scripts/moving_platform.gd")
 const BUBBLE_TILE_SCRIPT := preload("res://scripts/bubble_tile.gd")
 const FIRE_TOTEM_SCRIPT := preload("res://scripts/fire_totem.gd")
@@ -49,6 +52,9 @@ const TileArt := preload("res://scripts/tile_art.gd")
 
 # B murciélago rojo
 # b murciélago morado
+# V avispa que apunta al sapo y se lanza al acercarse
+# * erizo invencible que patrulla por los bloques sin caerse
+# p pez que salta desde debajo del mapa (la fila marca el punto más alto)
 # < tótem escupefuego que mira/dispara a la izquierda
 # > tótem escupefuego que mira/dispara a la derecha
 # T bloque frágil: vibra al pisarlo y cae atravesando bloques
@@ -131,6 +137,8 @@ var _has_start_marker: bool = false
 var _purple_bat_count: int = 0
 ## Contador de tótems `<` / `>` de esta pantalla (los pares disparan antes).
 var _totem_count: int = 0
+## Contador de peces `p` de esta pantalla (fija su periodo 3/4/5 s).
+var _fish_count: int = 0
 ## Contador de rocas `o` de esta pantalla (las pares usan otra variante).
 var _rock_count: int = 0
 ## True si el mapa tiene velas `i` o luciérnagas `l`: añade la capa de luz.
@@ -241,6 +249,7 @@ func _build() -> void:
 	_has_lighting = LIGHTING_LAYER_SCRIPT.has_lights(rows)
 	_has_start_marker = false
 	_rock_count = 0
+	_fish_count = 0
 
 	var solids := StaticBody2D.new()
 	solids.name = "Solids"
@@ -294,6 +303,12 @@ func _build() -> void:
 					_spawn_bat(c, r, 0)
 				"b":
 					_spawn_bat(c, r, 1)
+				"V":
+					_spawn_wasp(c, r)
+				"*":
+					_spawn_hedgehog(c, r)
+				"p":
+					_spawn_fish(c, r)
 				"<", ">":
 					_spawn_totem(c, r, row[c])
 				"T":
@@ -500,10 +515,13 @@ func _spawn_axe(c: int, r: int) -> void:
 
 
 func _spawn_key(c: int, r: int) -> void:
-	if GameState.has_key:
+	# Si ya llevas una llave o la de esta celda se recogió antes en la partida,
+	# no vuelve a aparecer (aunque ya se haya gastado en una cancela).
+	if GameState.has_key or GameState.is_key_collected(level_id, Vector2i(c, r)):
 		return
 	var key: Area2D = KEY_SCENE.instantiate()
 	key.blackout = _blackout
+	key.key_id = GameState.lock_key(level_id, Vector2i(c, r))
 	key.collision_layer = 0
 	key.collision_mask = 4
 	key.position = Vector2(c * TILE, r * TILE)
@@ -547,6 +565,28 @@ func _spawn_bat(c: int, r: int, variant: int) -> void:
 		_purple_bat_count += 1
 		bat.b_index = _purple_bat_count
 	add_child(bat)
+
+
+func _spawn_wasp(c: int, r: int) -> void:
+	var wasp: Area2D = WASP_SCRIPT.new()
+	wasp.blackout = _blackout
+	wasp.position = Vector2(c * TILE, r * TILE)
+	add_child(wasp)
+
+
+func _spawn_hedgehog(c: int, r: int) -> void:
+	var hedgehog: Area2D = HEDGEHOG_SCRIPT.new()
+	hedgehog.blackout = _blackout
+	hedgehog.configure(c, r, _rows)
+	add_child(hedgehog)
+
+
+func _spawn_fish(c: int, r: int) -> void:
+	_fish_count += 1
+	var fish: Area2D = FISH_SCRIPT.new()
+	fish.blackout = _blackout
+	fish.configure(c, r, _fish_count)
+	add_child(fish)
 
 
 func _spawn_totem(c: int, r: int, symbol: String) -> void:

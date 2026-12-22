@@ -8,7 +8,7 @@ Abre directamente [`index.html`](index.html) en tu navegador (doble clic o `xdg-
 
 ## Qué incluye
 
-- **Gráficos procedurales 1:1**: reproduce el dibujo por código de `tile_art.gd` (incluidos los pinchos pixelados escalonados y las velas `i`), `parallax_backdrop.gd`, `waterfall_layer.gd`, `terrain_foreground.gd`, `firefly.gd`, `lighting_layer.gd`, `glow_halo.gd`, `blackout_style.gd`, `fern.gd`, `rock.gd` (variantes pares/impares), `lock.gd`, `icons.gd`, `bat.gd` (murciélagos morados pares/impares), `moving_platform.gd`, `bubble_tile.gd`, `fire_totem.gd`, `fireball.gd`, `falling_block.gd` y `frog_art.gd`.
+- **Gráficos procedurales 1:1**: reproduce el dibujo por código de `tile_art.gd` (incluidos los pinchos pixelados escalonados y las velas `i`), `parallax_backdrop.gd`, `waterfall_layer.gd`, `terrain_foreground.gd`, `firefly.gd`, `lighting_layer.gd`, `glow_halo.gd`, `blackout_style.gd`, `fern.gd`, `rock.gd` (variantes pares/impares), `lock.gd`, `icons.gd`, `bat.gd` (murciélagos morados pares/impares), `wasp.gd` (avispa `V`), `hedgehog.gd` (erizo `*`), `fish.gd` (pez `p`), `moving_platform.gd`, `bubble_tile.gd`, `fire_totem.gd`, `fireball.gd`, `falling_block.gd` y `frog_art.gd`.
 - **Nuevos elementos**: cascada `a` (con líneas sincronizadas, salpicaduras, siluetas azul oscuro de entidades/plataformas móviles y muros `#` delante (las plataformas `=` quedan detrás del agua)), vela `i` (luz cálida en 3 zonas de 1,5 tiles) y luciérnaga `l` (luz fría en 3 zonas de 0,5 tile).
 - **Salas oscuras y modo `_dark`**:
   - Botón **Sala normal / Sala oscura** que alterna los vacíos entre `.` y `' '` y muestra el velo oscuro (`DARK_OVERLAY_ALPHA = 0.80`) con los recortes de luz de velas, luciérnagas y sapo.

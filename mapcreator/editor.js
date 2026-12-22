@@ -42,6 +42,9 @@
         { ch: 'v', name: 'Pincho techo' },
         { ch: 'B', name: 'Murciélago rojo' },
         { ch: 'b', name: 'Murciélago morado' },
+        { ch: 'V', name: 'Avispa' },
+        { ch: '*', name: 'Erizo' },
+        { ch: 'p', name: 'Pez' },
         { ch: '<', name: 'Tótem izq.' },
         { ch: '>', name: 'Tótem der.' }
       ]
@@ -75,6 +78,9 @@
     'v': 'Pincho techo',
     'B': 'Murciélago rojo',
     'b': 'Murciélago morado',
+    'V': 'Avispa lanzadera',
+    '*': 'Erizo patrullero',
+    'p': 'Pez saltarín',
     '<': 'Tótem fuego izq.',
     '>': 'Tótem fuego der.',
     'a': 'Cascada de agua',

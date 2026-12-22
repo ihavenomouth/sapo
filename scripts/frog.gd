@@ -314,6 +314,7 @@ func _attack() -> void:
 	query.exclude = [get_rid()]
 
 	var hit_connected := false
+	var struck: Array = []
 	var hits := get_world_2d().direct_space_state.intersect_shape(query, 8)
 	for hit in hits:
 		var collider: Object = hit.get("collider")
@@ -321,9 +322,11 @@ func _attack() -> void:
 			continue
 		if collider.has_method("cut"):
 			collider.cut()
+			struck.append(collider)
 			hit_connected = true
 		elif collider.has_method("hit_axe"):
 			collider.hit_axe(facing)
+			struck.append(collider)
 			hit_connected = true
 
 	# Segundo barrido sólo contra enemigos (capa 8): más generoso que el de
@@ -340,7 +343,7 @@ func _attack() -> void:
 	enemy_query.exclude = [get_rid()]
 	for hit in get_world_2d().direct_space_state.intersect_shape(enemy_query, 8):
 		var enemy: Object = hit.get("collider")
-		if enemy != null and enemy.has_method("hit_axe"):
+		if enemy != null and enemy.has_method("hit_axe") and not struck.has(enemy):
 			enemy.hit_axe(facing)
 			hit_connected = true
 

@@ -235,9 +235,9 @@ Cómo se vería aproximadamente:
 
 
 # Lote 14
-- [ ] Crear un nuevo enemigo V que será como una avispa que se quede fijo en la pantalla "apuntando" su parte puntiaguda hacia el sapo. Cuando se acerque a una distancia menor de un tercio de pantalla, fijará una dirección y se moverá rápidamente hasta desaparecer de la pantalla.
-- [ ] Otro enemigo podría ser un erizo que se mueva por los bloques sin caerse de ellos (como las tortugas rojas del mario). Su símbolo podría ser el *. Este erizo será invencible, pero matará al sapo por contacto. Cuando se golpee con el hacha sonará craft.mp3 y el sapo retrocederá como cuando golpea un helecho, pero el erizo no se verá perturbado.
-- [ ] Otro enemigo podría ser un pez como los del mario 1, pero con el movimiento de las bolas de fuego del castillo del mario, que suba y bajem una vez subirá 3 tiles y otra vez 4. Su símbolo será una p.
+- [x] Crear un nuevo enemigo V que será como una avispa que se quede fijo en la pantalla "apuntando" su parte puntiaguda hacia el sapo. Cuando se acerque a una distancia menor de un tercio de pantalla, fijará una dirección y se moverá rápidamente hasta desaparecer de la pantalla. Implementada en `scripts/wasp.gd`: apunta al sapo, al entrar en 128 px (un tercio de 384) fija el vector y se lanza a 260 px/s hasta salir; se puede matar con el hacha.
+- [x] Otro enemigo podría ser un erizo que se mueva por los bloques sin caerse de ellos (como las tortugas rojas del mario). Su símbolo podría ser el *. Este erizo será invencible, pero matará al sapo por contacto. Cuando se golpee con el hacha sonará craft.mp3 y el sapo retrocederá como cuando golpea un helecho, pero el erizo no se verá perturbado. Implementado en `scripts/hedgehog.gd`: patrulla sobre `#`/`=`/`T` y gira en bordes y paredes; el hachazo sólo reproduce `craft` y provoca el retroceso normal del sapo.
+- [x] Otro enemigo podría ser un pez como los del mario 1, pero con el movimiento de las bolas de fuego del castillo del mario, que suba y bajem una vez subirá 3 tiles y otra vez 4. Su símbolo será una p. Implementado en `scripts/fish.gd` con estética y comportamiento estilo Mario Bros 2: pez mirando hacia arriba con cabeza plana sobre la que se puede saltar como plataforma one-way, daño al tocar el lateral o por abajo, animación de cola y aletas, y salto desde debajo del mapa cada 3 s (primer pez), 4 s (segundo) y 5 s (tercero), repitiendo 3/4/5; la fila del `p` marca el punto más alto, simula gravedad con frenado y una breve pausa en el vértice antes de caer. Se puede matar con el hacha.
 
 # Lote 15
 - [ ] Crea un enemigo final. Quiero que sea un caracol que ocupe 6 tiles (4 el caparazón + 2 de la cabeza). Cuando el sapo le golpee se ocultará en su caparazón (que se dibuje en blanco para dar sensación de que se ha golpeado). Quiero que tenga 5 vidas. Añádele un filtro de color ligeramente más rojizo cada vez que se le golpea. Permanecerá estático donde le corresponda, por ejemplo, (los dos I más a la izquierda será donde esté la cabeza, que se ocultará cuando sea golpeada).
@@ -263,3 +263,6 @@ El enemigo atacará disparando tres bolas de fuego como la de los < en abanico (
 ```
 - [ ] Mejora la animación del caracol, especialmente el idle, cuando se oculta y reaparece y cuando dispara (que abra la boca al disparar).
 
+
+# Lote 16
+- [x] Si en un mapa hay una llave y una cancela, puedo coger la llave, abrir la cancela, salir del mapa, volver a entrar y volver a coger la llave (¡porque vuelve a aparecer) y seguir hacia adelante. Una vez que una llave ha sido usada y se pasa a otro nivel, no debería volver a aparecer. Cada llave recuerda su celda de origen en `GameState.collected_keys`, de modo que no vuelve a aparecer al revisitar la sala aunque ya se haya gastado; la fotografía de sala conserva/restaura ese estado al morir.

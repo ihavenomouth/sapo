@@ -241,7 +241,6 @@
 
   // scripts/tile_art.gd :: draw_pit (new Lote 11 stepped pixel-art spikes)
   function drawFloorSpike(ctx, x, y, blackout) {
-    rect(ctx, x, y, TILE, TILE, BG_COLOR);
     rect(ctx, x, y + 20, TILE, 4, blackout ? BLACK : SPIKE_BASE_COLOR);
     if (!blackout) {
       rect(ctx, x, y + 20, TILE, 2, SPIKE_BASE_EDGE);
@@ -263,7 +262,6 @@
 
   // scripts/tile_art.gd :: draw_ceiling_pit
   function drawCeilingSpike(ctx, x, y, blackout) {
-    rect(ctx, x, y, TILE, TILE, BG_COLOR);
     rect(ctx, x, y, TILE, 4, blackout ? BLACK : SPIKE_BASE_COLOR);
     if (!blackout) {
       rect(ctx, x, y + 2, TILE, 2, SPIKE_BASE_EDGE);
@@ -536,6 +534,91 @@
       rect(ctx, x + 10, y + 15, 1, 2, '#ffffff');
       rect(ctx, x + 13, y + 15, 1, 2, '#ffffff');
     }
+  }
+
+  // scripts/wasp.gd :: _draw_art (static preview pointing right)
+  function drawWasp(ctx, x, y, blackout) {
+    const body = blackout ? BLACK : '#e8b23a';
+    const light = blackout ? BLACK : '#ffe07a';
+    const stripe = blackout ? BLACK : '#2a2233';
+    const wing = blackout ? BLACK : 'rgba(199, 230, 255, 0.72)';
+    const stinger = blackout ? BLACK : '#c93a3a';
+    ctx.save();
+    ctx.translate(x + TILE * 0.5, y + TILE * 0.5);
+    rect(ctx, -5, -9, 6, 5, wing);
+    rect(ctx, -2, -8, 3, 4, wing);
+    rect(ctx, -5, 4, 6, 5, wing);
+    rect(ctx, -2, 4, 3, 4, wing);
+    rect(ctx, -8, -4, 12, 8, body);
+    rect(ctx, -8, -4, 12, 2, light);
+    rect(ctx, -5, -4, 2, 8, stripe);
+    rect(ctx, -1, -4, 2, 8, stripe);
+    rect(ctx, 4, -3, 4, 6, stripe);
+    rect(ctx, 7, -1, 5, 2, stinger);
+    rect(ctx, 10, -1, 2, 1, stinger);
+    rect(ctx, 5, -2, 2, 2, '#ffffff');
+    rect(ctx, 6, -2, 1, 1, '#1a1420');
+    rect(ctx, -6, 4, 2, 3, stripe);
+    rect(ctx, 1, 4, 2, 3, stripe);
+    ctx.restore();
+  }
+
+  // scripts/hedgehog.gd :: _draw_art
+  function drawHedgehog(ctx, x, y, time, animate, blackout) {
+    const body = blackout ? BLACK : '#8a5a32';
+    const dark = blackout ? BLACK : '#5b3a20';
+    const spikeDark = blackout ? BLACK : '#3f2c1e';
+    const spikeLight = blackout ? BLACK : '#a97945';
+    const snout = blackout ? BLACK : '#d9b07a';
+    const bob = animate ? Math.round(Math.sin((time || 0) * 9.0) * 1.0) : 0;
+    ctx.save();
+    ctx.translate(x + TILE * 0.5, y + TILE * 0.5 + bob);
+    rect(ctx, -8, 8, 4, 3, dark);
+    rect(ctx, 2, 8, 4, 3, dark);
+    rect(ctx, -10, 2, 18, 7, body);
+    rect(ctx, -8, 0, 14, 9, body);
+    rect(ctx, -10, 5, 20, 3, dark);
+    rect(ctx, 7, 4, 5, 4, snout);
+    rect(ctx, 11, 5, 2, 2, '#2a1c14');
+    rect(ctx, -9, -2, 4, 3, spikeDark);
+    rect(ctx, -4, -5, 4, 6, spikeDark);
+    rect(ctx, 0, -6, 4, 7, spikeDark);
+    rect(ctx, 4, -4, 4, 5, spikeDark);
+    rect(ctx, -6, -3, 3, 3, spikeDark);
+    rect(ctx, -3, -4, 2, 3, spikeLight);
+    rect(ctx, 1, -5, 2, 3, spikeLight);
+    rect(ctx, 5, -3, 2, 2, spikeLight);
+    rect(ctx, 6, 2, 2, 2, '#ffffff');
+    rect(ctx, 7, 2, 1, 1, '#1a1420');
+    ctx.restore();
+  }
+
+  // scripts/fish.gd :: _draw_art (static preview, flat head up)
+  function drawFish(ctx, x, y, time, blackout) {
+    const body = blackout ? BLACK : '#3f8fd8';
+    const light = blackout ? BLACK : '#8fd0f5';
+    const dark = blackout ? BLACK : '#23558f';
+    const fin = blackout ? BLACK : '#e8a23a';
+    const finDark = blackout ? BLACK : '#b56d20';
+    const wag = Math.round(Math.sin((time || 0) * 9.0) * 2.0);
+    const flap = Math.floor((time || 0) * 8.0) % 2 === 0 ? 1 : 0;
+    ctx.save();
+    ctx.translate(x + TILE * 0.5, y + TILE * 0.5);
+    rect(ctx, -7 + wag, 8, 5, 4, fin);
+    rect(ctx, 2 + wag, 8, 5, 4, finDark);
+    rect(ctx, -3, 5, 6, 4, dark);
+    rect(ctx, -6, -1, 12, 7, body);
+    rect(ctx, -4, -1, 8, 6, light);
+    rect(ctx, -11, 0 + flap, 5, 4, fin);
+    rect(ctx, 6, 0 - flap, 5, 4, fin);
+    rect(ctx, -10, -8, 20, 8, body);
+    rect(ctx, -9, -8, 18, 2, light);
+    rect(ctx, -10, -1, 20, 2, dark);
+    rect(ctx, -8, -6, 5, 4, '#ffffff');
+    rect(ctx, 3, -6, 5, 4, '#ffffff');
+    rect(ctx, -6, -6, 2, 2, '#13213a');
+    rect(ctx, 4, -6, 2, 2, '#13213a');
+    ctx.restore();
   }
 
   // scripts/bubble_tile.gd :: _draw
@@ -1053,6 +1136,15 @@
             purpleCount++;
             bats.push({ x, y, variant: 1, evenPurple: purpleCount % 2 === 0, phase: c * 0.41 + r * 0.23 });
             break;
+          case 'V':
+            drawWasp(ctx, x, y, blackout);
+            break;
+          case '*':
+            drawHedgehog(ctx, x, y, time, animate, blackout);
+            break;
+          case 'p':
+            drawFish(ctx, x, y, time, blackout);
+            break;
           case 'l':
             if (!blackout) {
               fireflies.push({ c, r, x, y, cx: x + TILE * 0.5, cy: y + TILE * 0.5, phase: c * 1.73 + r * 2.41 });
@@ -1309,6 +1401,9 @@
       case 'v': drawCeilingSpike(ctx, x, y, false); break;
       case 'B': drawBat(ctx, x, y, 0, false, time, animate, 0, false); break;
       case 'b': drawBat(ctx, x, y, 1, false, time, animate, 0, false); break;
+      case 'V': drawWasp(ctx, x, y, false); break;
+      case '*': drawHedgehog(ctx, x, y, time, animate, false); break;
+      case 'p': drawFish(ctx, x, y, time, false); break;
       case '<': drawFireTotem(ctx, x, y, c, r, -1, 1, time, animate, false); break;
       case '>': drawFireTotem(ctx, x, y, c, r, 1, 1, time, animate, false); break;
       case 'O': drawBubble(ctx, x, y, time, animate, 0, false); break;

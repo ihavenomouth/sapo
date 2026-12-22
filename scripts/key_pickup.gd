@@ -17,6 +17,9 @@ const GLOW_PULSE_AMOUNT := 0.13
 
 ## En mapas "_dark" la llave conserva su color (es una de las excepciones).
 var blackout: bool = false
+## Identificador "nivel:col,fila" de la celda que originó esta llave, para
+## recordar que ya se recogió aunque luego se gaste en una cancela.
+var key_id: String = ""
 var _shape := RectangleShape2D.new()
 ## Plataforma móvil que la lleva encima y su última posición conocida.
 var _carried_platform: Node2D
@@ -43,7 +46,7 @@ func _add_glow() -> void:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
-		GameState.collect_key()
+		GameState.collect_key(key_id)
 		queue_free()
 
 

@@ -16,6 +16,10 @@ var run_time_seconds: float = 0.0
 ## "nivel:col,fila". Persisten al cambiar de pantalla; se limpian al empezar
 ## una partida nueva.
 var opened_locks: Dictionary = {}
+## Celdas de llaves ya recogidas durante la partida, con el mismo formato
+## "nivel:col,fila". Aunque la llave se gaste al abrir una cancela, su celda
+## sigue marcada para que no vuelva a aparecer al revisitar la sala.
+var collected_keys: Dictionary = {}
 
 ## Sonido desactivado por defecto; la tecla S lo activa o silencia.
 var sound_enabled: bool = false
@@ -137,10 +141,12 @@ func collect_axe() -> void:
 	play_sfx("collect")
 
 
-func collect_key() -> void:
+func collect_key(source_key: String = "") -> void:
 	if has_key:
 		return
 	has_key = true
+	if source_key != "":
+		collected_keys[source_key] = true
 	inventory_changed.emit()
 	play_sfx("collect")
 
@@ -172,6 +178,7 @@ func reset_inventory() -> void:
 	deaths = 0
 	run_time_seconds = 0.0
 	opened_locks.clear()
+	collected_keys.clear()
 	last_played_sfx = ""
 	inventory_changed.emit()
 
@@ -188,12 +195,17 @@ func mark_lock_open(level_id: String, cell: Vector2i) -> void:
 	opened_locks[lock_key(level_id, cell)] = true
 
 
+func is_key_collected(level_id: String, cell: Vector2i) -> bool:
+	return collected_keys.has(lock_key(level_id, cell))
+
+
 ## Fotografía del estado al entrar en una habitación: inventario y cancelas.
 func snapshot_room_state() -> Dictionary:
 	return {
 		"has_axe": has_axe,
 		"has_key": has_key,
 		"opened_locks": opened_locks.duplicate(),
+		"collected_keys": collected_keys.duplicate(),
 	}
 
 
@@ -202,6 +214,7 @@ func restore_room_state(state: Dictionary) -> void:
 	has_axe = bool(state.get("has_axe", false))
 	has_key = bool(state.get("has_key", false))
 	opened_locks = state.get("opened_locks", {}).duplicate()
+	collected_keys = state.get("collected_keys", {}).duplicate()
 	inventory_changed.emit()
 
 

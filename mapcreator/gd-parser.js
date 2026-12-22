@@ -11,7 +11,7 @@
 
   const KNOWN_CHARS = new Set([
     '#', '~', '.', ' ', 'H', 'A', 'S', '=', '-', 'O', 'o',
-    '^', 'v', 'K', 'L', 'B', 'b', '<', '>', 'T', 'a', 'i', 'l'
+    '^', 'v', 'K', 'L', 'B', 'b', 'V', '*', 'p', '<', '>', 'T', 'a', 'i', 'l'
   ]);
 
   // scripts/blackout_style.gd :: is_blackout_level
@@ -278,6 +278,9 @@
     let starts = 0;
     let batsRed = 0;
     let batsPurple = 0;
+    let wasps = 0;
+    let hedgehogs = 0;
+    let fish = 0;
     let totems = 0;
     let rocks = 0;
     let keys = 0;
@@ -300,6 +303,9 @@
         else if (ch === 'S') starts++;
         else if (ch === 'B') batsRed++;
         else if (ch === 'b') batsPurple++;
+        else if (ch === 'V') wasps++;
+        else if (ch === '*') hedgehogs++;
+        else if (ch === 'p') fish++;
         else if (ch === '<' || ch === '>') totems++;
         else if (ch === 'o') rocks++;
         else if (ch === 'K') keys++;

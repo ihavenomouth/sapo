@@ -141,8 +141,8 @@ static func spike_rects(cx: float, tip_y: float) -> Array:
 
 static func draw_pit(canvas: CanvasItem, c: int, r: int, blackout: bool = false) -> void:
 	var pos := Vector2(c * TILE, r * TILE)
-	# Fondo de la mazmorra (no negro): el foso se lee como un hueco del suelo.
-	canvas.draw_rect(Rect2(pos, Vector2(TILE, TILE)), Color("#0a0d16"))
+	# Sin fondo opaco: el tile es transparente para dejar ver el parallax y el
+	# polvo en suspensión que quedan detrás.
 	# Base metálica donde van montados los pinchos, en bloques gruesos.
 	var base_color := Blackout.color(SPIKE_BASE_COLOR, blackout)
 	var edge_color := Blackout.color(SPIKE_BASE_EDGE, blackout)
@@ -162,9 +162,9 @@ static func draw_pit(canvas: CanvasItem, c: int, r: int, blackout: bool = false)
 
 
 static func draw_ceiling_pit(canvas: CanvasItem, c: int, r: int, blackout: bool = false) -> void:
-	# Pinchos `v` colgando del techo: mismo dibujo que `^` invertido.
+	# Pinchos `v` colgando del techo: mismo dibujo que `^` invertido y también
+	# sin fondo opaco, transparente sobre el parallax.
 	var pos := Vector2(c * TILE, r * TILE)
-	canvas.draw_rect(Rect2(pos, Vector2(TILE, TILE)), Color("#0a0d16"))
 	var base_color := Blackout.color(SPIKE_BASE_COLOR, blackout)
 	var edge_color := Blackout.color(SPIKE_BASE_EDGE, blackout)
 	canvas.draw_rect(Rect2(pos, Vector2(TILE, 4.0)), base_color)
